@@ -1,0 +1,380 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<title>PRR Stats</title>
+<!--
+  Project Resurrection stats page (issue #739).
+  Part of Project Resurrection's work on Real Racing 3. Not affiliated
+  with, endorsed or supported by Electronic Arts.
+
+  For devel's site, next to /dashboard/ and /replay/ (e.g. /stats/): paste
+  this file's body (from the first <h1> to the end of the script) into a
+  Jekyll page, like the dashboard. Talks to rr3_cc_server.py v6.05+ at the
+  absolute path /prr/api/ (same site, no CORS). Plain HTML, inline SVG and
+  JavaScript, nothing loaded from elsewhere.
+
+  Public (no login): /prr/api/stats?range= (players online over time,
+  races per day, daily players and new members, the busiest-times
+  heatmap) and /prr/api/live (online now). Counts only: the API has no
+  names or ids. Logged in as an admin (/prr/api/me says "admin"), the page
+  also reads /prr/api/admin/stats and shows refused syncs by reason and
+  the builds in use (CC v6.99: the reasons the API lists in
+  "refused_reasons"; older CC: blocked, build, attestation, size,
+  connections).
+
+  Times: the API is UTC; the page shows the viewer's local time. The
+  heatmap is shifted by the viewer's UTC offset in whole hours.
+-->
+<style>
+  body { font-family: sans-serif; margin: 0 auto; max-width: 64em; padding: 1em; line-height: 1.4; }
+  h1 { font-size: 1.4em; }
+  h2 { font-size: 1.1em; margin-top: 1.8em; }
+  table { border-collapse: collapse; width: 100%; margin: .5em 0; }
+  th, td { text-align: left; padding: .25em .5em; border-bottom: 1px solid #ddd; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .tag { font-size: .8em; color: #666; }
+  #msg { color: #a00; }
+  footer { margin-top: 3em; font-size: .8em; color: #555; }
+  #tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(9em, 1fr)); gap: .6em; margin: 1em 0; }
+  .tile { background: rgba(128, 128, 128, .14); border-radius: 5px; padding: .5em .7em; }   /* no frame (Tom, 2026-11-16) */
+  .tile b { display: block; font-size: 1.6em; font-variant-numeric: tabular-nums; }
+  .tile span { font-size: .8em; color: #666; }
+  #ranges button { margin: 0 .2em .3em 0; padding: .25em .7em; border: 1px solid #aaa; background: none;
+                   border-radius: .3em; cursor: pointer; font: inherit; }
+  #ranges button[aria-pressed=true] { background: #1f77b4; border-color: #1f77b4; color: #fff; }
+  .chart { position: relative; }
+  .chart svg { width: 100%; height: auto; display: block; overflow: visible; }
+  .chart .tip { position: absolute; pointer-events: none; background: #222; color: #fff; font-size: .8em;
+                padding: .2em .45em; border-radius: .25em; white-space: nowrap; display: none; }
+  .legend { font-size: .85em; margin: .2em 0 .4em; }
+  .sw { display: inline-block; width: .8em; height: .8em; border-radius: .15em; vertical-align: -.05em;
+        margin: 0 .3em 0 .8em; }
+  .legend .sw:first-child { margin-left: 0; }
+  #heat { overflow-x: auto; }
+  #heat table { width: auto; font-size: .75em; }
+  #heat td { width: 1.6em; height: 1.4em; padding: 0; border: 1px solid #fff; text-align: center; }
+  #heat th { padding: 0 .3em; font-weight: normal; color: #666; }
+  #admin[hidden] { display: none; }
+</style>
+</head>
+<body>
+<h1>Server stats</h1>
+<p><a href="/dashboard/">Results</a> · <a href="/replay/">Replays</a></p>
+<p id="msg"></p>
+
+<div id="tiles">
+  <div class="tile"><b id="t-online">–</b><span>online now</span></div>
+  <div class="tile"><b id="t-active">–</b><span>players today</span></div>
+  <div class="tile"><b id="t-peak">–</b><span id="t-peak-at">peak online today</span></div>
+  <div class="tile"><b id="t-races">–</b><span>races today</span></div>
+  <div class="tile"><b id="t-new">–</b><span>new members today</span></div>
+</div>
+<p class="tag">"Online" = played in the last 5 minutes. "Today" = since 00:00 UTC. Times below are your local time.</p>
+
+<div id="ranges" role="group" aria-label="Range">
+  <button data-r="24h">24 hours</button><button data-r="7d">7 days</button><button data-r="30d">30 days</button>
+  <button data-r="90d">90 days</button><button data-r="all">All</button>
+</div>
+
+<h2>Players online</h2>
+<div class="legend"><span class="sw" style="background:#1f77b4"></span>online
+  <span class="sw" style="background:#ff7f0e"></span>racing</div>
+<div class="chart" id="c-online"></div>
+<p class="tag" id="online-note"></p>
+
+<h2>Busiest times</h2>
+<p class="tag" id="heat-note"></p>
+<div id="heat"></div>
+
+<h2>Races per day</h2>
+<div class="chart" id="c-races"></div>
+
+<h2>Players per day</h2>
+<div class="legend"><span class="sw" style="background:#2ca02c"></span>players
+  <span class="sw" style="background:#98df8a"></span>players who uploaded a result (before the counter started, a minimum)
+  <span class="sw" style="background:#9467bd"></span>new members</div>
+<div class="chart" id="c-players"></div>
+
+<section id="admin" hidden>
+  <h2>Admin: refused syncs per day</h2>
+  <table><thead><tr id="a-refused-head"><th>Day</th><th class="num">Syncs</th></tr></thead>
+    <tbody id="a-refused"></tbody></table>
+  <h2>Admin: builds in use today</h2>
+  <table><thead><tr><th>Build</th><th class="num">Players</th></tr></thead><tbody id="a-builds"></tbody></table>
+</section>
+
+<footer>Project Resurrection. Part of Project Resurrection's work on Real Racing 3.
+  Not affiliated with, endorsed or supported by Electronic Arts.</footer>
+
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const SVGNS = "http://www.w3.org/2000/svg";
+const PADL = 40, PADB = 22, PADT = 8, PADR = 8;
+const REASONS = ["blocked", "build", "attestation", "size", "connections"];   // CC v6.05..v6.98
+const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+
+function say(t) { $("msg").textContent = t || ""; }
+function store(k, v) {
+  try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; }
+}
+function el(tag, text, cls) {
+  const e = document.createElement(tag);
+  if (text !== undefined && text !== null) e.textContent = text;
+  if (cls) e.className = cls;
+  return e;
+}
+function svg(tag, attrs, text) {
+  const e = document.createElementNS(SVGNS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+async function get(path) {
+  const r = await fetch("/prr/api/" + path, { credentials: "same-origin" });
+  if (!r.ok) throw new Error(path + ": " + r.status);
+  return r.json();
+}
+const fmt = (n) => (n === null || n === undefined) ? "–" : Number(n).toLocaleString();
+const dayTime = (day) => new Date(day + "T00:00:00Z").getTime();
+function localLabel(ms, withTime) {
+  const d = new Date(ms);
+  return withTime ? d.toLocaleString([], { weekday: "short", hour: "2-digit", minute: "2-digit" })
+                  : d.toLocaleDateString([], { month: "short", day: "numeric" });
+}
+function niceMax(v) {
+  if (v <= 5) return 5;
+  const p = Math.pow(10, Math.floor(Math.log10(v))), m = v / p;
+  return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 5 ? 5 : 10) * p;
+}
+
+/* A chart: series = [{color, values: [[x ms, y], ...], bars?, faded?: (i) => bool}], x labels local. */
+function chart(box, series, opts) {
+  box.textContent = "";
+  const W = Math.max(300, Math.round(box.clientWidth || 800)), H = W < 500 ? 200 : 220;   // drawn at real size
+  const all = series.flatMap((s) => s.values);
+  if (!all.length) { box.appendChild(el("p", "No data for this range yet.", "tag")); return; }
+  const xs = all.map((p) => p[0]);
+  let x0 = Math.min(...xs), x1 = Math.max(...xs);
+  const step = opts.step || 0;
+  if (series.some((s) => s.bars)) x1 += step;
+  if (x1 === x0) x1 = x0 + (step || 1);
+  const ymax = niceMax(Math.max(1, ...all.map((p) => p[1] || 0)));
+  const sx = (x) => PADL + (x - x0) / (x1 - x0) * (W - PADL - PADR);
+  const sy = (y) => H - PADB - (y || 0) / ymax * (H - PADB - PADT);
+  const g = svg("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": opts.label || "chart" });
+  for (let i = 0; i <= 4; i++) {
+    const y = ymax * i / 4;
+    g.appendChild(svg("line", { x1: PADL, x2: W - PADR, y1: sy(y), y2: sy(y), stroke: "#ddd" }));
+    g.appendChild(svg("text", { x: PADL - 4, y: sy(y) + 4, "text-anchor": "end", "font-size": 11, fill: "#666" },
+                      fmt(Math.round(y))));
+  }
+  const nb = series.filter((s) => s.bars).length;
+  if (nb) {                            // bars: a label under every k-th bar, at its centre
+    const bx = [...new Set(series.filter((s) => s.bars).flatMap((s) => s.values.map((p) => p[0])))].sort((a, b) => a - b);
+    const k = Math.max(1, Math.ceil(bx.length / (W < 500 ? 4 : 7)));
+    bx.forEach((x, i) => {
+      if (i % k) return;
+      g.appendChild(svg("text", { x: sx(x + step / 2), y: H - 6, "text-anchor": "middle", "font-size": 11,
+                                  fill: "#666" }, localLabel(x + 12 * 3600000, false)));
+    });
+  } else {
+    const ticks = W < 500 ? 3 : 6;
+    for (let i = 0; i <= ticks; i++) {
+      const x = x0 + (x1 - x0) * i / ticks;
+      g.appendChild(svg("text", { x: sx(x), y: H - 6, "text-anchor": i === 0 ? "start" : i === ticks ? "end" : "middle",
+                                  "font-size": 11, fill: "#666" }, localLabel(x, opts.withTime)));
+    }
+  }
+  let bi = 0;
+  for (const s of series) {
+    if (s.bars) {
+      const bw = Math.max(1, (sx(x0 + step) - sx(x0)) * 0.8 / nb);
+      s.values.forEach((p, i) => {
+        const x = sx(p[0]) + (sx(x0 + step) - sx(x0)) * 0.1 + bi * bw;
+        g.appendChild(svg("rect", { x, y: sy(p[1]), width: bw, height: Math.max(0, sy(0) - sy(p[1])),
+                                    fill: s.faded && s.faded(i) ? s.fadeColor : s.color }));
+      });
+      bi++;
+    } else {
+      let d = "", prev = null;
+      for (const p of s.values) {      // a gap longer than 2 steps breaks the line (server down)
+        d += (prev === null || (step && p[0] - prev > 2 * step) ? "M" : "L") + sx(p[0]).toFixed(1) + " "
+             + sy(p[1]).toFixed(1) + " ";
+        prev = p[0];
+      }
+      g.appendChild(svg("path", { d, fill: "none", stroke: s.color, "stroke-width": 1.6,
+                                  "stroke-linejoin": "round" }));
+    }
+  }
+  box.appendChild(g);
+  const tip = el("div", "", "tip");
+  box.appendChild(tip);
+  g.addEventListener("pointermove", (e) => {
+    const r = g.getBoundingClientRect(), px = (e.clientX - r.left) / r.width * W;
+    const x = x0 + (px - PADL) / (W - PADL - PADR) * (x1 - x0) - (nb ? step / 2 : 0);
+    const lines = [];
+    let at = null;
+    for (const s of series) {
+      let best = null;
+      for (const p of s.values) if (best === null || Math.abs(p[0] - x) < Math.abs(best[0] - x)) best = p;
+      if (best) { at = at === null ? best[0] : at; lines.push(`${s.name}: ${fmt(best[1])}`); }
+    }
+    if (at === null) return;
+    tip.textContent = localLabel(at, opts.withTime) + " · " + lines.join(" · ");
+    tip.style.display = "block";
+    tip.style.left = Math.min(r.width - tip.offsetWidth, Math.max(0, e.clientX - r.left - tip.offsetWidth / 2)) + "px";
+    tip.style.top = "-1.8em";
+  });
+  g.addEventListener("pointerleave", () => { tip.style.display = "none"; });
+}
+
+function heatmap(grid, days) {
+  const box = $("heat");
+  box.textContent = "";
+  const off = Math.round(-new Date().getTimezoneOffset() / 60);   // local = UTC + off hours
+  const local = Array.from({ length: 7 }, () => Array(24).fill(null));
+  for (let d = 0; d < 7; d++) for (let h = 0; h < 24; h++) {
+    const i = (((d * 24 + h + off) % 168) + 168) % 168;
+    local[Math.floor(i / 24)][i % 24] = grid[d] ? grid[d][h] : null;
+  }
+  const max = Math.max(1, ...local.flat().filter((v) => v !== null));
+  $("heat-note").textContent = days
+    ? `Average players online by day and hour (your time, UTC${off >= 0 ? "+" : ""}${off}), over the last ${days} day(s). Darker = busier.`
+    : "Not enough data yet: the heatmap fills in as the server records.";
+  if (!days) return;
+  const t = el("table"), head = el("tr");
+  head.appendChild(el("th"));
+  for (let h = 0; h < 24; h++) head.appendChild(el("th", h % 3 === 0 ? String(h).padStart(2, "0") : ""));
+  t.appendChild(head);
+  local.forEach((row, d) => {
+    const tr = el("tr");
+    tr.appendChild(el("th", DAYS[d]));
+    row.forEach((v, h) => {
+      const td = el("td");
+      if (v !== null) {
+        const a = 0.08 + 0.92 * v / max;
+        td.style.background = `rgba(31,119,180,${a.toFixed(2)})`;
+        td.title = `${DAYS[d]} ${String(h).padStart(2, "0")}:00 · ${v} online on average`;
+      } else td.title = "no data";
+      tr.appendChild(td);
+    });
+    t.appendChild(tr);
+  });
+  box.appendChild(t);
+}
+
+function tiles(today) {
+  $("t-active").textContent = fmt(today.active);
+  $("t-peak").textContent = fmt(today.peak_online);
+  if (today.peak_at) {
+    const ms = dayTime(today.day) + (parseInt(today.peak_at.slice(0, 2)) * 60 + parseInt(today.peak_at.slice(3, 5))) * 60000;
+    $("t-peak-at").textContent = "peak online today, at " +
+      new Date(ms).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  }
+  $("t-races").textContent = fmt(today.races);
+  $("t-new").textContent = fmt(today.new_members);
+}
+
+let last = null;
+function draw(data, dayData) {
+  last = [data, dayData];
+  const f = data.fields || [];
+  const col = (name) => f.indexOf(name);
+  const days = (dayData || data).days || [];
+  if (data.points) {
+    const t = col("t"), on = col("online"), rc = col("racing");
+    chart($("c-online"), [
+      { name: "online", color: "#1f77b4", values: data.points.map((p) => [p[t] * 1000, p[on]]) },
+      { name: "racing", color: "#ff7f0e", values: data.points.map((p) => [p[t] * 1000, p[rc]]) },
+    ], { step: data.step_s * 1000, withTime: data.step_s < 3600 || data.range === "30d", label: "Players online" });
+    $("online-note").textContent = data.step_s === 300
+      ? "Each point: the highest number in 5 minutes."
+      : "Each point: the highest number in that hour.";
+  } else {
+    const d = days.filter((x) => !x.backfill);
+    chart($("c-online"), [
+      { name: "peak online", color: "#1f77b4", values: d.map((x) => [dayTime(x.day), x.peak_online]) },
+    ], { step: 86400000, label: "Peak players online per day" });
+    $("online-note").textContent = "Each point: the day's peak.";
+  }
+  chart($("c-races"), [
+    { name: "races", color: "#ff7f0e", bars: true, values: days.map((x) => [dayTime(x.day), x.races || 0]) },
+  ], { step: 86400000, label: "Races per day" });
+  chart($("c-players"), [
+    { name: "players", color: "#2ca02c", fadeColor: "#98df8a", bars: true, faded: (i) => !!days[i].backfill,
+      values: days.map((x) => [dayTime(x.day), x.backfill ? (x.uploaders || 0) : (x.active || 0)]) },
+    { name: "new members", color: "#9467bd", bars: true,
+      values: days.map((x) => [dayTime(x.day), x.backfill ? 0 : (x.new_members || 0)]) },
+  ], { step: 86400000, label: "Players per day" });
+  heatmap(data.heatmap || [], data.heatmap_days || 0);
+  tiles(data.today || {});
+}
+
+function drawAdmin(data) {
+  // CC v6.99 (#1353): the API lists its refusal reasons; "attestation" only with CC's attestation plugin
+  const reasons = data.refused_reasons || REASONS;
+  const head = $("a-refused-head");
+  while (head.children.length > 2) head.lastChild.remove();
+  for (const r of reasons) head.appendChild(el("th", r.charAt(0).toUpperCase() + r.slice(1), "num"));
+  const rows = $("a-refused");
+  rows.textContent = "";
+  const days = (data.days || []).filter((x) => !x.backfill).slice(-14).reverse();
+  if (data.today) days.unshift(Object.assign({}, data.today, { day: data.today.day + " (today)" }));
+  for (const x of days) {
+    const tr = el("tr");
+    tr.appendChild(el("td", x.day));
+    tr.appendChild(el("td", fmt(x.syncs), "num"));
+    for (const r of reasons) tr.appendChild(el("td", fmt((x.refused || {})[r] || 0), "num"));
+    rows.appendChild(tr);
+  }
+  const b = $("a-builds");
+  b.textContent = "";
+  for (const [label, n] of Object.entries((data.today || {}).builds || {})) {
+    const tr = el("tr");
+    tr.appendChild(el("td", label));
+    tr.appendChild(el("td", fmt(n), "num"));
+    b.appendChild(tr);
+  }
+  $("admin").hidden = false;
+}
+
+let isAdmin = false;
+async function load(range) {
+  for (const btn of $("ranges").querySelectorAll("button")) btn.setAttribute("aria-pressed", btn.dataset.r === range);
+  store("prr-stats-range", range);
+  try {
+    const data = await get("stats?range=" + range);
+    // 24 hours: the daily charts show the last 7 days
+    draw(data, range === "24h" ? await get("stats?range=7d") : null);
+    say("");
+  } catch (e) { say("Could not load the stats (" + e.message + ")."); }
+  if (isAdmin) {
+    try { drawAdmin(await get("admin/stats?range=30d")); } catch (e) { /* admin part only */ }
+  }
+}
+
+async function live() {
+  try { $("t-online").textContent = fmt((await get("live")).online); } catch (e) { /* keeps "–" */ }
+}
+
+for (const btn of $("ranges").querySelectorAll("button")) btn.onclick = () => load(btn.dataset.r);
+let resizeTimer = null;
+window.addEventListener("resize", () => {
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(() => { if (last) draw(...last); }, 200);
+});
+(async () => {
+  try { isAdmin = !!(await get("me")).admin; } catch (e) { isAdmin = false; }    // 401 = not logged in
+  const saved = store("prr-stats-range");
+  load(["24h", "7d", "30d", "90d", "all"].includes(saved) ? saved : "7d");
+  live();
+  setInterval(live, 60000);
+})();
+</script>
+</body>
+</html>

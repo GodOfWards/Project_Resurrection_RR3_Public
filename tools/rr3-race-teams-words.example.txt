@@ -1,0 +1,137 @@
+# rr3_cc_server.py --race-teams-words FILE (v6.94, #1115): the Race Teams
+# word list. A wall post, a team name, tag, motto or description that
+# contains one of these words or phrases is refused: wall post status 1
+# and team create result 4 (both show the game's "inappropriate content"
+# popup), an edit is not stored, the name check marks the name or tag.
+#
+# Format: one word or phrase per line; "#" starts a comment. Matching is
+# on whole words, case and accents folded ("Cabrón" matches "cabron";
+# "ñ" stays a letter of its own). A phrase matches with any spaces or
+# punctuation between its words. CC reads the file again when it changes.
+#
+# Source: the English and Spanish lists of "List of Dirty, Naughty,
+# Obscene, and Otherwise Bad Words" (LDNOOBW,
+# https://github.com/LDNOOBW/List-of-Dirty-Naughty-Obscene-and-Otherwise-Bad-Words),
+# Shutterstock, Inc., licensed CC-BY 4.0
+# (https://creativecommons.org/licenses/by/4.0/). Changed by Project
+# Resurrection: cut to slurs and clearly obscene words (words with an
+# everyday meaning, such as "negro", "concha", "culo", "pedo" or "sexo",
+# are left out), and a local section added. Not EA's prof.dat.
+#
+# Part of Project Resurrection's work on Real Racing 3. Not affiliated
+# with, endorsed or supported by Electronic Arts.
+
+# --- English (LDNOOBW en): obscene ---
+arsehole
+asshole
+bitch
+bitches
+blowjob
+blow job
+bukkake
+bullshit
+camwhore
+clusterfuck
+cock
+cocks
+cum
+cumming
+cumshot
+cumshots
+cunt
+deepthroat
+dildo
+fuck
+fuckin
+fucking
+fucktards
+gangbang
+gang bang
+handjob
+hand job
+jack off
+jerk off
+jizz
+masturbate
+masturbating
+masturbation
+motherfucker
+piece of shit
+porn
+porno
+pussy
+rape
+raping
+rapist
+rimjob
+shit
+shitty
+slut
+twat
+wank
+whore
+
+# --- English (LDNOOBW en): slurs and hate ---
+beaner
+beaners
+bulldyke
+carpet muncher
+carpetmuncher
+coon
+coons
+darkie
+fag
+faggot
+fudge packer
+fudgepacker
+honkey
+jigaboo
+jiggaboo
+jiggerboo
+kike
+neonazi
+nig nog
+nigga
+nigger
+paedophile
+paki
+pedophile
+pikey
+poof
+raghead
+slanteye
+spastic
+spic
+towelhead
+tranny
+wetback
+white power
+
+# --- Spanish (LDNOOBW es): obscene and slurs ---
+bollera
+cabrón
+chupapollas
+concha de tu madre
+coño
+follador
+follar
+gilipollas
+hacer una paja
+hija de puta
+hijaputa
+hijo de puta
+hijoputa
+jilipollas
+lameculos
+marica
+maricón
+mariconazo
+mierda
+pendejo
+puta
+ramera
+soplapollas
+verga
+vete a la mierda
+
+# --- local (admins add here: one word or phrase per line) ---

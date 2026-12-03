@@ -1,0 +1,14 @@
+{
+  "_about": "rr3_cc_server.py --race-teams-test (v6.61, #1115 B0): one test team and one test goal for the listed members only. Members in 'leave' get 'not in a team', which clears the test team from their phone; use it when the test ends. Times are UTC. Rewards are paid by the phone from this text, so keep the amounts 0.",
+  "members": [],
+  "leave": [],
+  "team": {"id": 900001, "name": "PRR Test Team", "tag": "PRRT"},
+  "goal": {
+    "id": 1,
+    "job": 1,
+    "score_type": 6,
+    "start": "2026-11-25 00:00",
+    "end": "2026-12-02 00:00",
+    "rewards": "TieredRewards:\n1,0,0,0\nTeamGoals:\n10,0,0,0\n"
+  }
+}

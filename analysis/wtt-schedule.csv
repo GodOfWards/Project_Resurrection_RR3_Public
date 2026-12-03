@@ -1,0 +1,385 @@
+start_utc,end_utc,lts_index,series_id,event_id,track,rewards_key,reward_extra
+2018-08-21 00:00,2018-08-28 00:00,337,382,29242,Spa,ttc_rewards_primary_640,
+2018-08-28 00:00,2018-09-04 00:00,338,383,29243,Le Mans Circuit Day,ttc_rewards_primary_640,
+2018-09-04 00:00,2018-09-11 00:00,339,384,29244,Laguna Seca,ttc_rewards_primary_640,
+2018-09-11 00:00,2018-09-18 00:00,340,385,29245,Red Bull Ring GP,ttc_rewards_primary_640,
+2018-09-18 00:00,2018-09-25 00:00,341,386,29246,Silverstone GP,ttc_rewards_primary_640,
+2018-09-25 00:00,2018-10-02 00:00,342,387,29247,Melbourne,ttc_rewards_primary_640,
+2018-10-02 00:00,2018-10-09 00:00,343,388,29248,Bathurst,ttc_rewards_primary_640,
+2018-10-09 00:00,2018-10-16 00:00,377,422,30982,Dubai GP,ttc_rewards_primary_640,
+2018-10-16 00:00,2018-10-23 00:00,378,423,30983,Laguna Seca,ttc_rewards_primary_640,
+2018-10-23 00:00,2018-10-30 00:00,379,424,30984,Catalunya GP,ttc_rewards_primary_640,
+2018-10-30 00:00,2018-11-06 00:00,380,425,30985,Nurburgring Sprint,ttc_rewards_primary_640,
+2018-11-06 00:00,2018-11-13 00:00,381,426,30986,Red Bull Ring National Morning,ttc_rewards_primary_640,
+2018-11-13 00:00,2018-11-20 00:00,382,427,30987,Monza Circuit Day,ttc_rewards_primary_640,
+2018-11-20 00:00,2018-11-27 00:00,383,428,30988,Suzuka GP,ttc_rewards_primary_640,
+2018-11-27 00:00,2018-12-04 00:00,403,449,31775,Silverstone GP,ttc_rewards_primary_640,
+2018-12-04 00:00,2018-12-11 00:00,404,450,31776,Circuit of the Americas National,ttc_rewards_primary_640,
+2018-12-11 00:00,2018-12-18 00:00,405,451,31777,Spa,ttc_rewards_primary_640,
+2018-12-18 00:00,2018-12-25 00:00,406,452,31778,Circuit of the Americas Club,ttc_rewards_primary_640,
+2018-12-25 00:00,2019-01-01 00:00,407,453,31779,Catalunya National,ttc_rewards_primary_640,
+2019-01-01 00:00,2019-01-08 00:00,408,454,31780,Leipzig GroBer Kurs,ttc_rewards_primary_640,
+2019-01-08 00:00,2019-01-15 00:00,409,455,31781,Circuit of the Americas GP,ttc_rewards_primary_640,
+2019-01-15 00:00,2019-01-22 00:00,423,469,32527,Red Bull Ring GP,ttc_rewards_primary_640,
+2019-01-22 00:00,2019-01-29 00:00,424,470,32528,Dubai National,ttc_rewards_primary_640,
+2019-01-29 00:00,2019-02-05 00:00,425,471,32529,Bathurst,ttc_rewards_primary_640,
+2019-02-05 00:00,2019-02-12 00:00,426,472,32530,Circuit of the Americas National,ttc_rewards_primary_640,
+2019-02-12 00:00,2019-02-19 00:00,443,490,33694,Hockenheim National,ttc_rewards_primary_640,
+2019-02-19 00:00,2019-02-26 00:00,444,491,33695,Monza Circuit Day,ttc_rewards_primary_640,
+2019-02-26 00:00,2019-03-05 00:00,445,492,33696,Indianapolis Motor Speedway,ttc_rewards_primary_640,
+2019-03-05 00:00,2019-03-12 00:00,447,494,33698,Catalunya GP,ttc_rewards_primary_640,
+2019-03-12 00:00,2019-03-19 00:00,448,495,33699,Suzuka West Course,ttc_rewards_primary_640,
+2019-03-19 00:00,2019-03-26 00:00,449,496,33700,Nurburgring GP,ttc_rewards_primary_640,
+2019-03-26 00:00,2019-04-02 00:00,450,497,33701,Laguna Seca,ttc_rewards_primary_640,
+2019-04-02 00:00,2019-04-09 00:00,462,509,34430,Silverstone Bridge GP,ttc_rewards_primary_640,
+2019-04-09 00:00,2019-04-16 00:00,463,510,34431,Circuit of the Americas GP,ttc_rewards_primary_640,
+2019-04-16 00:00,2019-04-23 00:00,464,511,34432,Spa,ttc_rewards_primary_640,
+2019-04-23 00:00,2019-04-30 00:00,465,512,34433,New York,ttc_rewards_primary_640,
+2019-04-30 00:00,2019-05-07 00:00,466,513,34434,Daytona International Road Course,ttc_rewards_primary_640,
+2019-05-07 00:00,2019-05-14 00:00,477,524,34886,Hockenheim GP,ttc_rewards_primary_640,
+2019-05-14 00:00,2019-05-21 00:00,478,525,34887,Le Mans Bugatti Circuit,ttc_rewards_primary_640,
+2019-05-21 00:00,2019-05-28 00:00,479,526,34888,Red Bull Ring GP,ttc_rewards_primary_640,
+2019-05-28 00:00,2019-06-04 00:00,480,527,34889,Le Mans Bugatti Circuit Evening,ttc_rewards_primary_640,
+2019-06-04 00:00,2019-06-11 00:00,497,544,35617,Bathurst,ttc_rewards_primary_640,
+2019-06-11 00:00,2019-06-18 00:00,498,545,35618,Indianapolis Road Course,ttc_rewards_primary_640,
+2019-06-18 00:00,2019-06-25 00:00,499,546,35619,Le Mans Circuit Day,ttc_rewards_primary_640,
+2019-06-25 00:00,2019-07-02 00:00,500,547,35620,Monza Circuit Day,ttc_rewards_primary_640,
+2019-07-02 00:00,2019-07-09 00:00,513,560,36162,Catalunya GP,ttc_rewards_primary_640,
+2019-07-09 00:00,2019-07-16 00:00,514,561,36163,Silverstone GP,ttc_rewards_primary_640,
+2019-07-16 00:00,2019-07-23 00:00,515,562,36164,Nurburgring GP,ttc_rewards_primary_640,
+2019-07-23 00:00,2019-07-30 00:00,516,563,36165,Suzuka GP,ttc_rewards_primary_640,
+2019-07-30 00:00,2019-08-06 00:00,517,564,36166,Spa,ttc_rewards_primary_640,
+2019-08-06 00:00,2019-08-13 00:00,529,576,36725,Circuit of the Americas GP,ttc_rewards_primary_640,
+2019-08-13 00:00,2019-08-20 00:00,530,577,36726,Laguna Seca,ttc_rewards_primary_640,
+2019-08-20 00:00,2019-08-27 00:00,531,578,36727,Le Mans Bugatti Circuit Morning,ttc_rewards_primary_640,
+2019-08-27 00:00,2019-09-03 00:00,532,579,36728,Hockenheim GP,ttc_rewards_primary_640,
+2019-09-03 00:00,2019-09-10 00:00,549,598,37912,Dubai GP,ttc_rewards_primary_640,
+2019-09-10 00:00,2019-09-17 00:00,550,599,37913,Monza Circuit Day,ttc_rewards_primary_640,
+2019-09-17 00:00,2019-09-24 00:00,551,600,37914,Daytona International Road Course,ttc_rewards_primary_640,
+2019-09-24 00:00,2019-10-01 00:00,552,601,37915,Indianapolis Road Course,ttc_rewards_primary_640,
+2019-10-01 00:00,2019-10-08 00:00,553,602,37916,Red Bull Ring GP,ttc_rewards_primary_640,
+2019-10-08 00:00,2019-10-15 00:00,554,603,37917,Le Mans Circuit Day,ttc_rewards_primary_640,
+2019-10-15 00:00,2019-10-22 00:00,567,616,38518,Spa,ttc_rewards_primary_640,
+2019-10-22 00:00,2019-10-29 00:00,568,617,38519,Suzuka West Course,ttc_rewards_primary_640,
+2019-10-29 00:00,2019-11-05 00:00,569,618,38520,Nurburgring GP,ttc_rewards_primary_640,
+2019-11-05 00:00,2019-11-12 00:00,570,619,38521,Catalunya GP,ttc_rewards_primary_640,
+2019-11-12 00:00,2019-11-19 00:00,571,620,38522,Monza Circuit Morning,ttc_rewards_primary_640,
+2019-11-19 00:00,2019-11-26 00:00,572,621,38523,Le Mans Circuit Evening,ttc_rewards_primary_640,
+2019-11-26 00:00,2019-12-03 00:00,587,637,39013,Laguna Seca,ttc_rewards_primary_640,
+2019-12-03 00:00,2019-12-10 00:00,588,638,39014,Le Mans Bugatti Circuit Night,ttc_rewards_primary_640,
+2019-12-10 00:00,2019-12-17 00:00,589,639,39015,Silverstone GP,ttc_rewards_primary_640,
+2019-12-17 00:00,2019-12-24 00:00,590,640,39016,Bathurst,ttc_rewards_primary_640,
+2019-12-24 00:00,2019-12-31 00:00,591,641,39017,Hockenheim GP,ttc_rewards_primary_640,
+2019-12-31 00:00,2020-01-07 00:00,592,642,39018,Circuit of the Americas GP,ttc_rewards_primary_640,
+2020-01-07 00:00,2020-01-14 00:00,614,664,40144,Leipzig GroBer Kurs,ttc_rewards_primary_640,
+2020-01-14 00:00,2020-01-21 00:00,615,665,40145,Dubai International,ttc_rewards_primary_640,
+2020-01-21 00:00,2020-01-28 00:00,616,666,40146,Indianapolis Road Course,ttc_rewards_primary_640,
+2020-01-28 00:00,2020-02-04 00:00,617,667,40147,Monza Circuit Day,ttc_rewards_primary_640,
+2020-02-04 00:00,2020-02-11 00:00,618,668,40148,Spa,ttc_rewards_primary_640,
+2020-02-11 00:00,2020-02-18 00:00,619,669,40149,Nurburgring GP,ttc_rewards_primary_640,
+2020-02-18 00:00,2020-02-25 00:00,633,683,40705,Monza Circuit Day,ttc_rewards_primary_640,
+2020-02-25 00:00,2020-03-03 00:00,634,684,40706,Daytona International Road Course Night,ttc_rewards_primary_640,
+2020-03-03 00:00,2020-03-10 00:00,635,685,40707,Laguna Seca,ttc_rewards_primary_640,
+2020-03-10 00:00,2020-03-17 00:00,636,686,40708,Catalunya National,ttc_rewards_primary_640,
+2020-03-17 00:00,2020-03-24 00:00,637,687,40709,Melbourne,ttc_rewards_primary_640,
+2020-03-24 00:00,2020-03-31 00:00,638,688,40710,Hockenheim National,ttc_rewards_primary_640,
+2020-03-31 00:00,2020-04-07 00:00,652,702,41160,Dubai National,ttc_rewards_primary_640,
+2020-04-07 00:00,2020-04-14 00:00,653,703,41161,Red Bull Ring GP,ttc_rewards_primary_640,
+2020-04-14 00:00,2020-04-21 00:00,654,704,41162,Daytona International Motorcycle Course,ttc_rewards_primary_640,
+2020-04-21 00:00,2020-04-28 00:00,655,705,41163,Le Mans Bugatti Circuit Night,ttc_rewards_primary_640,
+2020-04-28 00:00,2020-05-05 00:00,656,706,41164,Indianapolis Road Course,ttc_rewards_primary_640,
+2020-05-05 00:00,2020-05-12 00:00,657,707,41165,Spa,ttc_rewards_primary_640,
+2020-05-12 00:00,2020-05-19 00:00,666,716,41501,Le Mans Circuit Day,ttc_rewards_primary_640,
+2020-05-19 00:00,2020-05-26 00:00,667,717,41502,Laguna Seca,ttc_rewards_primary_640,
+2020-05-26 00:00,2020-06-02 00:00,668,718,41503,Bathurst,ttc_rewards_primary_640,
+2020-06-02 00:00,2020-06-09 00:00,669,719,41504,Suzuka East Course,ttc_rewards_primary_640,
+2020-06-09 00:00,2020-06-16 00:00,685,737,41993,Silverstone National Circuit,ttc_rewards_primary_640,
+2020-06-16 00:00,2020-06-23 00:00,686,738,41994,Catalunya GP,ttc_rewards_primary_640,
+2020-06-23 00:00,2020-06-30 00:00,687,739,41995,Hockenheim GP,ttc_rewards_primary_640,
+2020-06-30 00:00,2020-07-07 00:00,688,740,41996,Red Bull Ring GP,ttc_rewards_primary_640,
+2020-07-07 00:00,2020-07-14 00:00,689,741,41997,Nurburgring GP,ttc_rewards_primary_640,
+2020-07-14 00:00,2020-07-21 00:00,698,751,42478,Catalunya GP,ttc_rewards_primary_640,
+2020-07-21 00:00,2020-07-28 00:00,699,752,42479,Melbourne,ttc_rewards_primary_640,
+2020-07-28 00:00,2020-08-04 00:00,700,753,42480,Le Mans Circuit Night,ttc_rewards_primary_640,
+2020-08-04 00:00,2020-08-11 00:00,701,754,42481,Circuit of the Americas GP,ttc_rewards_primary_640,
+2020-08-11 00:00,2020-08-18 00:00,702,755,42482,Monza Circuit Day,ttc_rewards_primary_640,
+2020-08-18 00:00,2020-08-25 00:00,703,756,42483,Spa,ttc_rewards_primary_640,
+2020-08-25 00:00,2020-09-01 00:00,713,772,43016,Daytona International Road Course,ttc_rewards_primary_640,
+2020-09-01 00:00,2020-09-08 00:00,714,773,43017,Suzuka GP,ttc_rewards_primary_640,
+2020-09-08 00:00,2020-09-15 00:00,729,788,43504,Laguna Seca,ttc_rewards_primary_640,
+2020-09-15 00:00,2020-09-22 00:00,730,789,43505,Silverstone National Circuit,ttc_rewards_primary_640,
+2020-09-22 00:00,2020-09-29 00:00,731,790,43506,Catalunya GP,ttc_rewards_primary_640,
+2020-09-29 00:00,2020-10-06 00:00,732,791,43507,Nurburgring GP,ttc_rewards_primary_640,
+2020-10-06 00:00,2020-10-13 00:00,733,792,43508,Bathurst,ttc_rewards_primary_640,
+2020-10-13 00:00,2020-10-20 00:00,746,806,47030,Berlin,ttc_rewards_primary_640,
+2020-10-20 00:00,2020-10-27 00:00,747,807,47031,Melbourne,ttc_rewards_primary_640,
+2020-10-27 00:00,2020-11-03 00:00,748,808,47032,Le Mans Bugatti Circuit,ttc_rewards_primary_640,
+2020-11-03 00:00,2020-11-10 00:00,749,809,47033,Indianapolis Road Course,ttc_rewards_primary_640,
+2020-11-10 00:00,2020-11-17 00:00,750,810,47034,Dubai International,ttc_rewards_primary_640,
+2020-11-17 00:00,2020-11-24 00:00,751,811,47035,Hockenheim National,ttc_rewards_primary_640,
+2020-11-24 00:00,2020-12-01 00:00,764,833,53077,Red Bull Ring GP,ttc_rewards_primary_640,
+2020-12-01 00:00,2020-12-08 00:00,765,834,53078,Le Mans Circuit Day,ttc_rewards_primary_640,
+2020-12-08 00:00,2020-12-15 00:00,766,835,53079,Spa,ttc_rewards_primary_640,
+2020-12-15 00:00,2020-12-22 00:00,767,836,53080,Daytona International Road Course,ttc_rewards_primary_640,
+2020-12-22 00:00,2020-12-29 00:00,768,837,53081,Circuit of the Americas National,ttc_rewards_primary_640,
+2020-12-29 00:00,2021-01-05 00:00,769,838,53082,Spa,ttc_rewards_primary_640,
+2021-01-05 00:00,2021-01-12 00:00,770,839,53083,Suzuka GP,ttc_rewards_primary_640,
+2021-01-12 00:00,2021-01-19 00:00,777,846,53715,Silverstone Bridge GP,ttc_rewards_primary_640,
+2021-01-19 00:00,2021-01-26 00:00,778,847,53716,Laguna Seca,ttc_rewards_primary_640,
+2021-01-26 00:00,2021-02-02 00:00,779,848,53717,Catalunya GP,ttc_rewards_primary_640,
+2021-02-02 00:00,2021-02-09 00:00,780,849,53718,Monza Circuit Day,ttc_rewards_primary_640,
+2021-02-09 00:00,2021-02-16 00:00,781,850,53719,Nurburgring GP,ttc_rewards_primary_640,
+2021-02-16 00:00,2021-02-23 00:00,801,871,56739,Hockenheim GP,ttc_rewards_primary_640,
+2021-02-23 00:00,2021-03-02 00:00,802,872,56740,Dubai International,ttc_rewards_primary_640,
+2021-03-02 00:00,2021-03-09 00:00,803,873,56741,Indianapolis Road Course,ttc_rewards_primary_640,
+2021-03-09 00:00,2021-03-16 00:00,804,874,56742,Melbourne,ttc_rewards_primary_640,
+2021-03-16 00:00,2021-03-23 00:00,805,875,56743,Bathurst,ttc_rewards_primary_640,
+2021-03-23 00:00,2021-03-30 00:00,816,886,57145,Suzuka GP,ttc_rewards_primary_640,
+2021-03-30 00:00,2021-04-06 00:00,817,887,57146,Red Bull Ring GP,ttc_rewards_primary_640,
+2021-04-06 00:00,2021-04-13 00:00,818,888,57147,Circuit of the Americas GP,ttc_rewards_primary_640,
+2021-04-13 00:00,2021-04-20 00:00,819,889,57148,Daytona International Road Course,ttc_rewards_primary_640,
+2021-04-20 00:00,2021-04-27 00:00,820,890,57149,Spa,ttc_rewards_primary_640,
+2021-04-27 00:00,2021-05-04 00:00,821,891,57150,Le Mans Circuit Day,ttc_rewards_primary_640,
+2021-05-04 00:00,2021-05-11 00:00,848,921,59779,Catalunya GP,ttc_rewards_primary_640,
+2021-05-11 00:00,2021-05-18 00:00,849,922,59780,Nurburgring GP,ttc_rewards_primary_640,
+2021-05-18 00:00,2021-05-25 00:00,850,923,59781,Dubai GP,ttc_rewards_primary_640,
+2021-05-25 00:00,2021-06-01 00:00,851,924,59782,Laguna Seca,ttc_rewards_primary_640,
+2021-06-01 00:00,2021-06-08 00:00,852,925,59783,Monza Circuit Day,ttc_rewards_primary_640,
+2021-06-08 00:00,2021-06-15 00:00,853,926,59784,Melbourne,ttc_rewards_primary_640,
+2021-06-15 00:00,2021-06-22 00:00,867,942,60542,Bathurst,ttc_rewards_primary_640,
+2021-06-22 00:00,2021-06-29 00:00,868,943,60543,Circuit of the Americas GP,ttc_rewards_primary_640,
+2021-06-29 00:00,2021-07-06 00:00,869,944,60544,Hockenheim GP,ttc_rewards_primary_640,
+2021-07-06 00:00,2021-07-13 00:00,870,945,60545,Daytona International Road Course,ttc_rewards_primary_640,
+2021-07-13 00:00,2021-07-20 00:00,871,946,60546,Silverstone Bridge GP,ttc_rewards_primary_640,
+2021-07-20 00:00,2021-07-27 00:00,872,947,60547,Suzuka West Course,ttc_rewards_primary_640,
+2021-07-27 00:00,2021-08-02 20:00,873,948,60548,Indianapolis Road Course,ttc_rewards_primary_640,
+2021-08-02 20:00,2021-08-10 00:00,885,961,61114,Le Mans Circuit Day,ttc_rewards_primary_640,vp:1000:2021_ROUND_1:regular
+2021-08-10 00:00,2021-08-17 00:00,899,975,62359,Catalunya GP,ttc_rewards_primary_640,vp:1000:2021_ROUND_1:regular
+2021-08-17 00:00,2021-08-24 00:00,900,976,62360,Laguna Seca,ttc_rewards_primary_640,vp:1000:2021_ROUND_1:regular
+2021-08-24 00:00,2021-08-31 00:00,901,977,62361,Spa,ttc_rewards_primary_640,vp:1000:2021_ROUND_1:regular
+2021-08-31 00:00,2021-09-08 20:00,902,978,62362,Dubai International,ttc_rewards_primary_640,vp:1000:2021_ROUND_1:regular
+2021-09-08 20:00,2021-09-14 00:00,912,989,62760,Red Bull Ring GP Afternoon,ttc_rewards_primary_640,vp:1000:2021_ROUND_2:regular
+2021-09-14 00:00,2021-09-21 00:00,913,990,62761,Melbourne,ttc_rewards_primary_640,vp:1000:2021_ROUND_2:regular
+2021-09-21 00:00,2021-09-28 00:00,914,991,62762,Monza Circuit Evening,ttc_rewards_primary_640,vp:1000:2021_ROUND_2:regular
+2021-09-28 00:00,2021-10-05 00:00,915,992,62763,Nurburgring GP,ttc_rewards_primary_640,vp:1000:2021_ROUND_2:regular
+2021-10-05 00:00,2021-10-11 20:00,916,993,62764,Bathurst,ttc_rewards_primary_640,vp:1000:2021_ROUND_2:regular
+2021-10-11 20:00,2021-10-19 00:00,928,1005,63387,Melbourne,ttc_rewards_primary_640,vp:1000:2021_ROUND_3:regular
+2021-10-19 00:00,2021-10-26 00:00,929,1006,63388,Daytona International Road Course,ttc_rewards_primary_640,vp:1000:2021_ROUND_3:regular
+2021-10-26 00:00,2021-11-02 00:00,930,1007,63389,Circuit of the Americas National,ttc_rewards_primary_640,vp:1000:2021_ROUND_3:regular
+2021-11-02 00:00,2021-11-09 00:00,931,1008,63390,Laguna Seca,ttc_rewards_primary_640,vp:1000:2021_ROUND_3:regular
+2021-11-09 00:00,2021-11-16 00:00,932,1009,63391,Suzuka GP,ttc_rewards_primary_640,vp:1000:2021_ROUND_3:regular
+2021-11-16 00:00,2021-11-22 20:00,933,1010,63392,Dubai National,ttc_rewards_primary_640,vp:1000:2021_ROUND_3:regular
+2021-11-22 20:00,2021-11-30 00:00,945,1024,63886,Silverstone Southern Circuit,ttc_rewards_primary_640,vp:1000:2021_ROUND_4:regular
+2021-11-30 00:00,2021-12-07 00:00,946,1025,63887,Hockenheim GP,ttc_rewards_primary_640,vp:1000:2021_ROUND_4:regular
+2021-12-07 00:00,2021-12-14 00:00,947,1026,63888,Monza Circuit Day,ttc_rewards_primary_640,vp:1000:2021_ROUND_4:regular
+2021-12-14 00:00,2021-12-21 00:00,948,1027,63889,Bathurst,ttc_rewards_primary_640,vp:1000:2021_ROUND_4:regular
+2021-12-21 00:00,2021-12-28 00:00,949,1028,63890,Dubai National,ttc_rewards_primary_640,vp:1000:2021_ROUND_4:regular
+2021-12-28 00:00,2022-01-04 00:00,950,1029,63891,Le Mans Bugatti Circuit,ttc_rewards_primary_640,vp:1000:2021_ROUND_4:regular
+2022-01-04 00:00,2022-01-10 20:00,951,1030,63892,Spa,ttc_rewards_primary_640,vp:1000:2021_ROUND_4:regular
+2022-01-10 20:00,2022-01-18 00:00,964,1043,64594,Monza Circuit Day,ttc_rewards_primary_640,vp:1000:2021_ROUND_5:regular
+2022-01-18 00:00,2022-01-25 00:00,965,1044,64595,Suzuka GP,ttc_rewards_primary_640,vp:1000:2021_ROUND_5:regular
+2022-01-25 00:00,2022-02-01 00:00,966,1045,64596,Circuit of the Americas GP,ttc_rewards_primary_640,vp:1000:2021_ROUND_5:regular
+2022-02-01 00:00,2022-02-08 00:00,967,1046,64597,Indianapolis Road Course,ttc_rewards_primary_640,vp:1000:2021_ROUND_5:regular
+2022-02-08 00:00,2022-02-14 20:00,968,1047,64598,Melbourne,ttc_rewards_primary_640,vp:1000:2021_ROUND_5:regular
+2022-02-14 20:00,2022-02-22 00:00,979,1063,65320,Hockenheim National,ttc_rewards_primary_640,vp:1000:2021_ROUND_6:regular
+2022-02-22 00:00,2022-03-01 00:00,980,1064,65321,Catalunya GP,ttc_rewards_primary_640,vp:1000:2021_ROUND_6:regular
+2022-03-01 00:00,2022-03-08 00:00,981,1065,65322,Dubai GP,ttc_rewards_primary_640,vp:1000:2021_ROUND_6:regular
+2022-03-08 00:00,2022-03-15 00:00,982,1066,65323,Bathurst,ttc_rewards_primary_640,vp:1000:2021_ROUND_6:regular
+2022-03-15 00:00,2022-03-22 00:00,983,1067,65324,Spa,ttc_rewards_primary_640,vp:1000:2021_ROUND_6:regular
+2022-03-22 00:00,2022-03-28 20:00,984,1068,65325,Leipzig GroBer Kurs,ttc_rewards_primary_640,vp:1000:2021_ROUND_6:regular
+2022-03-28 20:00,2022-04-05 00:00,1003,1088,66172,Monza Circuit Day,ttc_rewards_primary_640,vp:1000:2021_ROUND_7:regular
+2022-04-05 00:00,2022-04-12 00:00,1004,1089,66173,Le Mans Circuit Day,ttc_rewards_primary_640,vp:1000:2021_ROUND_7:regular
+2022-04-12 00:00,2022-04-19 00:00,1005,1090,66174,Circuit of the Americas National,ttc_rewards_primary_640,vp:1000:2021_ROUND_7:regular
+2022-04-19 00:00,2022-04-26 00:00,1006,1091,66175,Hockenheim GP,ttc_rewards_primary_640,vp:1000:2021_ROUND_7:regular
+2022-04-26 00:00,2022-05-03 00:00,1007,1092,66176,Daytona International Road Course Night,ttc_rewards_primary_640,vp:1000:2021_ROUND_7:regular
+2022-05-03 00:00,2022-05-09 20:00,1008,1093,66177,Silverstone GP,ttc_rewards_primary_640,vp:1000:2021_ROUND_7:regular
+2022-05-09 20:00,2022-05-17 00:00,1023,1108,66703,Suzuka GP,ttc_rewards_primary_640,vp:1000:2021_ROUND_8:regular
+2022-05-17 00:00,2022-05-24 00:00,1018,1103,66704,Leipzig GroBer Kurs,ttc_rewards_primary_640,vp:1000:2021_ROUND_8:regular
+2022-05-24 00:00,2022-05-31 00:00,1019,1104,66705,Spa Sunset,ttc_rewards_primary_640,vp:1000:2021_ROUND_8:regular
+2022-05-31 00:00,2022-06-07 00:00,1020,1105,66706,Monza Circuit Day,ttc_rewards_primary_640,vp:1000:2021_ROUND_8:regular
+2022-06-07 00:00,2022-06-14 00:00,1021,1106,66707,Dubai National,ttc_rewards_primary_640,vp:1000:2021_ROUND_8:regular
+2022-06-14 00:00,2022-06-20 20:00,1022,1107,66708,Circuit of the Americas GP,ttc_rewards_primary_640,vp:1000:2021_ROUND_8:regular
+2022-06-20 20:00,2022-06-28 00:00,1042,1129,67611,Laguna Seca,ttc_rewards_primary_640,vp:1000:2021_ROUND_9:regular
+2022-06-28 00:00,2022-07-05 00:00,1043,1130,67612,Bathurst Afternoon,ttc_rewards_primary_640,vp:1000:2021_ROUND_9:regular
+2022-07-05 00:00,2022-07-12 00:00,1044,1131,67613,Nurburgring GP,ttc_rewards_primary_640,vp:1000:2021_ROUND_9:regular
+2022-07-12 00:00,2022-07-19 00:00,1045,1132,67614,Melbourne,ttc_rewards_primary_640,vp:1000:2021_ROUND_9:regular
+2022-07-19 00:00,2022-07-26 00:00,1046,1133,67615,Indianapolis Road Course,ttc_rewards_primary_640,vp:1000:2021_ROUND_9:regular
+2022-07-26 00:00,2022-08-01 20:00,1047,1134,67616,Catalunya GP Sunset,ttc_rewards_primary_640,vp:1000:2021_ROUND_9:regular
+2022-08-01 20:00,2022-08-09 00:00,1062,1149,68303,Daytona International Motorcycle Course,ttc_rewards_primary_640,vp:1000:2021_ROUND_10:regular
+2022-08-09 00:00,2022-08-16 00:00,1063,1150,68304,Circuit of the Americas GP,ttc_rewards_primary_640,vp:1000:2021_ROUND_10:regular
+2022-08-16 00:00,2022-08-23 00:00,1064,1151,68305,Hockenheim GP,ttc_rewards_primary_640,vp:1000:2021_ROUND_10:regular
+2022-08-23 00:00,2022-08-30 00:00,1065,1152,68306,Leipzig GroBer Kurs,ttc_rewards_primary_640,vp:1000:2021_ROUND_10:regular
+2022-08-30 00:00,2022-09-06 00:00,1066,1153,68307,Spa,ttc_rewards_primary_640,vp:1000:2021_ROUND_10:regular
+2022-09-06 00:00,2022-09-12 20:00,1067,1154,68308,Red Bull Ring GP,ttc_rewards_primary_640,vp:1000:2021_ROUND_10:regular
+2022-09-12 20:00,2022-09-20 00:00,1082,1171,69020,Le Mans Bugatti Circuit,ttc_rewards_primary_640,vp:1000:2022_ROUND_01:regular
+2022-09-20 00:00,2022-09-27 00:00,1083,1172,69021,Bathurst Morning,ttc_rewards_primary_640,vp:1000:2022_ROUND_01:regular
+2022-09-27 00:00,2022-10-04 00:00,1084,1173,69022,Red Bull Ring National,ttc_rewards_primary_640,vp:1000:2022_ROUND_01:regular
+2022-10-04 00:00,2022-10-11 00:00,1085,1174,69023,Silverstone Southern Circuit Evening,ttc_rewards_primary_640,vp:1000:2022_ROUND_01:regular
+2022-10-11 00:00,2022-10-18 00:00,1086,1175,69024,Dubai National,ttc_rewards_primary_640,vp:1000:2022_ROUND_01:regular
+2022-10-18 00:00,2022-10-24 20:00,1087,1176,69025,Suzuka East Course,ttc_rewards_primary_640,vp:1000:2022_ROUND_01:regular
+2022-10-24 20:00,2022-11-01 00:00,1100,1191,69501,Daytona International Motorcycle Course,ttc_rewards_primary_640,vp:1000:2022_ROUND_02:regular
+2022-11-01 00:00,2022-11-08 00:00,1101,1192,69502,Catalunya National,ttc_rewards_primary_640,vp:1000:2022_ROUND_02:regular
+2022-11-08 00:00,2022-11-15 00:00,1102,1193,69503,Circuit of the Americas GP,ttc_rewards_primary_640,vp:1000:2022_ROUND_02:regular
+2022-11-15 00:00,2022-11-22 00:00,1103,1194,69504,Spa,ttc_rewards_primary_640,vp:1000:2022_ROUND_02:regular
+2022-11-22 00:00,2022-11-29 00:00,1104,1195,69505,Hockenheim GP,ttc_rewards_primary_640,vp:1000:2022_ROUND_02:regular
+2022-11-29 00:00,2022-12-05 20:00,1105,1196,69506,Nurburgring Sprint,ttc_rewards_primary_640,vp:1000:2022_ROUND_02:regular
+2022-12-05 20:00,2022-12-13 00:00,1123,1219,70461,Silverstone Bridge GP,ttc_rewards_primary_640,vp:1000:2022_ROUND_03:regular
+2022-12-13 00:00,2022-12-20 00:00,1124,1220,70462,Red Bull Ring GP,ttc_rewards_primary_640,vp:1000:2022_ROUND_03:regular
+2022-12-20 00:00,2022-12-27 00:00,1125,1221,70463,Suzuka West Course,ttc_rewards_primary_640,vp:1000:2022_ROUND_03:regular
+2022-12-27 00:00,2023-01-03 00:00,1126,1222,70464,Melbourne,ttc_rewards_primary_640,vp:1000:2022_ROUND_03:regular
+2023-01-03 00:00,2023-01-10 00:00,1127,1223,70465,Indianapolis Road Course,ttc_rewards_primary_640,vp:1000:2022_ROUND_03:regular
+2023-01-10 00:00,2023-01-17 00:00,1128,1224,70466,Monza Circuit Day,ttc_rewards_primary_640,vp:1000:2022_ROUND_03:regular
+2023-01-17 00:00,2023-01-24 00:00,1129,1225,70467,Dubai Club,ttc_rewards_primary_640,vp:1000:2022_ROUND_03:regular
+2023-01-24 00:00,2023-01-30 20:00,1130,1226,70468,Laguna Seca,ttc_rewards_primary_640,vp:1000:2022_ROUND_03:regular
+2023-01-30 20:00,2023-02-07 00:00,1140,1236,70922,Silverstone Southern Circuit,ttc_rewards_primary_640,vp:1000:2022_ROUND_04:regular
+2023-02-07 00:00,2023-02-14 00:00,1141,1237,70923,Nurburgring GP,ttc_rewards_primary_640,vp:1000:2022_ROUND_04:regular
+2023-02-14 00:00,2023-02-21 00:00,1142,1238,70924,Red Bull Ring GP,ttc_rewards_primary_640,vp:1000:2022_ROUND_04:regular
+2023-02-21 00:00,2023-02-28 00:00,1143,1239,70925,Spa,ttc_rewards_primary_640,vp:1000:2022_ROUND_04:regular
+2023-02-28 00:00,2023-03-07 00:00,1144,1240,70926,Daytona International Road Course,ttc_rewards_primary_640,vp:1000:2022_ROUND_04:regular
+2023-03-07 00:00,2023-03-13 20:00,1145,1241,70927,Hockenheim National,ttc_rewards_primary_640,vp:1000:2022_ROUND_04:regular
+2023-03-13 20:00,2023-03-21 00:00,1171,1267,71969,Circuit of the Americas GP,ttc_rewards_primary_640,vp:1000:2022_ROUND_05:regular
+2023-03-21 00:00,2023-03-28 00:00,1172,1268,71970,Dubai GP,ttc_rewards_primary_640,vp:1000:2022_ROUND_05:regular
+2023-03-28 00:00,2023-04-04 00:00,1173,1269,71971,Catalunya National,ttc_rewards_primary_640,vp:1000:2022_ROUND_05:regular
+2023-04-04 00:00,2023-04-11 00:00,1174,1270,71972,Lime rock South night,ttc_rewards_primary_640,vp:1000:2022_ROUND_05:regular
+2023-04-11 00:00,2023-04-18 00:00,1175,1271,71973,Melbourne,ttc_rewards_primary_640,vp:1000:2022_ROUND_05:regular
+2023-04-18 00:00,2023-04-25 20:00,1176,1272,71974,Laguna Seca,ttc_rewards_primary_640,vp:1000:2022_ROUND_05:regular
+2023-04-25 20:00,2023-05-02 00:00,1190,1290,73098,Red Bull Ring GP Dawn,ttc_rewards_primary_640,vp:1000:2022_ROUND_06:regular
+2023-05-02 00:00,2023-05-09 00:00,1191,1291,73099,Daytona International Road Course Night,ttc_rewards_primary_640,vp:1000:2022_ROUND_06:regular
+2023-05-09 00:00,2023-05-16 00:00,1192,1292,73100,Hockenheim GP,ttc_rewards_primary_640,vp:1000:2022_ROUND_06:regular
+2023-05-16 00:00,2023-05-23 00:00,1193,1293,73101,Bathurst Morning,ttc_rewards_primary_640,vp:1000:2022_ROUND_06:regular
+2023-05-23 00:00,2023-05-30 00:00,1194,1294,73102,Silverstone GP Evening,ttc_rewards_primary_640,vp:1000:2022_ROUND_06:regular
+2023-05-30 00:00,2023-06-05 20:00,1195,1295,73103,Nurburgring GP Dawn,ttc_rewards_primary_640,vp:1000:2022_ROUND_06:regular
+2023-06-05 20:00,2023-06-13 00:00,1206,1309,73634,Spa Sunset,ttc_rewards_primary_640,vp:1000:2022_ROUND_07:regular
+2023-06-13 00:00,2023-06-20 00:00,1207,1310,73635,Indianapolis Road Course Morning,ttc_rewards_primary_640,vp:1000:2022_ROUND_07:regular
+2023-06-20 00:00,2023-06-27 00:00,1208,1311,73636,Silverstone Southern Circuit,ttc_rewards_primary_640,vp:1000:2022_ROUND_07:regular
+2023-06-27 00:00,2023-07-04 00:00,1209,1312,73637,Catalunya National,ttc_rewards_primary_640,vp:1000:2022_ROUND_07:regular
+2023-07-04 00:00,2023-07-11 00:00,1210,1313,73638,Dubai National Sunset,ttc_rewards_primary_640,vp:1000:2022_ROUND_07:regular
+2023-07-11 00:00,2023-07-17 20:00,1211,1314,73639,Suzuka East Course,ttc_rewards_primary_640,vp:1000:2022_ROUND_07:regular
+2023-07-17 20:00,2023-07-25 00:00,1225,1328,74042,Red Bull Ring National,ttc_rewards_primary_640,vp:1000:2022_ROUND_08:regular
+2023-07-25 00:00,2023-08-01 00:00,1226,1329,74043,Circuit of the Americas National,ttc_rewards_primary_640,vp:1000:2022_ROUND_08:regular
+2023-08-01 00:00,2023-08-08 00:00,1227,1330,74044,Le Mans Bugatti Circuit,ttc_rewards_primary_640,vp:1000:2022_ROUND_08:regular
+2023-08-08 00:00,2023-08-15 00:00,1228,1331,74045,Melbourne,ttc_rewards_primary_640,vp:1000:2022_ROUND_08:regular
+2023-08-15 00:00,2023-08-22 00:00,1229,1332,74046,Bathurst,ttc_rewards_primary_640,vp:1000:2022_ROUND_08:regular
+2023-08-22 00:00,2023-08-28 20:00,1230,1333,74047,Hockenheim National,ttc_rewards_primary_640,vp:1000:2022_ROUND_08:regular
+2023-08-28 20:00,2023-09-05 00:00,1246,1350,74709,Spa,ttc_rewards_primary_640,vp:1000:2023_ROUND_01:regular
+2023-09-05 00:00,2023-09-12 00:00,1247,1351,74710,Silverstone Southern Circuit,ttc_rewards_primary_640,vp:1000:2023_ROUND_01:regular
+2023-09-12 00:00,2023-09-19 00:00,1248,1352,74711,Indianapolis Road Course,ttc_rewards_primary_640,vp:1000:2023_ROUND_01:regular
+2023-09-19 00:00,2023-09-26 00:00,1249,1353,74712,Catalunya National,ttc_rewards_primary_640,vp:1000:2023_ROUND_01:regular
+2023-09-26 00:00,2023-10-03 00:00,1250,1354,74713,Dubai National,ttc_rewards_primary_640,vp:1000:2023_ROUND_01:regular
+2023-10-03 00:00,2023-10-09 20:00,1251,1355,74714,Suzuka West Course,ttc_rewards_primary_640,vp:1000:2023_ROUND_01:regular
+2023-10-09 20:00,2023-10-17 00:00,1253,1360,74838,Circuit of the Americas GP,ttc_rewards_primary_640,vp:1000:2023_ROUND_02:regular
+2023-10-17 00:00,2023-10-24 00:00,1254,1361,74839,Melbourne,ttc_rewards_primary_640,vp:1000:2023_ROUND_02:regular
+2023-10-24 00:00,2023-10-31 00:00,1255,1362,74840,Red Bull Ring GP,ttc_rewards_primary_640,vp:1000:2023_ROUND_02:regular
+2023-10-31 00:00,2023-11-07 00:00,1256,1363,74841,Lime rock West,ttc_rewards_primary_640,vp:1000:2023_ROUND_02:regular
+2023-11-07 00:00,2023-11-14 00:00,1257,1364,74842,Laguna Seca,ttc_rewards_primary_640,vp:1000:2023_ROUND_02:regular
+2023-11-14 00:00,2023-11-20 20:00,1258,1365,74843,Le Mans Bugatti Circuit,ttc_rewards_primary_640,vp:1000:2023_ROUND_02:regular
+2023-11-20 20:00,2023-11-28 00:00,1284,1401,76405,Catalunya National,ttc_rewards_primary_640,vp:1000:2023_ROUND_03:regular
+2023-11-28 00:00,2023-12-05 00:00,1285,1402,76406,Daytona International Road Course,ttc_rewards_primary_640,vp:1000:2023_ROUND_03:regular
+2023-12-05 00:00,2023-12-12 00:00,1286,1403,76407,Silverstone GP,ttc_rewards_primary_640,vp:1000:2023_ROUND_03:regular
+2023-12-12 00:00,2023-12-19 00:00,1287,1404,76408,Bathurst,ttc_rewards_primary_640,vp:1000:2023_ROUND_03:regular
+2023-12-19 00:00,2023-12-26 00:00,1288,1405,76409,Dubai National,ttc_rewards_primary_640,vp:1000:2023_ROUND_03:regular
+2023-12-26 00:00,2024-01-02 00:00,1289,1406,76410,Hockenheim National,ttc_rewards_primary_640,vp:1000:2023_ROUND_03:regular
+2024-01-02 00:00,2024-01-09 00:00,1290,1407,76411,Spa,ttc_rewards_primary_640,vp:1000:2023_ROUND_03:regular
+2024-01-09 00:00,2024-01-15 20:00,1291,1408,76412,Suzuka GP,ttc_rewards_primary_640,vp:1000:2023_ROUND_03:regular
+2024-01-15 20:00,2024-01-23 00:00,1304,1421,76849,Red Bull Ring GP,ttc_rewards_primary_640,vp:1000:2023_ROUND_04:regular
+2024-01-23 00:00,2024-01-30 00:00,1305,1422,76850,Monza Circuit Evening,ttc_rewards_primary_640,vp:1000:2023_ROUND_04:regular
+2024-01-30 00:00,2024-02-06 00:00,1306,1423,76851,Lime rock West,ttc_rewards_primary_640,vp:1000:2023_ROUND_04:regular
+2024-02-06 00:00,2024-02-13 00:00,1307,1424,76852,Silverstone GP,ttc_rewards_primary_640,vp:1000:2023_ROUND_04:regular
+2024-02-13 00:00,2024-02-20 00:00,1308,1425,76853,Laguna Seca,ttc_rewards_primary_640,vp:1000:2023_ROUND_04:regular
+2024-02-20 00:00,2024-02-26 20:00,1309,1426,76854,Suzuka GP,ttc_rewards_primary_640,vp:1000:2023_ROUND_04:regular
+2024-02-26 20:00,2024-03-05 00:00,1329,1448,77416,Circuit of the Americas National,ttc_rewards_primary_640,vp:1000:2023_ROUND_05:regular
+2024-03-05 00:00,2024-03-12 00:00,1324,1443,77411,Le Mans Circuit Evening,ttc_rewards_primary_640,vp:1000:2023_ROUND_05:regular
+2024-03-12 00:00,2024-03-19 00:00,1325,1444,77412,Catalunya National,ttc_rewards_primary_640,vp:1000:2023_ROUND_05:regular
+2024-03-19 00:00,2024-03-26 00:00,1326,1445,77413,Dubai International,ttc_rewards_primary_640,vp:1000:2023_ROUND_05:regular
+2024-03-26 00:00,2024-04-02 00:00,1327,1446,77414,Leipzig GroBer Kurs,ttc_rewards_primary_640,vp:1000:2023_ROUND_05:regular
+2024-04-02 00:00,2024-04-08 20:00,1328,1447,77415,Bathurst,ttc_rewards_primary_640,vp:1000:2023_ROUND_05:regular
+2024-04-08 20:00,2024-04-16 00:00,1339,1459,77865,Suzuka GP,ttc_rewards_primary_640,vp:1000:2023_ROUND_06:regular
+2024-04-16 00:00,2024-04-23 00:00,1340,1460,77866,Silverstone GP,ttc_rewards_primary_640,vp:1000:2023_ROUND_06:regular
+2024-04-23 00:00,2024-04-30 00:00,1341,1461,77867,Nurburgring GP,ttc_rewards_primary_640,vp:1000:2023_ROUND_06:regular
+2024-04-30 00:00,2024-05-07 00:00,1342,1462,77868,Laguna Seca Sunset,ttc_rewards_primary_640,vp:1000:2023_ROUND_06:regular
+2024-05-07 00:00,2024-05-14 00:00,1343,1463,77869,Red Bull Ring GP,ttc_rewards_primary_640,vp:1000:2023_ROUND_06:regular
+2024-05-14 00:00,2024-05-20 20:00,1344,1464,77870,Hockenheim GP Night,ttc_rewards_primary_640,vp:1000:2023_ROUND_06:regular
+2024-05-20 20:00,2024-05-28 00:00,1356,1484,78211,Lime Rock noon,ttc_rewards_primary_640,vp:1000:2023_ROUND_07:regular
+2024-05-28 00:00,2024-06-04 00:00,1357,1485,78212,Catalunya GP,ttc_rewards_primary_640,vp:1000:2023_ROUND_07:regular
+2024-06-04 00:00,2024-06-11 00:00,1358,1486,78213,Bathurst Afternoon,ttc_rewards_primary_640,vp:1000:2023_ROUND_07:regular
+2024-06-11 00:00,2024-06-13 00:00,1359,1487,78214,Le Mans Circuit Day,ttc_rewards_bonus_640,vp:1000:2023_ROUND_07:regular
+2024-06-13 00:00,2024-06-15 00:00,1360,1488,78215,Le Mans Circuit Evening,ttc_rewards_bonus_640,vp:1000:2023_ROUND_07:regular
+2024-06-15 00:00,2024-06-18 00:00,1361,1489,78216,Le Mans Circuit Night,ttc_rewards_primary_640,vp:1000:2023_ROUND_07:regular
+2024-06-18 00:00,2024-06-25 00:00,1362,1490,78217,Spa,ttc_rewards_primary_640,vp:1000:2023_ROUND_07:regular
+2024-06-25 00:00,2024-07-01 20:00,1363,1491,78218,Daytona International Road Course,ttc_rewards_primary_640,vp:1000:2023_ROUND_07:regular
+2024-07-01 20:00,2024-07-09 00:00,1377,1505,78790,Nurburgring GP,ttc_rewards_primary_640,vp:1000:2023_ROUND_08:regular
+2024-07-09 00:00,2024-07-16 00:00,1378,1506,78791,Suzuka West Course,ttc_rewards_primary_640,vp:1000:2023_ROUND_08:regular
+2024-07-16 00:00,2024-07-23 00:00,1379,1507,78792,Dubai International,ttc_rewards_primary_640,vp:1000:2023_ROUND_08:regular
+2024-07-23 00:00,2024-07-30 00:00,1380,1508,78793,Catalunya GP,ttc_rewards_primary_640,vp:1000:2023_ROUND_08:regular
+2024-07-30 00:00,2024-08-06 00:00,1381,1509,78794,Circuit of the Americas GP,ttc_rewards_primary_640,vp:1000:2023_ROUND_08:regular
+2024-08-06 00:00,2024-08-12 20:00,1382,1510,78795,Silverstone GP,ttc_rewards_primary_640,vp:1000:2023_ROUND_08:regular
+2024-08-12 20:00,2024-08-20 00:00,1397,1530,79347,Nurburgring GP,ttc_rewards_primary_640,vp:1000:2024_ROUND_01:regular
+2024-08-20 00:00,2024-08-27 00:00,1398,1531,79348,Silverstone GP,ttc_rewards_primary_640,vp:1000:2024_ROUND_01:regular
+2024-08-27 00:00,2024-09-03 00:00,1399,1532,79349,Monza Circuit Day,ttc_rewards_primary_640,vp:1000:2024_ROUND_01:regular
+2024-09-03 00:00,2024-09-10 00:00,1400,1533,79350,Spa,ttc_rewards_primary_640,vp:1000:2024_ROUND_01:regular
+2024-09-10 00:00,2024-09-17 00:00,1401,1534,79351,Bathurst,ttc_rewards_primary_640,vp:1000:2024_ROUND_01:regular
+2024-09-17 00:00,2024-09-23 20:00,1402,1535,79352,Red Bull Ring GP,ttc_rewards_primary_640,vp:1000:2024_ROUND_01:regular
+2024-09-23 20:00,2024-10-01 00:00,1415,1550,79742,Laguna Seca,ttc_rewards_primary_640,vp:1000:2024_ROUND_02:regular
+2024-10-01 00:00,2024-10-08 00:00,1416,1551,79743,Hockenheim GP,ttc_rewards_primary_640,vp:1000:2024_ROUND_02:regular
+2024-10-08 00:00,2024-10-15 00:00,1417,1552,79744,Suzuka West Course,ttc_rewards_primary_640,vp:1000:2024_ROUND_02:regular
+2024-10-15 00:00,2024-10-22 00:00,1418,1553,79745,Lime rock West sunset,ttc_rewards_primary_640,vp:1000:2024_ROUND_02:regular
+2024-10-22 00:00,2024-10-29 00:00,1419,1554,79746,Dubai International,ttc_rewards_primary_640,vp:1000:2024_ROUND_02:regular
+2024-10-29 00:00,2024-11-05 00:00,1420,1555,79747,Circuit of the Americas National,ttc_rewards_primary_640,vp:1000:2024_ROUND_02:regular
+2024-11-05 00:00,2024-11-12 00:00,1421,1556,79748,Catalunya National Sunset,ttc_rewards_primary_640,vp:1000:2024_ROUND_02:regular
+2024-11-12 00:00,2024-11-18 20:00,1422,1557,79749,Monza Circuit Evening,ttc_rewards_primary_640,vp:1000:2024_ROUND_02:regular
+2024-11-18 20:00,2024-11-26 00:00,1443,1580,80675,Dubai Club,ttc_rewards_primary_640,vp:1000:2024_ROUND_03:regular
+2024-11-26 00:00,2024-12-03 00:00,1444,1581,80676,Leipzig GroBer Kurs,ttc_rewards_primary_640,vp:1000:2024_ROUND_03:regular
+2024-12-03 00:00,2024-12-10 00:00,1445,1582,80677,Suzuka GP,ttc_rewards_primary_640,vp:1000:2024_ROUND_03:regular
+2024-12-10 00:00,2024-12-17 00:00,1446,1583,80678,Circuit of the Americas National,ttc_rewards_primary_640,vp:1000:2024_ROUND_03:regular
+2024-12-17 00:00,2024-12-24 00:00,1447,1584,80679,Bathurst Night,ttc_rewards_primary_640,vp:1000:2024_ROUND_03:regular
+2024-12-24 00:00,2024-12-31 00:00,1448,1585,80680,Indianapolis Road Course,ttc_rewards_primary_640,vp:1000:2024_ROUND_03:regular
+2024-12-31 00:00,2025-01-07 00:00,1449,1586,80681,Nurburgring GP,ttc_rewards_primary_640,vp:1000:2024_ROUND_03:regular
+2025-01-07 00:00,2025-01-13 20:00,1450,1587,80682,Silverstone GP Evening,ttc_rewards_primary_640,vp:1000:2024_ROUND_03:regular
+2025-01-13 20:00,2025-01-21 00:00,1467,1606,81386,Monza Circuit Morning,ttc_rewards_primary_640,vp:1000:2024_ROUND_04:regular
+2025-01-21 00:00,2025-01-28 00:00,1468,1607,81387,Hockenheim GP,ttc_rewards_primary_640,vp:1000:2024_ROUND_04:regular
+2025-01-28 00:00,2025-02-04 00:00,1469,1608,81388,Spa,ttc_rewards_primary_640,vp:1000:2024_ROUND_04:regular
+2025-02-04 00:00,2025-02-11 00:00,1470,1609,81389,Catalunya GP,ttc_rewards_primary_640,vp:1000:2024_ROUND_04:regular
+2025-02-11 00:00,2025-02-18 00:00,1471,1610,81390,Circuit of the Americas GP,ttc_rewards_primary_640,vp:1000:2024_ROUND_04:regular
+2025-02-18 00:00,2025-02-24 20:00,1472,1611,81391,Laguna Seca Morning,ttc_rewards_primary_640,vp:1000:2024_ROUND_04:regular
+2025-02-24 20:00,2025-03-04 00:00,1490,1640,82061,Silverstone GP,ttc_rewards_primary_640,vp:1000:2024_ROUND_05:regular
+2025-03-04 00:00,2025-03-11 00:00,1491,1641,82062,Red Bull Ring GP Dawn,ttc_rewards_primary_640,vp:1000:2024_ROUND_05:regular
+2025-03-11 00:00,2025-03-18 00:00,1492,1642,82063,Spa,ttc_rewards_primary_640,vp:1000:2024_ROUND_05:regular
+2025-03-18 00:00,2025-03-25 00:00,1493,1643,82064,Catalunya GP,ttc_rewards_primary_640,vp:1000:2024_ROUND_05:regular
+2025-03-25 00:00,2025-04-01 00:00,1494,1644,82065,Bathurst,ttc_rewards_primary_640,vp:1000:2024_ROUND_05:regular
+2025-04-01 00:00,2025-04-07 20:00,1495,1645,82066,Dubai GP,ttc_rewards_primary_640,vp:1000:2024_ROUND_05:regular
+2025-04-07 20:00,2025-04-15 00:00,1516,1667,82866,Laguna Seca Sunset,ttc_rewards_primary_640,vp:1000:2024_ROUND_06:regular
+2025-04-15 00:00,2025-04-22 00:00,1517,1668,82867,Circuit of the Americas GP,ttc_rewards_primary_640,vp:1000:2024_ROUND_06:regular
+2025-04-22 00:00,2025-04-29 00:00,1518,1669,82868,Hockenheim GP,ttc_rewards_primary_640,vp:1000:2024_ROUND_06:regular
+2025-04-29 00:00,2025-05-06 00:00,1519,1670,82869,Brands Hatch,ttc_rewards_primary_640,vp:1000:2024_ROUND_06:regular
+2025-05-06 00:00,2025-05-13 00:00,1520,1671,82870,Nurburgring GP Dawn,ttc_rewards_primary_640,vp:1000:2024_ROUND_06:regular
+2025-05-13 00:00,2025-05-19 20:00,1521,1672,82871,Suzuka GP,ttc_rewards_primary_640,vp:1000:2024_ROUND_06:regular
+2025-05-19 20:00,2025-05-27 00:00,1537,1692,83509,Leipzig GroBer Kurs Evening,ttc_rewards_primary_640,vp:1000:2024_ROUND_07:regular
+2025-05-27 00:00,2025-06-03 00:00,1538,1693,83510,Catalunya GP,ttc_rewards_primary_640,vp:1000:2024_ROUND_07:regular
+2025-06-03 00:00,2025-06-10 00:00,1539,1694,83511,Bathurst Afternoon,ttc_rewards_primary_640,vp:1000:2024_ROUND_07:regular
+2025-06-10 00:00,2025-06-17 00:00,1540,1695,83512,Sebring Johnson Club Morning,ttc_rewards_primary_640,vp:1000:2024_ROUND_07:regular
+2025-06-17 00:00,2025-06-24 00:00,1541,1696,83513,Lime rock South night,ttc_rewards_primary_640,vp:1000:2024_ROUND_07:regular
+2025-06-24 00:00,2025-06-30 20:00,1542,1697,83514,Red Bull Ring GP Dawn,ttc_rewards_primary_640,vp:1000:2024_ROUND_07:regular
+2025-06-30 20:00,2025-07-08 00:00,1556,1711,83811,Bathurst Morning,ttc_rewards_primary_640,vp:1000:2024_ROUND_08:regular
+2025-07-08 00:00,2025-07-15 00:00,1557,1712,83812,Dubai GP,ttc_rewards_primary_640,vp:1000:2024_ROUND_08:regular
+2025-07-15 00:00,2025-07-22 00:00,1558,1713,83813,Nurburgring GP,ttc_rewards_primary_640,vp:1000:2024_ROUND_08:regular
+2025-07-22 00:00,2025-07-29 00:00,1559,1714,83814,Suzuka GP,ttc_rewards_primary_640,vp:1000:2024_ROUND_08:regular
+2025-07-29 00:00,2025-08-05 00:00,1560,1715,83815,Spa,ttc_rewards_primary_640,vp:1000:2024_ROUND_08:regular
+2025-08-05 00:00,2025-08-12 00:00,1561,1716,83816,Catalunya GP Sunset,ttc_rewards_primary_640,vp:1000:2024_ROUND_08:regular
+2025-08-12 00:00,2025-08-19 00:00,1562,1717,83817,Silverstone GP Evening,ttc_rewards_primary_640,vp:1000:2024_ROUND_08:regular
+2025-08-19 00:00,2025-08-25 20:00,1563,1718,83818,Sebring Afternoon,ttc_rewards_primary_640,vp:1000:2024_ROUND_08:regular
+2025-08-25 20:00,2025-09-02 00:00,1571,1726,84109,Circuit of the Americas GP,ttc_rewards_primary_640,vp:1000:2025_ROUND_01:regular
+2025-09-02 00:00,2025-09-09 00:00,1572,1734,84117,Laguna Seca,ttc_rewards_primary_640,vp:1000:2025_ROUND_01:regular
+2025-09-09 00:00,2025-09-16 00:00,1573,1741,84124,Bathurst,ttc_rewards_primary_640,vp:1000:2025_ROUND_01:regular
+2025-09-16 00:00,2025-09-23 00:00,1574,1742,84125,Dubai GP,ttc_rewards_primary_640,vp:1000:2025_ROUND_01:regular
+2025-09-23 00:00,2025-09-30 00:00,1575,1743,84126,Lime Rock afternoon,ttc_rewards_primary_640,vp:1000:2025_ROUND_01:regular
+2025-09-30 00:00,2025-10-07 00:00,1576,1744,84127,Monza Circuit Day,ttc_rewards_primary_640,vp:1000:2025_ROUND_01:regular
+2025-10-07 00:00,2025-10-14 00:00,1577,1745,84128,Spa Sunset,ttc_rewards_primary_640,vp:1000:2025_ROUND_01:regular
+2025-10-14 00:00,2025-10-20 20:00,1578,1746,84129,Red Bull Ring GP Morning,ttc_rewards_primary_640,vp:1000:2025_ROUND_01:regular
+2025-10-20 20:00,2025-10-28 00:00,1588,1759,84586,Silverstone GP,ttc_rewards_primary_640,vp:1000:2025_ROUND_02:regular
+2025-10-28 00:00,2025-11-04 00:00,1589,1760,84587,Suzuka GP,ttc_rewards_primary_640,vp:1000:2025_ROUND_02:regular
+2025-11-04 00:00,2025-11-11 00:00,1590,1761,84588,Catalunya GP,ttc_rewards_primary_640,vp:1000:2025_ROUND_02:regular
+2025-11-11 00:00,2025-11-18 00:00,1591,1762,84589,Hockenheim National,ttc_rewards_primary_640,vp:1000:2025_ROUND_02:regular
+2025-11-18 00:00,2025-11-25 00:00,1592,1763,84590,Laguna Seca,ttc_rewards_primary_640,vp:1000:2025_ROUND_02:regular
+2025-11-25 00:00,2025-12-02 00:00,1593,1764,84591,Sebring Morning,ttc_rewards_primary_640,vp:1000:2025_ROUND_02:regular
+2025-12-02 00:00,2025-12-09 00:00,1594,1765,84592,Monza Circuit Morning,ttc_rewards_primary_640,vp:1000:2025_ROUND_02:regular
+2025-12-09 00:00,2025-12-15 20:00,1595,1766,84593,Dubai International,ttc_rewards_primary_640,vp:1000:2025_ROUND_02:regular

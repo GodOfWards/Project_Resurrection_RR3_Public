@@ -1,0 +1,18 @@
+__pycache__/
+# rr3_cc_server.py files: secret key, player data, saved requests (phone ids)
+tools/server.key
+tools/data/
+tools/logs/
+# rr3_mp_server.py recordings (may hold phone or account ids)
+tools/logs-mp/
+
+# Patched libs and APKs: builds live in GitHub Releases or on PCs, never in the repo
+patched/
+
+# rr3_ca.py output: the CA key and CC's TLS key never go in the repo (#1015)
+prr-ca*/
+prr-ca.key
+cc-tls/
+/keep_arcore.xml
+# prr_public_export.py private deny list and placeholder pairs (#1365): never committed
+tools/public-export.local.json

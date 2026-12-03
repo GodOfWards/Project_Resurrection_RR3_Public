@@ -1,0 +1,7 @@
+{
+ "_help": "Server variables for rr3_cc_server.py --server-vars (v6.40, #838). CC answers the game's subsync 10712 with these; the answer REPLACES the phone's whole variable map (vars.dat), so a key not listed falls back to the game's default (what phones that never synced with EA use today). Values are text. Keys starting with _ are comments. analysis/omp-penalties.md, analysis/community-screen.md.",
+ "_OMP_DamagePenaltyThreshold": "Tom 2026-11-23: no OMP collision penalty; the game only gives it for hits with no other car involved (walls), so this removes the wall-hit penalty; corner cutting and off track keep theirs. Damage above this starts the 5 s reduced-speed penalty; the game's default is 0 (any damage).",
+ "OMP_DamagePenaltyThreshold": "1000000000",
+ "_MDOLLARS_MaxDailyEarn": "Tom 2026-11-26: no daily M$ earning cap (docs/mdollar-daily-cap.md). The game reads it once per session (0x9ef7d4, getter 0x9a2530); default 180000 when not sent. Since CC v6.40 answers 10712 this list replaced what EA had sent, so phones fell back to 180000. MDOLLARS_MaxWalletBalance (default 4000000) is left at its default.",
+ "MDOLLARS_MaxDailyEarn": "1000000000"
+}

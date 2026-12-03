@@ -1,0 +1,166 @@
+<!--
+  Project Resurrection: Weekly Time Trial card for the home page
+  https://site.example.org/ (issue #362). Part of Project Resurrection's
+  work on Real Racing 3. Not affiliated with, endorsed or supported by
+  Electronic Arts.
+
+  Paste this whole block into the home page's file, right after the
+  "Welcome to Project Resurrection's official website..." line and before
+  the "Home Menu" heading (docs/prr3-site.md "WTT card on the home page").
+  On a wide screen it floats on the right, next to the Home Menu links
+  (the Recent News line below starts under it). On a phone (700 px or
+  narrower) its script moves it below the Home Menu links, just above the
+  Recent News line, full width, and back when the screen gets wider.
+
+  It shows the live WTT week from the public /prr/api/wtt
+  (rr3_cc_server.py v6.15+, no login): track, cars, "ends in", number of
+  drivers, the top 5 (rank, name, time; the week's cars are in the
+  header, the full board has each driver's car), the reward bands (time
+  needed for each) and last week's winner, with links to the full board and
+  past weeks on the dashboard (/dashboard/#wtt). Names link to the player's
+  page when they have one. The fetch sends the site's cookies (Anubis's
+  pass cookie; without it Anubis answers its challenge page). Polls every 60 s while the tab is visible; the
+  countdown ticks every 30 s. Hidden when the server doesn't answer or has
+  no WTT. Names are set with textContent, never as HTML; nothing is loaded
+  from elsewhere. Styled to match devel's theme (assets/main.css): yellow
+  #ffcc00 headings and links, the theme's white-lined tables with zebra
+  rows, a faint grey background and no frame.
+-->
+<div id="prr-wtt" hidden>
+<style>
+  /* Matches devel's theme (assets/main.css, 2026-11-16): yellow #ffcc00 headings and
+     links (from the theme), tables with white lines and #3b3c3c zebra rows (from the
+     theme), only tighter here. No frame: a faint grey background, like the dashboard's
+     cards (Tom: no frames on cards). */
+  #prr-wtt { float: right; width: 330px; max-width: 48%; margin: 8px 0 15px 20px; padding: 10px 15px;
+    background: rgba(128, 128, 128, .14); border-radius: 5px; font-size: 15px; line-height: 1.4; }   /* no frame (Tom) */
+  @media screen and (max-width: 700px) { #prr-wtt { float: none; width: auto; max-width: none; margin: 8px 0 15px; } }
+  #prr-wtt .k { margin: 0; font-size: 13px; text-transform: uppercase; letter-spacing: 1px; color: #fbfbfb; opacity: .8; }
+  #prr-wtt h2 { margin: 0 0 2px; font-size: 24px; font-weight: 400; color: #ffcc00; }
+  #prr-wtt p { margin: 0 0 6px; }
+  #prr-wtt .sub { font-size: 14px; opacity: .85; }
+  #prr-wtt table { width: 100%; margin: 6px 0 10px; border-collapse: collapse; }
+  #prr-wtt td { padding: 4px 8px; vertical-align: top; }
+  #prr-wtt td.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  #prr-wtt td.car { font-size: 13px; opacity: .85; }
+  /* the Recent News line and box start below the card, not under it */
+  #prr-wtt ~ hr, #prr-wtt ~ .post-list-heading { clear: both; }
+  #prr-wtt details { margin: 0 0 8px; }
+  #prr-wtt summary { cursor: pointer; color: #ffcc00; }
+  #prr-wtt .links { margin: 0; }
+  #prr-wtt .links a { margin-right: 15px; }
+</style>
+<p class="k">Weekly Time Trial</p>
+<h2 id="prr-wtt-track"></h2>
+<p class="sub" id="prr-wtt-cars"></p>
+<p><b id="prr-wtt-left"></b> · <span id="prr-wtt-drivers"></span></p>
+<table><tbody id="prr-wtt-top"></tbody></table>
+<details id="prr-wtt-bands-box"><summary>Reward bands: time needed</summary>
+  <table><tbody id="prr-wtt-bands"></tbody></table></details>
+<p class="sub" id="prr-wtt-prev"></p>
+<p class="links"><a id="prr-wtt-full" href="/dashboard/#wtt">Full board</a><a href="/dashboard/#wtt/weeks">Past weeks</a></p>
+</div>
+<script>
+(() => {
+  "use strict";
+  const $ = (id) => document.getElementById(id);
+  const box = $("prr-wtt");
+  let end = 0;
+  const TOP = 5;                        // rows on the card (CC sends 10)
+
+  // Wide: where it was pasted (floats beside Home Menu). Phone: after the
+  // Home Menu links, before the Recent News line (the first <hr> after it).
+  const spot = document.createComment(" prr-wtt ");
+  box.before(spot);
+  const narrow = window.matchMedia("(max-width: 700px)");
+  function place() {
+    let n = spot.nextSibling;
+    while (n && (n === box || n.nodeName !== "HR")) n = n.nextSibling;
+    if (narrow.matches && n) n.before(box); else spot.after(box);
+  }
+  // this script runs before the rest of the page is parsed (no <hr> yet)
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", place); else place();
+  if (narrow.addEventListener) narrow.addEventListener("change", place);
+
+  function ms(t) {
+    if (t === null || t === undefined) return "";
+    const m = Math.floor(t / 60000), s = (t % 60000) / 1000;
+    return m + ":" + s.toFixed(3).padStart(6, "0");
+  }
+  function name(r) {
+    if (!r.pid) return document.createTextNode(r.name);
+    const a = document.createElement("a");
+    a.href = "/dashboard/#player/" + r.pid;
+    a.textContent = r.name;
+    return a;
+  }
+  function cell(tr, v, cls) {
+    const td = document.createElement("td");
+    if (cls) td.className = cls;
+    if (v instanceof Node) td.append(v); else td.textContent = v;
+    tr.append(td);
+  }
+  function left() {
+    const s = Math.max(0, Math.floor(end - Date.now() / 1000));
+    const d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60);
+    $("prr-wtt-left").textContent = s <= 0 ? "Ended" : "Ends in " + (d ? d + "d " + h + "h" : h ? h + "h " + m + "m" : m + "m");
+  }
+  function show(w, prev) {
+    $("prr-wtt-track").textContent = w.track || ("Event " + w.event);
+    $("prr-wtt-cars").textContent = (w.cars || []).join(" · ");
+    $("prr-wtt-cars").hidden = !(w.cars || []).length;
+    end = w.end;
+    left();
+    $("prr-wtt-drivers").textContent = w.drivers + (w.drivers === 1 ? " driver" : " drivers");
+    const top = $("prr-wtt-top");
+    top.replaceChildren();
+    for (const r of w.top.slice(0, TOP)) {
+      const tr = document.createElement("tr");
+      cell(tr, r.rank, "n");
+      cell(tr, name(r));
+      cell(tr, ms(r.time_ms), "n");
+      top.append(tr);
+    }
+    if (!w.top.length) {
+      const tr = document.createElement("tr");
+      cell(tr, "No times yet this week. Be the first!");
+      top.append(tr);
+    }
+    const bands = $("prr-wtt-bands");
+    bands.replaceChildren();
+    for (const b of w.bands || []) {
+      const tr = document.createElement("tr");
+      cell(tr, b.name);
+      cell(tr, ms(b.time_ms), "n");
+      cell(tr, "rank " + b.rank + " or better", "car");
+      bands.append(tr);
+    }
+    $("prr-wtt-bands-box").hidden = !(w.bands || []).length;
+    $("prr-wtt-full").href = "/dashboard/#wtt/" + w.event;
+    const p = $("prr-wtt-prev");
+    p.replaceChildren();
+    if (prev && prev.winner) {
+      p.append("Last week (" + (prev.track || "Event " + prev.event) + "): ", name(prev.winner),
+               ", " + ms(prev.winner.time_ms) + (prev.winner.car_name ? " in the " + prev.winner.car_name : ""));
+    }
+    p.hidden = !p.childNodes.length;
+  }
+  async function load() {
+    if (document.hidden) return;
+    try {
+      // same-origin, not omit: the site's Anubis bot check needs its pass cookie, else it
+      // answers its challenge page (HTML, 200) instead of the JSON (seen live 2026-11-16)
+      const r = await fetch("/prr/api/wtt", { credentials: "same-origin" });
+      if (!r.ok) throw new Error();
+      const d = await r.json();
+      if (!d.live) throw new Error();
+      show(d.live, d.previous);
+      box.hidden = false;
+    } catch (e) { box.hidden = true; }
+  }
+  load();
+  setInterval(load, 60000);
+  setInterval(() => { if (!box.hidden) left(); }, 30000);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) load(); });
+})();
+</script>

@@ -1,0 +1,3 @@
+# Copy to /srv/rr3/cc.args (chmod 640). One line; no argument may contain a space.
+# The live arguments are in docs/server-box.md ("Start CC and MP"); this example may be older.
+CC_ARGS=--port 62002 --answer --bind 0.0.0.0 --ghost-url http://servers.example.org:62002 --trusted-sigs data/trusted-sigs.txt --build-allowlist data/build-allowlist.txt --build-admit-file data/rr3-admit.json

@@ -1,0 +1,4 @@
+# Copy to /srv/rr3/mp.args (chmod 640). One line; no argument may contain a space.
+# --game-host below is a documentation address (203.0.113.9): set it to the box's public address,
+# or players are sent to an address that doesn't exist. The live arguments are in docs/server-box.md.
+MP_ARGS=--port 62000 --game-port 62001 --game-host 203.0.113.9 --min-players 2 --max-players 10 --fill-time 30 --build-allowlist data/build-allowlist.txt --admit-file data/rr3-admit.json

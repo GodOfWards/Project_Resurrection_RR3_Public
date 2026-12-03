@@ -1,0 +1,42 @@
+<!--
+  Project Resurrection: online counter for the home page
+  https://site.example.org/ (issue #542 D1, D6). Part of
+  Project Resurrection's work on Real Racing 3. Not affiliated with,
+  endorsed or supported by Electronic Arts.
+
+  Paste this whole block into the home page, under the "Online Dashboard"
+  link (docs/prr3-site.md "Home page counter"). It shows
+  "N online · M racing" from the public /prr/api/live (rr3_cc_server.py
+  v5.68+, no login), then "· K members" from the public /prr/api/status
+  ("registered", v5.77+: member ids CC has given out, a number only; left
+  out on an older CC), links to the dashboard's Results page, polls every
+  60 s while the tab is visible, and hides itself when the server doesn't
+  answer. Counts only; nothing is loaded from elsewhere. It takes the
+  theme's own link style.
+-->
+<p id="prr-online" hidden><a href="/dashboard/#results"><span id="prr-online-text"></span></a></p>
+<script>
+(() => {
+  "use strict";
+  const box = document.getElementById("prr-online"), text = document.getElementById("prr-online-text");
+  async function load() {
+    if (document.hidden) return;
+    try {
+      const r = await fetch("/prr/api/live", { credentials: "same-origin" });   // Anubis pass cookie
+      if (!r.ok) throw new Error();
+      const d = await r.json();
+      let line = d.online + " online · " + d.racing + " racing";
+      try {
+        const st = await fetch("/prr/api/status", { credentials: "same-origin" });
+        const n = st.ok ? (await st.json()).registered : null;
+        if (typeof n === "number") line += " · " + n + (n === 1 ? " member" : " members");
+      } catch (e) { /* the count is optional */ }
+      text.textContent = line;
+      box.hidden = false;
+    } catch (e) { box.hidden = true; }
+  }
+  load();
+  setInterval(load, 60000);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) load(); });
+})();
+</script>

@@ -1,0 +1,10 @@
+{
+  "_about": "rr3_cc_server.py --race-teams FILE (v6.71, #1115 A): the Race Teams teams. The server writes this file (create, join, leave, edit); edits by hand are read again when the file changes. creators: member ids allowed to create a team (empty = anyone). A team needs a name, a tag and at least one member; the leader must be a member. names is written by the server for the members list. flags_fixed (v6.92): keep it true; a file with teams but without it has every public flag inverted once (the v6.71 fix).",
+  "_team_format": {"1000": {"name": "PRR Racers", "tag": "PRR", "motto": "", "description": "", "public": true, "leader": 1001, "members": [1001, 910001], "created": 1764201600}},
+  "max_members": 20,
+  "flags_fixed": true,
+  "creators": [],
+  "next_team": 1000,
+  "teams": {},
+  "names": {}
+}

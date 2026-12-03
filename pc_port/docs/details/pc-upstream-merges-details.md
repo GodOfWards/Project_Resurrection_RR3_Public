@@ -1,0 +1,739 @@
+# PC port: upstream updates merged in (details)
+
+> **Project Resurrection.** Part of Project Resurrection's work on
+> Real Racing 3. Not affiliated with, endorsed or supported by Electronic Arts.
+
+Summary: [../pc-upstream-merges.md](../pc-upstream-merges.md). Issue #1223.
+
+## 2026-12-03: `072a2b1` → `4de1e25` (upstream, after v1.3.1)
+
+- **Base:** fork `072a2b1`, the commit the last merge followed. Checked
+  first: every file of `pc_port/port/` that differs from `4de1e25` is one
+  of ours (a `PRR:` change or our own new file); `fork-root/` equals it
+  (upstream changed nothing outside `port/`).
+- **Ours:** `main` at `9b01648`.
+- **Theirs:** fork `4de1e25`, `git diff --stat 072a2b1 4de1e25`: 5 files,
+  +822 −187. Commits:
+  - `274e8a4` "User can manually create a folder for the specific
+    version of RR3": **New** button and popup (`ShowNewVersionPopup`),
+    `CreateVersionProfile` (`dist_tools.cpp/.h`); Extract fills the active
+    folder when it is empty or a custom name, else switches to a new
+    auto-named one, and no longer writes the previous version's
+    `profile.ini`; Extract and Browse no longer copy unextracted edit-box
+    text into the config (`ReadEditText`); the legacy "Default" profile
+    gets its own `profile.ini`; tests in `test_input_resize.cpp`.
+  - `4de1e25` "Rewrote the launcher's string": wording of status lines,
+    toasts and boxes in `configurator.cpp`, `dist_tools.cpp`,
+    `updater.cpp`, including "This removes: …" in the Delete box.
+
+### Files
+
+| How | Files |
+|---|---|
+| Merged, clean | `src/updater.cpp` (text only), `tests/test_input_resize.cpp` |
+| Merged, conflicts | `src/dist_tools.h` (3), `src/dist_tools.cpp` (7), `src/configurator.cpp` (6) |
+| Ours only, unchanged by the merge | everything else |
+
+Then changed for our fixes (below): `dist_tools.h`, `dist_tools.cpp`,
+`configurator.cpp`, `tests/test_input_resize.cpp`,
+`tests/test_clear_data.cpp`.
+
+### Textual conflicts
+
+**1–3. `dist_tools.h`, comments** on `SaveVersionProfileMeta`,
+`LoadVersionProfileMeta`, `ExtractApkToVersionProfile`. Ours: the PRR
+notes (S1, safe ids). Theirs: reworded for the new Extract and the
+legacy `profile.ini`. **Resolved:** upstream's text, then ours.
+
+**4. `dist_tools.cpp`, end of `BackupSavesThenRemove`.** Ours: "Deleted N
+folder(s)" + backup note (the function is shared by Clear data and
+Delete version). Theirs: reworded the old Clear data's two lines.
+**Resolved:** ours, in upstream's style ("Deleted 1 folder." / "Deleted
+N folders."); `ResolveClearTargets`' "already absent" line takes
+upstream's "Nothing to delete (userdata and work_bins are already
+gone)."
+
+**5. `dist_tools.cpp`, `SaveVersionProfileMeta`.** Ours: safe id only, no
+file for the legacy profile. Theirs: legacy profile writes
+`<base>\userdata\profile.ini`; a version id is sanitized. **Resolved:**
+upstream's legacy file, but in `<base>\profile.ini` (item 19); a version
+id must pass `IsSafeVersionProfileId` as before.
+
+**6–8. `dist_tools.cpp`, `LoadVersionProfileMeta`.** Ours: safe id, the
+`out_wants_online` report, a file never turns Online mode on. Theirs:
+reads the legacy `profile.ini` too, and clears the APK and data paths
+when a profile has no `profile.ini` ("paths from another version never
+carry over"), and `if (has_on) cfg.online_mode = on`. **Resolved:**
+upstream's structure and the path clearing; ours for the id check and
+Online mode (`off` applies, `on` is only reported). Upstream's "no
+`profile.ini` → `online_mode = false`" kept: it only turns it off.
+
+**9. `dist_tools.cpp`, `DeleteVersionProfile`.** Ours: the V4 checks and
+save backup. Theirs: reworded the messages of its own unchecked version.
+**Resolved:** ours, with upstream's wording ("is already gone",
+"Deleted versions/<id>." + backup note).
+
+**10. `dist_tools.cpp`, `ExtractApkToVersionProfile`, the same-folder
+branch.** Ours: no auto-on, clear the data folder for a new PRR folder.
+Theirs: `if (is_prr && cfg.readonly_files_dir.empty()) online_mode =
+true`. **Resolved:** neither assignment; see item 16.
+
+**11. `configurator.cpp`, `BtnExtractApk`, after the result box.** Ours:
+the Yes/No Online question. Theirs: box retitled "APK unpacked".
+**Resolved:** ours with upstream's title.
+
+**12. `configurator.cpp`, `BtnBrowseData`.** Ours: V5 check and note,
+`profile.ini` saved only for a named version. Theirs: `profile.ini`
+saved for the legacy profile too, toast "Data folder set". **Resolved:**
+ours, saving for both (legacy goes to `<base>\profile.ini`), upstream's
+toast.
+
+**13. `configurator.cpp`, `BtnOpenVersionDir` and `BtnDeleteVersion`,
+first lines.** Ours: `ReadEditsToConfig()`, `base`, the safe-id check.
+Theirs: dropped `ReadEditsToConfig()` (edit-box text is no longer
+copied to the config without Extract). **Resolved:** upstream's removal;
+our `base` and safe-id check kept.
+
+**14. `configurator.cpp`, Delete box text.** Ours: lists the folders,
+where saves are backed up, "nothing is deleted if a check or the backup
+fails". Theirs: "This removes: …", "Export your save first if you want
+to keep it". **Resolved:** upstream's "This removes:" layout with our
+paths (legacy: `<base>\userdata` and `<base>\work_bins`, what is really
+deleted; upstream shows `cfg.userdata_dir`) and our backup lines;
+upstream's "export first" dropped, since the backup is automatic:
+
+```
+Delete version
+
+Delete "RR3-v14.0.1"?
+
+This removes:
+C:\RR3PC\versions\RR3-v14.0.1
+
+Your saves (userdata\doc) are backed up first, to a zip in:
+C:\RR3PC
+If a folder check or the backup fails, nothing is deleted.
+
+Your other versions won't be touched.
+                                         [ Yes ]  [[ No ]]
+```
+
+**15. `configurator.cpp`, `BtnPlay`, after the player said Yes.** Ours:
+move the Online switch. Theirs: save `profile.ini` (legacy too).
+**Resolved:** both.
+
+### Conflicts that merged cleanly but undid ours
+
+**16. S1, Extract.** Upstream's new target choice adds a
+"switching to a new folder" branch that sets `cfg.online_mode = true` for
+a Project Resurrection lib with no `profile.ini`. It merged cleanly.
+**Fixed:** removed (the data folder is still cleared there, as before).
+After this merge `ExtractApkToVersionProfile` has no `online_mode = true`;
+the launcher asks after Extract, as before
+([../pc-online-safety.md](../pc-online-safety.md)). Loading the target's
+`profile.ini` inside Extract can only turn it off.
+
+**17. S1, the launcher's start.** New: on `WM_CREATE` the launcher loads
+the active version's `profile.ini` (`LoadVersionProfileMeta`, no
+question). Through our `LoadVersionProfileMeta` it can turn Online mode
+off, never on. Kept; the player's `rr3_pc.ini` choice stands.
+
+**18. S1, New version.** `CreateVersionProfile` sets `online_mode =
+false` and clears the APK and data paths. Kept (off is the safe way).
+
+**19. S4, legacy `profile.ini` in `userdata`.** Upstream's legacy profile
+keeps its `profile.ini` in `<base>\userdata`, which is the game's
+writable `files/` folder (`vfs.cpp` `ResolveWrite`). Its
+`readonly_files_dir` becomes the folder the game may read
+([../pc-file-access.md](../pc-file-access.md)), and `apk_path` the file
+`/storage/rr3/base.apk` maps to. So a game lib could write
+`readonly_files_dir=C:\Users` there and read the player's files the next
+time "Default (legacy)" is picked. **Fixed:** the legacy profile's
+`profile.ini` is `<base>\profile.ini` (`LegacyProfileIniPath`: the legacy
+profile's root, as `versions\<id>\profile.ini` is a version's), used by
+`SaveVersionProfileMeta`, `LoadVersionProfileMeta`, `ListVersionProfiles`
+and the launcher's start. A `userdata\profile.ini` is ignored. Delete of
+the legacy profile removes `<base>\profile.ini` after the folders are
+deleted (upstream's went with `userdata`).
+
+**20. Folder names typed by the player (`CreateVersionProfile`).**
+Checked against `..`, separators, drive letters, device names and
+trailing dots or spaces:
+- `SanitizeVersionProfileId` keeps only `A-Z a-z 0-9 . _ -`, turns
+  spaces into `-`, trims leading and trailing `.`/`-`, and cuts at 48. So
+  `..\..\Documents` → `Documents`, `C:\Users\me` → `CUsersme`, `14.0.1. .`
+  → `14.0.1`, all inside `versions\`. No change needed.
+- Device names: our `SanitizeVersionProfileId` (since the last merge)
+  turns `CON`, `nul.txt`, `COM1` into `RR3-Custom`, so **New** with
+  `CON` would quietly create `versions\RR3-Custom`. **Fixed** (Tom, 2026-12-03:
+  refuse with a message, don't rewrite): new
+  `VersionProfileIdFromName(raw, id, error)` gives the folder name or a
+  reason ("'CON' is a name Windows reserves for devices. Pick another
+  name."). Used by `CreateVersionProfile`, the popup's OK, and the
+  popup's live preview, so all three agree.
+- An existing link at `versions\<id>` counts as "already exists".
+- Delete of a created folder: the V4 path, unchanged (item 21).
+
+**21. V4 on the new folders.** Upstream's `CreateVersionProfile` made
+`userdata`, `work_bins\lib\arm64-v8a` and `profile.ini` with no marker.
+They hold only port files, so Delete would have accepted them, but a
+first game start fills `userdata` with the game's files. **Fixed:** the
+version folder, its `userdata` and its `work_bins` root are marked
+(`MarkPortFolderIfOurs`), as Extract does. Every delete path after the
+merge: **Delete** (Version row) → `DeleteVersionProfile` (legacy:
+`ClearPortRuntimeFolders`; version: `CheckClearTarget` +
+`ResolveClearTargets` + `BackupSavesThenRemove`). Upstream added no
+other `remove_all` on a version or user folder (its Extract still only
+removes its own `versions\.staging`).
+
+**22. Extract with an unsafe `active_version`.** Upstream's new target
+choice uses `versions\<active_version>` as a path. `active_version` is
+already dropped by `ApplyPortableDefaultPaths` when it fails
+`IsSafeVersionProfileId`, but Extract now treats any such id as the
+legacy root too, so it never becomes a path.
+
+### Our changes on the new code
+
+| Change | Check | Result |
+|---|---|---|
+| Updater off | `updater.cpp` diff | text only (status lines, "Update" box title); the three `kUpdaterEnabled` gates and their callers unchanged; no new caller |
+| Dependencies | includes, `CMakeLists.txt` | none new |
+| TLS, S3, S6, V3 | request path, `bionic_libc.cpp`, `discord_rpc.cpp` | not changed upstream |
+| S1 | every `online_mode = true`, every place a file sets it | 1 ini read, 1 switch, 3 Yes/No boxes (Extract, Play, version switch / Delete), 1 `--online`. `profile.ini` (versions and legacy) only turns it off. Fixed: 16 |
+| S4 | allowed folders | follow `cfg.userdata_dir` / `cfg.readonly_files_dir`; a created version sets both (`versions\<id>\userdata`, empty). Fixed: 19 |
+| V4 | every delete path | 21 |
+| V5 | depot stamp | per version, unchanged; Extract's note kept |
+| V6 | browser opens | none added |
+
+### Safety note on the new code
+
+Not a full review (none was asked); what the merge checked in upstream's
+new code beyond our changes:
+- **New version popup:** the name is read with a buffer sized from
+  `GetWindowTextLengthW`; the folder name is limited as in item 20; it
+  goes through `create_directories` only. Fine.
+- **Extract's target choice** reads the previous version's `profile.ini`
+  (`apk_path`) and opens that APK to name it
+  (`SuggestVersionProfileId` → `DetectApkManifestInfo`, the bounds-checked
+  reader). A version's `profile.ini` sits outside the game's folders, so
+  only the player edits it. Fine.
+- **Legacy `profile.ini`:** was game-writable; fixed (19).
+- **Path clearing on load** (no `profile.ini` → no APK, no data folder):
+  safer than before, no change.
+- **Wording:** no new link, command or path in the texts.
+
+### Tests
+
+- `tests/test_input_resize.cpp` (upstream's, Windows): upstream's new
+  checks expected Online mode on after a Project Resurrection Extract and
+  after loading a `profile.ini` with `online_mode=true`; changed to off
+  (+ `out_wants_online` reported), with `PRR:` comments. The legacy case
+  also checks `<base>\profile.ini` exists and `userdata\profile.ini`
+  doesn't. The APK block still called `DeleteVersionProfile` with the
+  old 4 arguments (left by the last merge; that block only builds, and
+  runs, with upstream's own APKs on `D:\`); now the V4 signature.
+- `tests/test_clear_data.cpp` (Windows), new cases: names refused by
+  `VersionProfileIdFromName` (empty, spaces, `---`, `CON`, `nul.txt`,
+  `com1`, `LPT9`, `  aux  `) and the names others become
+  (`..\..\Documents`, `C:\Users\me`, `/etc/x`, `14.0.1. .`, `CONSOLE`);
+  `CreateVersionProfile("CON")` makes no folder (not `RR3-Custom`
+  either); `..\..\port\evil` lands in `versions\portevil`, nothing
+  outside; a created version is offline, has no paths, and its three
+  folders are marked; created twice refused; Delete of it backs up its
+  saves and removes it; legacy `profile.ini` in `<base>`, a
+  `userdata\profile.ini` ignored, `online_mode=true` only reported.
+- **Run here** (clang 18, Linux): `test_version_profiles` and
+  `test_depot_stamp` pass. The name logic (`TrimAscii`,
+  `SanitizeVersionProfileId`, `VersionProfileIdFromName`, copied verbatim
+  into a scratch harness) gives the results above for every case.
+  `test_clear_data` and `test_input_resize` need Windows: not run.
+
+### Compile check
+
+**Not run.** zig was downloaded (pip `ziglang`) but running it was
+refused by the session's permission check, as in the last merge. Only
+the Linux checks above ran. Not built with MSVC, not linked, not run.
+
+md5 after the merge: `configurator.cpp` `f45ab979a91b61f806ae67cc69034e56`,
+`dist_tools.cpp` `405b5195cc56defede39f5d70dc8eaae`, `dist_tools.h`
+`4d22f2ae2acf82eea49e334388afc791`, `updater.cpp`
+`1250a893a5e0ad196c046e41ffaeeeb1`.
+
+### Untested assumptions
+
+- An empty version folder made by **New**, then filled by a game start,
+  is accepted by Delete through its markers (`CheckClearTarget`), as an
+  Extracted one is.
+- A player's existing `<base>\userdata\profile.ini` from upstream's build
+  is not read: the legacy profile starts with the paths in `rr3_pc.ini`
+  and writes `<base>\profile.ini` from then on.
+
+### Test on Windows (when Tom builds)
+
+1. **New**, type `CON`: the popup shows the reason, OK refuses; no
+   `versions\CON` or `versions\RR3-Custom`.
+2. **New**, type `..\..\Test`: preview `versions/Test`; created there;
+   `versions\Test` has `.prr-port-folder`, as do its `userdata` and
+   `work_bins`.
+3. Extract a Project Resurrection APK into it: the Online question
+   shows (default No); No keeps it off.
+4. Play once, then **Delete** it: the box says "This removes:" and the
+   backup line; Yes deletes it and writes `prr_clear_backup_*.zip`.
+5. "Default (legacy)": set a data folder; `<base>\profile.ini` holds it,
+   `userdata\profile.ini` doesn't exist.
+
+## 2026-12-02: `294e0ba` → `072a2b1` (upstream v1.3.1)
+
+- **Base:** fork `294e0ba`, the commit the last merge followed. Checked
+  first: every file of `pc_port/port/` that differs from `294e0ba` is one
+  of ours (a `PRR:` change or our own new file); `fork-root/` equals it.
+- **Ours:** `main` at `8c4acc7`, with our changes since the import:
+  updater off, pinned dependencies, TLS our-CA, S1 + S3, V6, S4, S6, V3,
+  V4, V5 (one doc each in `pc_port/docs/`).
+- **Theirs:** fork `072a2b1` (upstream v1.3.1), `git diff --stat 294e0ba
+  072a2b1`: 15 files, +1360 −280. Commits: `ef1dc33` FUNDING.yml,
+  `06aedd5` README, `f3c3c22` "Publish 1.3.1" (version folders
+  `versions/<id>/{userdata,work_bins}` with `profile.ini`, Delete version,
+  second key bindings, About tab with GitHub and donate buttons, Open
+  version folder, car LOD tuning on High/Ultra, game version read from
+  the APK manifest), `072a2b1` updater helper fixes.
+
+### Files
+
+| How | Files |
+|---|---|
+| Taken from upstream (we hadn't changed them) | root `README.md`, `src/input_pc.cpp/.h`, `src/config.cpp` (then changed, below) |
+| New from upstream | `.github/FUNDING.yml` (in `fork-root/`) |
+| Merged, clean | `package_dist.cmd`, `src/dist_tools.h`, `src/java_firemint.cpp`, `src/java_offline_stubs.cpp`, `src/main.cpp`, `src/updater.cpp`, `tests/test_input_resize.cpp` |
+| Merged, conflicts | `src/config.h` (1), `src/dist_tools.cpp` (1), `src/configurator.cpp` (4) |
+| Ours only, unchanged by the merge | everything else (`build.cmd`, `fetch_deps.*`, `third_party.lock.json`, `bionic_libc.*`, `vfs.cpp`, `discord_rpc.cpp`, `prr_*.h`, tests) |
+
+Then changed for our fixes (below): `config.h`, `config.cpp`,
+`dist_tools.h`, `dist_tools.cpp`, `configurator.cpp`,
+`port_folder_marker.h`, `CMakeLists.txt` (one test target),
+`tests/test_clear_data.cpp`, new `tests/test_version_profiles.cpp`.
+
+### Textual conflicts
+
+**1. `config.h`, after `kGithubRepoSlug`.** Ours: `kUpdaterEnabled =
+false`. Theirs: new `kDonationUrl`. **Resolved:** both.
+
+**2. `dist_tools.cpp`, `ClearPortRuntimeFolders`.** Theirs only reworded a
+comment in the old work_bins search loop, which V4 had replaced.
+**Resolved:** ours.
+
+**3. `configurator.cpp`, Updates card (Files & saves).** Ours: the
+toggle and Check button only if `kUpdaterEnabled`, a wider status line.
+Theirs: everything moved up 2 px, and a new About tab after it.
+**Resolved:** our structure at upstream's new positions (`499`, `468`,
+`487`, `483`), then upstream's About tab as it is.
+
+**4. `configurator.cpp`, `BtnExtractApk`.** Ours: `ExtractArm64LibsFromApk`
+into `work_bins_dir`, the V5 cleared-cache note, no auto-on, the "Clear
+data" tip. Theirs: `ExtractApkToVersionProfile` (a version folder per
+APK), refresh of the version list and the Online switch, no tip (the
+button is gone). **Resolved:** upstream's call; our Yes/No Online
+question after the "Extraction complete" box kept (it now also records
+the choice in `profile.ini`); the V5 note moved into
+`ExtractApkToVersionProfile`; the tip dropped with the button.
+
+**5. `configurator.cpp`, `BtnBrowseData`.** Ours: the V5 check with note.
+Theirs: save the data folder to the version's `profile.ini`.
+**Resolved:** both, ours first.
+
+**6. `configurator.cpp`, `BtnClearData`.** Upstream removed **Clear data**
+(button and `HitKind`) and added **Open** (version folder) and
+**Delete** (version) in the new Version row. Ours: the V4 Clear data
+(checks, list, backup). **Resolved:** upstream's buttons; Delete goes
+through V4 (below), its box lists what goes and where the saves are
+backed up. Our Clear data code stays in `dist_tools.cpp`, used by
+Delete (`ClearPortRuntimeFolders` for the legacy folders,
+`ResolveClearTargets` inside a version folder).
+
+### Conflicts that merged cleanly but undid ours
+
+**7. S1, Extract turned Online mode on.** `ExtractApkToVersionProfile`
+(new, `dist_tools.cpp`) set `cfg.online_mode = true` twice for a Project
+Resurrection lib (`is_prr && !had_meta`, and again for every `is_prr`).
+**Fixed:** both removed; the launcher's question after Extract decides
+([../pc-online-safety.md](../pc-online-safety.md)).
+
+**8. S1, `profile.ini` turned Online mode on.** `LoadVersionProfileMeta`
+copied `online_mode=` from `versions/<id>/profile.ini` into `cfg` when
+the player switched versions (and after Extract or Delete, which load a
+version). A file could switch Online mode on. **Fixed:** a value read
+from `profile.ini` can turn it **off** but never **on**. When it says
+`true` and Online mode is off, `LoadVersionProfileMeta` reports it
+(`out_wants_online`) and the launcher asks, default No:
+
+```
+Online mode
+
+The version "Project-Resurrection" was last used with Online mode on.
+
+Turn on Online mode now?
+
+Online mode connects to the internet: game servers and downloads.
+Offline, the game makes no network connection.
+
+You can change this any time with the Online mode switch (Graphics tab).
+
+                                         [ Yes ]  [[ No ]]
+```
+
+Asked after a switch in the Version list and after **Delete** loads the
+next version. Yes: on, saved to `rr3_pc.ini` and the version's
+`profile.ini`. No: stays off. `SaveVersionProfileMeta` still writes the
+current value, so `profile.ini` records the last choice. A direct launch
+(`--play`) reads only `rr3_pc.ini`, never `profile.ini`. Proposal taken:
+Tom's go-ahead on the plan (2026-12-02), which proposed this or ignoring
+the key; this keeps upstream's per-version memory without letting a file
+decide.
+
+**9. V4, Delete version.** Upstream's `DeleteVersionProfile`:
+- empty id ("Default (legacy)"): called the old 4-argument
+  `ClearPortRuntimeFolders(userdata, work_bins, readonly, status)`, which
+  V4 replaced (it would not compile against ours) and which had no checks
+  or backup;
+- a version: `remove_all(versions/<SanitizeVersionProfileId(id)>)` after
+  a string-prefix test on canonical paths, no marker, no backup. The
+  sanitized id can name **another** folder than the one shown
+  (`My Version` → `My-Version`).
+
+**Fixed** (`dist_tools.cpp`, `DeleteVersionProfile(base, id, guard,
+backup_dir, status)`):
+- empty id: `ClearPortRuntimeFolders(<base>\userdata,
+  <base>\work_bins\lib\arm64-v8a, guard, backup_dir)`, the Clear data
+  path unchanged (default userdata = `<base>\userdata`);
+- a version id must pass `IsSafeVersionProfileId` (below) as it is;
+  absent folder: nothing to do;
+- `<base>\versions` must not be a link or junction;
+- the version folder goes through `CheckClearTarget` with a new kind,
+  `PortFolderKind::VersionRoot`: not a link, junction, file or drive
+  root; no protected folder inside it (exe/base/ini folder, APK and its
+  folder, data folder, home, shell folders, and now `<base>\versions`);
+  not inside the data folder; marker, or only `userdata`, `work_bins`,
+  `profile.ini` and the marker in it;
+- it must lie inside `<base>\versions` (component-wise, case-insensitive)
+  and not be it;
+- its `userdata` and `work_bins` go through `ResolveClearTargets`, the
+  same checks as Clear data; an older unmarked `userdata` with game files
+  is accepted only as `versions\<id>\userdata` with the port's
+  `_proc\cpuinfo`;
+- saves backed up: `userdata\doc` zipped to
+  `prr_clear_backup_<time>.zip` next to the exe, checked, then the
+  version folder removed. Any failed check or backup: nothing deleted.
+
+The backup-and-remove step is now one function,
+`BackupSavesThenRemove`, used by Clear data and Delete.
+`ExtractApkToVersionProfile` marks the new folders while they hold only
+port files: the version's `work_bins` root and `userdata` after the copy,
+and the version folder after `profile.ini` is written.
+[../pc-clear-data.md](../pc-clear-data.md).
+
+**10. Version ids from files.** `active_version` comes from `rr3_pc.ini`;
+version ids from folder names under `versions\`. Upstream's check in
+`ApplyPortableDefaultPaths` refused `/ \ : * ? " < > |`, `.` and `..`
+but let through device names (`CON`, `NUL`, `COM1`, also `nul.txt`),
+trailing dots and spaces, and control characters. **Fixed:** one rule,
+`IsSafeVersionProfileId` (`config.h`, inline): 1–48 characters of
+`A-Z a-z 0-9 . _ -`, not starting with `.` or `-`, not ending in `.`, not
+a device name. That is the form `SanitizeVersionProfileId` produces (it
+now also maps a device name to `RR3-Custom`). Used in
+`ApplyPortableDefaultPaths` (unsafe: the version is dropped, as
+upstream), `ListVersionProfiles` (unsafe folder names not listed),
+`SaveVersionProfileMeta` and `LoadVersionProfileMeta` (refused, `cfg`
+unchanged; upstream sanitized the id and switched to another folder),
+`DeleteVersionProfile`, and **Open** (version folder).
+
+**11. Open (version folder).** Upstream: `create_directories` then
+`ShellExecuteW("open")` on `<base>\versions\<active_version>`. If that
+path is a file, "open" runs it. **Fixed:** safe id only, opened only if
+it is a folder, with the `explore` verb.
+
+### Our changes on the new code
+
+| Change | Check | Result |
+|---|---|---|
+| Updater off | callers of the three gated functions; new download code | gates in `updater.cpp` unchanged (clean merge). Upstream's changes there: the update zip now also skips `versions/`, the helper batch file uses delayed expansion, `/D` on `start`, `CREATE_NEW_PROCESS_GROUP` instead of `DETACHED_PROCESS`. All behind `kUpdaterEnabled`; no new caller. `DetectApkManifestInfo` reads the chosen APK, no network |
+| Dependencies | new includes and libs | none: `dist_tools.h` in `java_firemint.cpp`/`java_offline_stubs.cpp` (ours). No `CMakeLists.txt` change upstream. `package_dist.cmd`: new `key_*_2` lines, no `D:\` |
+| TLS | WinHTTP calls | same single path. New: the default User-Agent is `RealRacing3/<versionName> …`, `versionName` read from the APK manifest (`DetectInstalledGameVersion`, fallback `14.0.1`) |
+| S1 | every `online_mode = true`, and every place a file sets it | 1 ini read, 1 switch, 3 Yes/No boxes (Extract, Play, version switch / Delete), 1 `--online`. `profile.ini` can only turn it off |
+| S3 | redirects, `PrrHeaderOkCrossHost`, proxy | untouched (clean merge, PRR lines identical) |
+| V6 | browser opens | unchanged in the game paths. The About tab's two buttons open fixed URLs (`https://github.com/PythonnXD/Real-Racing-3-PC-Port`, `kDonationUrl` `https://buymeacoffee.com/paithon_xd`) on the player's click; kept (Tom's brief) |
+| S4 | the game's allowed folders | follow `cfg.userdata_dir` and `cfg.readonly_files_dir`, set from the active version by `ApplyPortableDefaultPaths` before `vfs.Initialize`. Nothing in `vfs.cpp` names `userdata` or `work_bins`. Covered |
+| S6, V3 | `bionic_libc.cpp`, `discord_rpc.cpp` | not changed upstream |
+| V4 | Clear data | button gone upstream; Delete version takes its checks (9) |
+| V5 | stamp and cache | `EnsureDepotOverlayConsistent(cfg.readonly_files_dir, cfg.userdata_dir)`: per version, in `main.cpp`, Browse, and now inside `ExtractApkToVersionProfile` (note added to the Extract box when the cache is cleared). Each version has its own `userdata\.depot` and stamp |
+
+### Tests
+
+- `tests/test_version_profiles.cpp` (new target, plain C++): the ids
+  `IsSafeVersionProfileId` accepts and refuses (traversal, separators,
+  colons, spaces, device names with and without extension, 48/49
+  characters, NUL inside); `VersionRoot` content check (Extract's layout
+  accepted with and without marker; a stray file, an unknown folder, a
+  file named `userdata.txt`, a folder named `profile.ini`, a link,
+  refused; not a folder). **Run here** with clang 18 on Linux: passes.
+  `test_depot_stamp` re-run: passes.
+- `tests/test_clear_data.cpp` (Windows): new block for Delete version:
+  unsafe ids refused (`..`, `../port`, `CON`, `My Version`); absent
+  version; an unmarked 1.3.1 version folder accepted with backup; a stray
+  file in it refused; a marked folder whose `userdata` lacks
+  `_proc\cpuinfo` refused; a protected path inside refused; legacy empty
+  id refused with a stray file, accepted without; `profile.ini`
+  `online_mode=true` doesn't turn it on and is reported, `false` turns
+  it off, an unsafe id leaves `cfg` unchanged; `SanitizeVersionProfileId`
+  of `con`. **Not run** (Windows only).
+
+### Compile check
+
+**Not run in this session.** The zig/MinGW check of the earlier merges
+needs zig; installing it (pip `ziglang`) was refused by the session's
+permission check, and the container has no MinGW headers. Only the
+portable parts were compiled (above). The Windows files (`config.cpp`,
+`dist_tools.cpp`, `configurator.cpp`, …) are checked by reading only.
+To do before or at Tom's build.
+
+md5 after the merge: `configurator.cpp` `25674dc1cb59c350d3f74c5e1eebf5b6`,
+`dist_tools.cpp` `092641cf4c0b02f6f6cf156ca46222eb`,
+`dist_tools.h` `0d937a4708f64505316cab7449201f3e`,
+`config.h` `c0d235cad974cb378f283a3dcf59efd5`,
+`config.cpp` `34feb17c2ef7b14675a6df7a81bcb8bb`,
+`port_folder_marker.h` `f044f8cd2617d25077f0af8e247d9a2b`.
+
+### Left as upstream, noted
+
+- **Clear data is gone** from the launcher (upstream). Its job is now
+  **Delete** on the Version row, which deletes one version (or the legacy
+  folders).
+- **Extract with a stock lib** whose `profile.ini` says `online_mode=true`:
+  Online mode stays off and nothing is asked (the Extract question is
+  for patched and Project Resurrection libs only). The Graphics switch
+  turns it on.
+- `ExtractApkToVersionProfile` clears `versions\.staging` with
+  `remove_all` at each Extract, and copies libs into an existing version
+  folder with `overwrite_existing`. Port-owned names; left for the
+  security review.
+- The User-Agent's version now comes from the APK manifest (TLS row).
+  Our CC sees `RealRacing3/14.0.1 …` for 14.0.1 APKs as before.
+- Upstream's README and About tab call the port "Unofficial"; that is
+  upstream's wording about itself, not ours.
+
+### Untested assumptions
+
+- The develified and PRR APKs' manifest `versionName` is `14.0.1`, so the
+  User-Agent is unchanged for our server.
+- MSVC's `remove_all` on a version folder removes a junction inside it
+  without following it (same as V4).
+- An install made by unmodified 1.3.1 has its version `userdata` without a
+  marker; after the first start with this code it is marked if it holds
+  only port files, otherwise Delete accepts it through `_proc\cpuinfo`.
+
+### Test on Windows (when Tom builds)
+
+1. Online mode off. **Extract** the PRR APK: "Extraction complete" (says
+   `versions/Project-Resurrection/`), then the Online question; **No**:
+   switch stays off. `versions\Project-Resurrection\` holds
+   `.prr-port-folder`, `profile.ini`, `userdata\.prr-port-folder`,
+   `work_bins\.prr-port-folder`.
+2. Turn Online on, switch to another version, Online off, switch back:
+   the "last used with Online mode on" box; **No**: stays off.
+3. Edit a `profile.ini` to `online_mode=true`, switch to it: asked, not
+   turned on.
+4. **Delete** a version with saves: the box names the folder and the
+   backup folder; Yes: folder gone, `prr_clear_backup_*.zip` next to the
+   exe. Put a file `notes.txt` in a version folder: Delete refused,
+   nothing deleted.
+5. Default (legacy) with `userdata` and `work_bins`: Delete goes through
+   Clear data's checks (box lists both, backup made).
+6. Set `active_version=CON` in `rr3_pc.ini`: the launcher uses the legacy
+   folders; no `versions\CON`.
+7. **Open** on the Version row opens Explorer on the version folder.
+8. About tab: both buttons open the browser on the fixed URLs.
+9. Files & saves: Updates line "vX · Updater off in this build", no toggle
+   or button.
+10. Controls: second key bindings work (Up/Space/Left/Right, Del clears a
+    secondary).
+
+## 2026-12-01: `2ca4670` → `294e0ba` (upstream v1.3.0)
+
+- **Base:** fork `2ca4670`, the commit `pc_port/` was imported from (PR
+  #1260). Checked first: `c10b8a8`'s `pc_port/port/` and
+  `pc_port/fork-root/` are byte-for-byte `2ca4670`.
+- **Ours:** `main` at `26dce12`, with our four changes:
+  `0a21f97` updater off, `a9c396e` dependencies, `4e201a1` TLS,
+  `de57a4a` S1 + S3.
+- **Theirs:** fork `294e0ba` (2026-12-01), `git diff --stat 2ca4670 294e0ba`:
+  28 files, +15932 −300.
+
+### Files
+
+| How | Files |
+|---|---|
+| Taken from upstream (we hadn't changed them) | root `.gitignore`, root `README.md`, `port/.gitignore`, `CMakeLists.txt`, `bionic_libc.cpp`, `config.cpp`, `dist_tools.cpp/.h`, `gles_bridge.cpp`, `input_pc.cpp/.h`, `java_firemint.cpp/.h`, `jni_env.cpp/.h`, `main.cpp`, `vfs.cpp`, `tests/test_bionic_vfs.cpp`, `tests/test_input_resize.cpp`, `tests/test_smoke.cpp` |
+| New from upstream | `assets/rr3_icon.png`, `assets/teto_assets.h`, `src/discord_rpc.cpp/.h` |
+| Merged, clean | `package_dist.cmd`, `src/config.h`, `src/java_offline_stubs.cpp` |
+| Merged, conflicts | `src/configurator.cpp` (2) |
+| Ours only, unchanged by the merge | `build.cmd`, `fetch_deps.cmd`, `fetch_deps.py`, `third_party.lock.json`, `src/updater.cpp`, `src/prr_tls_pins.h` |
+
+`main.cpp` and `java_firemint.cpp` were taken from upstream, then
+changed for S1 (below). `fork-root/` equals the fork's root files again
+(we had changed none of them).
+
+### Textual conflicts (`configurator.cpp`)
+
+**1. Updates section of the Files & saves tab.** Ours: the status line
+says "Updater off in this build" and the Auto-update toggle and Check
+button are drawn only if `kUpdaterEnabled`. Theirs: new theme colours
+(`pal.alt ? kAltCrimson : kColAmber`, `pal.card_sub`, `pal.alt ?
+br_card_txt : br_sec`).
+**Resolved:** our structure with upstream's colours.
+
+```cpp
+if (!kUpdaterEnabled) {  // PRR: updater off (config.h)
+    ust = L"v" + Utf8ToWide(effective_version) + L" · Updater off in this build";
+}
+Gdiplus::SolidBrush br_ust(ToGdip(latest_release.update_available ? (pal.alt ? kAltCrimson : kColAmber) : pal.card_sub));
+draw_txt(kContentX + 16, 501, kUpdaterEnabled ? 224 : 480, 18, ust.c_str(), f_sub, br_ust);
+
+if (kUpdaterEnabled) {  // PRR: no update controls when the updater is off
+    draw_txt(kContentX + 248, 470, 88, 62, L"Auto-update", f_sub, pal.alt ? br_card_txt : br_sec, &sf_right);
+    DrawToggleSwitch(g, kContentX + 346, 489, sp_auto_update.val, HitKind::ToggleAutoUpdate);
+    // Check button as before
+}
+```
+
+**2. `HitKind::BtnExtractApk`, after a good extraction.** Ours: no
+auto-on; the Yes/No question (default No) after the extraction box,
+asked for `is_patched_14_0_1`. Theirs: auto-on for
+`is_project_resurrection || is_patched_14_0_1`, plus a new "Clear data"
+tip in the extraction box.
+**Resolved:** no auto-on; upstream's tip kept; our question now asked
+for both kinds of lib, `(is_project_resurrection || is_patched_14_0_1)
+&& !online_mode`.
+
+### Conflicts that merged cleanly but undid S1
+
+S1 says the game makes no network connection unless the player chose
+Online mode ([../pc-online-safety.md](../pc-online-safety.md)). Upstream
+v1.3.0 broke that in three ways the line merge couldn't see.
+
+**3. Play button, `configurator.cpp` `HitKind::BtnPlay`.** New upstream:
+a Project Resurrection lib (`IsProjectResurrectionSo`) with no
+`.depot` in Game Data turned Online mode on and saved it, without a word.
+**Resolved:** the same kind of Yes/No box, default No:
+
+```
+Online mode
+
+This Project Resurrection game lib downloads its game data online, so it
+needs Online mode to start.
+
+Turn on Online mode and play?
+
+Online mode connects to the internet: game servers and downloads.
+
+You can change this any time with the Online mode switch (Graphics tab).
+
+                                         [ Yes ]  [[ No ]]
+```
+
+Yes: Online mode on (switch animates), saved, the game starts. No: the
+launcher stays open, nothing changes. That lib with no `.depot` can't
+start offline (upstream's own status line: "downloads assets online"),
+so No can't mean "play offline".
+
+**4. Direct launch, `main.cpp`** (`--play` or any game flag, no
+launcher). New upstream: the same case turned Online mode on for that run
+and printed "enabling Online mode".
+**Resolved:** it doesn't start and exits with code 1:
+
+```
+[RR3] Project Resurrection lib with no local .depot: it downloads game data online, so it needs Online mode. Turn it on in the launcher or pass --online.
+```
+
+`--online` and `--offline` still win over the ini, as upstream.
+
+**5. "Open in browser" paths.** Up to v1.2.0 every path that opens a web
+page checked `online` first. v1.3.0 dropped the check from
+`Platform.openURL` (`java_firemint.cpp`), `staticStartActivity` and
+`UserInterfaceManager.WebBrowserOpenUrl`, and added unchecked ones:
+`Context.startActivity`, `Intent.<init>` with a URI, `WebBrowserCreate`
+static, `com/ea/nimble/WebView.display/show`, and `openURL`/`showWebView`
+on `csdk/glucentralservices/util/AndroidPlatform`.
+**Resolved:**
+- `java_offline_stubs.cpp`: one check in `OpenBrowserUrlIfHttp`, which
+  every one of those paths calls. `g_prr_online` is set from
+  `cfg.online_mode` at the top of `RegisterOfflineStubs`. Offline, it
+  logs `[OFFLINE] Browser URL suppressed: <url>`.
+- `java_firemint.cpp` `Platform.openURL` (its own code, not
+  `OpenBrowserUrlIfHttp`): the `cfg_.online_mode` check is back, log
+  `[OFFLINE] Platform.openURL suppressed: <url>` as in v1.2.0.
+
+The `ShellExecuteW` calls in `configurator.cpp` open the release page
+(updater, off) and a local folder; not game paths, unchanged.
+
+### Our changes on the new code
+
+| Change | Check | Result |
+|---|---|---|
+| Updater off | every `CheckForUpdates`, `DownloadFileWithProgress`, `LaunchUpdateApplyHelper` caller; any new WinHTTP/URL download outside `updater.cpp` and `java_offline_stubs.cpp` | callers unchanged (launcher check, dialog, `--check-update`); all three gated in `updater.cpp`, which upstream didn't touch. New code has no other download. `discord_rpc.h` holds two GitHub URLs (icon, button) that it hands to the Discord app over a local pipe; the port fetches nothing |
+| Dependencies | `#include`s and libraries upstream added; `D:\` paths | new: `windows.h`, `mmsystem.h`, `zlib.h` (pinned), standard headers, `assets/teto_assets.h` (in the repo). `CMakeLists.txt`: `discord_rpc.cpp` added to `rr3_config_lib`, `winmm` linked (Windows). No `third_party.lock.json` change. `build.cmd`, `package_dist.cmd`: no `D:\`. `package_dist.cmd` writes upstream's new `[discord] discord_rpc=true` default |
+| TLS | WinHTTP calls in the new `java_offline_stubs.cpp` | one `WinHttpOpen` (`PrrOpenSession`), one `WinHttpConnect`/`SendRequest` (`PrrExecuteHop`), one caller (`ExecuteWinHttpRequest` from `HttpRequest.post`). Upstream's changes there are JNI stubs and browser opens, no HTTP |
+| S1 | every `online_mode = true` | 1 ini read (`config.cpp`), 1 switch toggle, 2 Yes/No boxes (Extract, Play), 1 `--online` flag. No auto-on left |
+| S3 | redirect loop, `PrrHeaderOkCrossHost`, proxy | untouched by upstream; `git merge-file` clean, PRR lines identical |
+
+### Compile check
+
+`zig c++ -target x86_64-windows-gnu -std=c++20 -Wall -Wextra -c` (zig
+0.17.1, MinGW headers; headers from the pinned zlib 1.4, SDL2 2.32.10,
+ANGLE 2026-11-22, `rg_etc1.h`, `stb_image.h`, all sha256-checked against
+`third_party.lock.json`) on `config.cpp`, `updater.cpp`,
+`discord_rpc.cpp`, `dist_tools.cpp`, `configurator.cpp`,
+`java_offline_stubs.cpp`, `java_firemint.cpp`, `main.cpp`, ours and
+upstream's side by side:
+
+- All compile, except `dist_tools.cpp:374` in **both** trees:
+  `std::to_string` of `last_write_time(...).count()`, a 128-bit integer
+  in libc++. Upstream code; MSVC's count is `long long`, so it should
+  compile there.
+- Warnings: the same as upstream's (missing field initialisers), plus the
+  TLS fix's MSVC-only `#pragma comment` (unknown to MinGW).
+- Not built with MSVC, not linked, not run.
+
+md5 after the merge: `configurator.cpp` `95d16a4b0aa86d070261d3ad1b4d8f67`,
+`java_offline_stubs.cpp` `7752596e6e43264123e4f79112c2f252`,
+`main.cpp` `ad90301b2f4ef1b6eae6e9fe075ef2a7`,
+`java_firemint.cpp` `3e4eda96865e9d49b9822b058624d4a8`.
+
+### Left as upstream, noted
+
+- **Discord Rich Presence is on by default** (`discord_rpc = true`,
+  `package_dist.cmd`). It talks only to a local Discord app, but shows
+  the player's activity to their Discord friends. Kept as upstream: Tom
+  wants it, on by default (2026-12-01).
+- Tests still hold `d:\Real Racing 3\…` paths (`test_bionic_vfs.cpp`,
+  `test_input_resize.cpp`, `test_elf_cpu.cpp`), as before the merge: the
+  no-`D:\` change covered the build scripts only.
+
+### Untested assumptions
+
+- A Project Resurrection lib with no `.depot` really can't start offline
+  (from upstream's status text and `CanLaunch`). If it can, the Play box
+  and the direct-launch exit could let it start offline instead.
+- `RegisterOfflineStubs` runs before the game can open a URL (it
+  registers the classes that do), so `g_prr_online` is set in time.
+
+### Test on Windows (when Tom builds)
+
+1. Launcher, Online mode off, Project Resurrection APK, no `.depot`:
+   **Extract** → extraction box (with the Clear data tip), then the Yes/No
+   box; **No**. **Play** → the Play box; **No**: launcher stays, switch
+   off. **Play** → **Yes**: switch on, game starts.
+2. Same, `rr3_pc.exe --play` with Online mode off: exits 1 with the
+   message above. `--play --online`: starts.
+3. Offline with a stock lib: tap an in-game web link (news, support):
+   no browser opens; log `[OFFLINE] … suppressed`. Online: it opens.
+4. Files & saves tab, both themes: Updates line reads "vX · Updater off
+   in this build", no toggle or button.

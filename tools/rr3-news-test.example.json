@@ -1,0 +1,15 @@
+{
+ "_about": "Test file for rr3_cc_server.py --news-test (v5.55, issue #427 R1). Members listed get these news items in the 10748 reply. start/end 0 = now-60 s / now+1 day. Every string is labelled so the screenshot shows which field appears where. The link opens the OMP invite popup (event 6001, room 1, key 1: replace 6001 with the current OMP event id).",
+ "members": [1001],
+ "categories": [["PRR", 0, "PRR"]],
+ "items": [
+  {"id": 900001, "type": 0, "flag": 1, "start": 0, "end": 0,
+   "strings": ["A1 Tom invited you", "A2 open to join the race", "A3", "A4", "A5"],
+   "number": 0, "category": "PRR", "flag_a0": 0, "flag_a1": 1,
+   "link": "rr3://MULTIPLAYERINVITE/203.0.113.9:62001:1:1:6001:1", "last": "A8"},
+  {"id": 900002, "type": 1, "flag": 1, "start": 0, "end": 0,
+   "strings": ["B1 video item", "B2", "B3", "B4", "B5"],
+   "number": 0, "category": "PRR", "flag_a0": 1, "flag_a1": 1,
+   "link": "rr3://MULTIPLAYERINVITE/203.0.113.9:62001:1:1:6001:1", "last": "B8"}
+ ]
+}

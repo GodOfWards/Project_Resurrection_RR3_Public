@@ -1,0 +1,2771 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<title>PRR Results and Friends</title>
+<!--
+  Project Resurrection results and friends page (issues #218, #359, #360).
+  Live at https://site.example.org/dashboard/: pasted into a Jekyll page there
+  (devel's front matter and comment, then this file's <style> block, then
+  everything from <div id="prr"> to the end of the script; the </head> and
+  <body> lines in between are not pasted). All CSS is scoped to #prr and the
+  script only touches #prr's nav and sections, so the theme's header and
+  footer keep the site's look (2026-11-18).
+  The old address /prr/ (where the in-game login lands) redirects to it
+  (docs/details/Caddyfile.prr3-dashboard). Talks to rr3_cc_server.py v5.47+
+  at the absolute path /prr/api/ (same site, so no CORS; the login cookie is
+  Path=/prr/, so the API stays under /prr/ wherever this page is). Results
+  and player pages are public; friends and My races need the in-game login.
+  Plain HTML and JavaScript, nothing loaded from elsewhere. Names are shown
+  with textContent, never as HTML. Addresses: #results, #match/<id>,
+  #wtt, #wtt/<event>, #wtt/weeks, #rooms/all, #players, #player/<pid>, #me, #friends.
+  OMP invites (issue #427 phase 3, needs rr3_cc_server.py v5.56): while
+  logged in, the box under the tabs lists pending invites from
+  /prr/api/me/invites (polled every 15 s while the page is visible), each
+  with a Join link that opens the game's own invite popup on the phone:
+  the intent:// link on Android (sets deepLinkUrl and alert), else the
+  rr3:// link. Your invite (#1072, needs rr3_cc_server.py v6.49 and
+  rr3_mp_server.py v0.38): the host's own invites from
+  /prr/api/me/invites/sent, polled with the invites, each friend shown as
+  invited, in the room or ready, with Cancel room (POST
+  /prr/api/me/invites/cancel). A login redirect with reason=secret-changed (CC v5.54, #423)
+  explains that a reset request was filed; reason=no-secret (CC v6.63, #1132)
+  says the key isn't on the server yet (wait on the main menu, try again).
+  The game's own browser (CloudCell web browser) opens only close:// and
+  externalbrowser://X (as http://X in the phone's browser); builds with
+  browser-rr3@v1 (b53 on, #492) also hand rr3:// links to the game, but that
+  crashed the game (b57-stable, 2026-11-21), so since 2026-11-25 each invite
+  there has only "Join via Chrome" = externalbrowser://<this page>#join=<rr3
+  link>&from=<name>, which in Chrome shows one Join box with the intent://
+  link, no login needed. "Join (in game)" comes back with browser-rr3@v2.
+  iPhones (2026-11-26): the game's browser there is a web view in the app
+  (WebKit, no "Safari/" token in the user agent); it gets the same
+  externalbrowser:// link, labelled "Join via Safari" (iOS's browser-rr3@v1
+  is the same as Android's, so its rr3:// link is assumed to crash too).
+  Safari opens the #join box with the plain rr3:// link, which opens the game.
+  Untested on an iPhone.
+  Player rooms (#1227, needs rr3_cc_server.py v6.78 and rr3_mp_server.py
+  v0.49): logged in, the Rooms card shows the player's own room (Close
+  room) or a Create a room form (league, track, laps, players, start,
+  private with PRR friends) from /prr/api/me/rooms "create"; private rooms
+  a friend made for them, with Join; admins get Delete on player rooms.
+  Rooms card (#1109 option A, needs rr3_cc_server.py v6.60 and
+  rr3_mp_server.py v0.43): the admin's custom rooms and scheduled sessions
+  from the public /prr/api/rooms (no login), polled every 15 s while the
+  page is visible and the Rooms tab (#rooms/all) is open: name, track and
+  laps, class, a countdown to the start (or "when full"), players / size
+  per room, and the same Join links as an invite (Join via Chrome in the
+  game's browser, the intent:// link on Android, rr3:// elsewhere). The
+  address #rooms shows the card alone (no tabs), for a /rooms page and the
+  ROOMS tab. Since 2026-11-30 (Tom) the card is its own tab, no longer above
+  every tab, and is not polled while hidden.
+  In-game Join (#1109, needs rr3_cc_server.py v6.64): while logged in,
+  /prr/api/me/rooms says how this member joins, from their latest build:
+  "game" (b62 on, rrtv-link@v2): a room's Join is a button that POSTs
+  /prr/api/me/rooms/join {"id"}, which queues the room's popup in the
+  game, and the room then says "Open or restart RR3 to join"; an invite
+  shows the same advice (its popup comes at each start), no Chrome link.
+  "chrome" (an older Android build, or none seen yet): the links above,
+  with "update to b62 to join in game". "ios": the plain rr3:// link
+  (Join via Safari in the game's browser); with CC v6.65's
+  "game_build_ios" > 0 also "update to iNN to join in game", and an iPhone
+  on that build gets "game" like b62.
+  Logged out: the links above, with "log in to join in game on b62".
+  No restart (#1109 §8, needs rr3_cc_server.py v6.67): when me/rooms (and
+  the Join answer) says "close" (the member's build has news-poll@v1, b62),
+  a successful Join in the game's browser goes to close:// after a moment:
+  the browser closes, the game asks for its news again and the room pops
+  up at once. Queued rooms and invites then say "Close this page" there.
+  The ROOMS tab opens this page as /prr/#rooms, logged in (prr-login@v5's
+  &next=rooms).
+  Race Now (#1109 D3, needs rr3_cc_server.py v6.68 and rr3_mp_server.py
+  v0.44): a room with "race_now" says, while it is open, "Or just tap Race
+  Now in the game (Online Multiplayer) if your league is <class>": MP puts
+  Race Now taps of that league in the room, no link needed, any build.
+  Live box (issue #522, needs rr3_cc_server.py v5.68): on the Results page,
+  "N online · M racing" and one line per room racing now, from the public
+  /prr/api/live (no login), refreshed every 30 s while the page is visible;
+  hidden when the call fails (an older CC answers 401 or 404). Online =
+  players whose game talked to the server in the last 5 minutes.
+  Online dashboard (issue #542, needs rr3_cc_server.py v5.71 and
+  rr3_mp_server.py v0.28): the Live box becomes a status line (green
+  "Online" / red "Offline" when /prr/api/live fails; online · racing ·
+  rooms) and one card per room, in the lobby or racing (league, players /
+  max, minutes, names; track and laps once racing; private rooms: no
+  names), refreshed every 15 s while the Results page is shown and the tab
+  is visible. Below it a Top 10 (Wins / Podiums / Races finished) from the
+  public /prr/api/top, loaded with the page and every 5 minutes. Names
+  only through textContent.
+  Registered members (rr3_cc_server.py v5.77): the status line ends with
+  "· K members", the "registered" count from the public /prr/api/status
+  (member ids CC has given out; a number only), loaded at most once a
+  minute while the Results page is shown; left out when the call fails or
+  an older CC has no such field.
+  Replays (issue #691, rr3_cc_server.py v5.99): race detail shows "Watch
+  replay" when /prr/api/match/<id> has "replay", linking to the replay page
+  (tools/prr_site/replay.html, assumed at /replay/; change the path here if
+  devel puts it elsewhere).
+  Ratings page (#ratings, CC v6.25): the full /prr/api/ratings table, 50 a
+  page; player pages and My races show "Rating N (#pos of M)".
+  Ratings (issue #263, rr3_cc_server.py v5.79): the Top 10 gets a Rating
+  tab only while the public /prr/api/ratings says "ranked": true; before
+  that the box says "Ratings start soon." (no number is ever shown in
+  shadow). Ranked races show the rating change and rating after in race
+  detail and the change on player pages; others keep "Unranked".
+  Places (issue #360, rr3_cc_server.py v5.82): a player who didn't finish
+  (Left, DNF) shows "–" as their place in race detail and on player
+  pages, not the server's order number.
+  No-shows (issue #891, rr3_cc_server.py v6.30): a player MP dropped from
+  the grid for never loading shows "Did not start" and is not counted in
+  "N / starters".
+  Cloud save (issue #530, needs rr3_cc_server.py v5.72 with
+  --cloud-save-presets): the #cloud tab, after the in-game login, lists our
+  preset saves from /prr/api/me/cloudsave. "Use this save" (POST
+  me/cloudsave/preset, twice a day) puts one into the player's cloud saves;
+  the game's Settings > Cloud Save > Restore To Device loads it. "Back to
+  my own save" (POST me/cloudsave/own) offers their last own save again.
+  My times (issue #639, needs rr3_cc_server.py v5.90): My races lists
+  your stored Time Trial bests (event, time, car, rank as others see it,
+  ghost yes/no) from /prr/api/me/times, and the times you cleared from the
+  game's debug menu; "Undo" (POST me/times/restore {"event"}) puts one back
+  within 24 h while no new time is stored on that event. Clearing itself
+  is done in the game (it also resets the phone's own best).
+  Shows the stored versions and the picks left today.
+  Login code (issue #345 B, needs rr3_cc_server.py v5.96): logged out,
+  Friends shows a form for other devices: member ID, "Request code" (POST
+  /prr/api/login-code/request, same answer either way), then the code from
+  the game's next main-menu popup, "Log in" (POST login-code/check; 401
+  wrong, 429 IP locked). Such a login lasts 30 days.
+  WTT (issue #362, needs rr3_cc_server.py v6.15): the #wtt tab, public, no
+  login. #wtt shows the live Weekly Time Trial board (#wtt/<event> any
+  week's): the top 10, then More adds 100 rows at a time; rank, driver, car, time, gap to
+  first and the UTC date of the time, from /prr/api/wtt/<event>; below it
+  every week so far (/prr/api/wtt/weeks), newest first (#wtt/weeks jumps
+  there). The home page's card (wtt-card.html) links here.
+  Your phones (#979, needs rr3_cc_server.py v6.58), under Friends while
+  logged in: the linked phones (model, link date, last seen; no ids), Link
+  another phone (a one-use code, 10 min, /prr/api/me/link/code), Join with
+  the other phone's code (me/link/check shows what is kept and, when both
+  phones have a career, asks which to keep; me/link/join links), Unlink
+  this phone (me/unlink), and the note on playing both phones at once.
+  Clubs (issue #1269 v1, needs rr3_cc_server.py v6.89, rr3_clubs.py v1.0
+  and rr3_mp_server.py v0.52): the Clubs tab after Rooms. #clubs: your next
+  round, your clubs, invites and requests, the host's Create a club, the
+  listed clubs (public /prr/api/clubs) with a search box. #club/<id>: the
+  club (public clubs/<id>), Request / Accept / Leave. #champ/<club>-<champ>:
+  the championship (public championships/<key>): standings, calendar,
+  penalties, admin changes, Register / Withdraw, the .ics calendar feed.
+  #round/<club>-<champ>-<round>: its results. #clubadmin/<id>: the club
+  admin dashboard (clubs/<id>/admin and POST clubs/<id>/admin/<action>):
+  members and requests, championships, rounds, results and penalties,
+  settings. The Admin tab adds hosts, car group approvals and staff club
+  tools (admin/clubs, admin/hosts, admin/groups, admin/clubs/<action>).
+  Times: rounds are set in UTC; every time is shown in UTC and in the
+  viewer's local time. Names only through textContent.
+-->
+<style>
+  /* Everything is scoped to #prr: on the site this sits inside the theme's page,
+     and bare rules (body, nav a, footer, h1...) also restyled its header and footer.
+     Layout (2026-11-26, Tom approved the mockup): wider on a PC, tabs as a tab bar,
+     the live numbers as tiles, room cards with chips, Recent races and Top 10 side by
+     side, panels with a faint grey background (no frames). One column on a phone. */
+  /* One palette and one type scale, taken from the site theme (assets/main.css, 2026-11-26):
+     16px system font, text #fbfbfb, yellow #ffcc00 headings and links, blue #0067fe.
+     Greys are see-through so the page still reads when opened on its own (white page). */
+  #prr { --accent: #ffcc00; --blue: #0067fe; --ok: #2a6; --bad: #c33;
+    --panel: rgba(128, 128, 128, .14); --panel-soft: rgba(128, 128, 128, .08);
+    --line: rgba(128, 128, 128, .35); --muted: .75;
+    --small: .875em; --tiny: .8em;
+    font-family: inherit; margin: 0 auto; max-width: 74em; line-height: 1.5; }
+  /* the theme keeps pages ~740 px wide; only this page gets more room (only its own wrapper) */
+  .page-content .wrapper:has(#prr) { max-width: 1240px; }
+  /* the theme already shows the page title above; our h1 is for this file opened on its own */
+  .post-content #prr > h1 { display: none; }
+  #prr h1, #prr h2, #prr h3 { color: var(--accent); font-weight: 400; }
+  #prr h1 { font-size: 2em; }
+  #prr h2 { font-size: 1.5em; margin: 1.3em 0 .5em; line-height: 1.25; }
+  #prr h3 { font-size: 1.2em; margin: 1.2em 0 .4em; }
+  #prr p, #prr .tag { max-width: 60em; }
+  #prr nav { display: flex; flex-wrap: wrap; gap: 0 .2em; border-bottom: 1px solid var(--line);
+    margin: .4em 0 1.2em; font-size: 1.05em; }
+  #prr nav a { padding: .45em .8em; text-decoration: none; border-bottom: 3px solid transparent; margin-bottom: -1px;
+    color: inherit; }
+  #prr nav a:hover { color: var(--accent); text-decoration: none; }
+  #prr nav a.on { color: var(--accent); border-bottom-color: var(--accent); }
+  #prr li { margin: .3em 0; }
+  #prr button { margin-left: .4em; font: inherit; font-size: var(--small); padding: .2em .7em; cursor: pointer;
+    color: inherit; background: transparent; border: 1px solid currentColor; border-radius: 4px; }
+  #prr button:hover { color: var(--accent); border-color: var(--accent); }
+  #prr input { width: 12em; }
+  /* the theme draws white lines around every cell and zebra rows; here: one thin line per row,
+     like the panels and the Top 10 */
+  #prr table { border-collapse: collapse; width: 100%; margin: 0; border: 0; color: inherit; }
+  #prr table th, #prr table td { text-align: left; border: 0; border-bottom: 1px solid var(--line);
+    padding: 7px 10px; }                                    /* the site theme's 10px 15px is too tall for long lists */
+  #prr table th { background: transparent; font-weight: 600; font-size: var(--small); opacity: var(--muted); }
+  #prr table tr:nth-child(even) { background: var(--panel-soft); }
+  #prr table tr:last-child td { border-bottom: 0; }
+  #prr td.date, #prr .wide td:first-child { white-space: nowrap; }
+  #prr td.num, #prr th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  #prr .tag { font-size: var(--small); opacity: var(--muted); }
+  #prr .wide { overflow-x: auto; background: var(--panel-soft); border-radius: 8px; padding: 4px 6px;
+    margin: .5em 0; }
+  #prr #msg { color: #ff6b6b; }
+  #prr #msg:empty { display: none; }
+  #prr footer { margin-top: 3em; font-size: var(--small); opacity: var(--muted); }
+  /* invites, the host's invite, a single invite and rooms: a blue banner on every tab */
+  #prr #invites, #prr #join-one, #prr #sent, #prr #rooms { background: rgba(0, 103, 254, .13);
+    border: 1px solid var(--blue); border-radius: 8px; padding: .3em 1em; margin: 0 0 1em; }
+  #prr #invites h2, #prr #join-one h2, #prr #sent h2, #prr #rooms h2 { margin-top: .5em; }
+  #prr #invites a.join, #prr #join-one a.join, #prr #rooms a.join { font-weight: bold; margin-left: .6em;
+    background: var(--accent); color: #222; padding: .2em .9em; border-radius: 4px; text-decoration: none; }
+  #prr #room-list li { margin: .4em 0; }
+  /* #1227: a player's own room and the Create room form */
+  #prr #room-make { margin: .4em 0 .8em; }
+  #prr #room-make label { display: block; margin: .3em 0; }
+  #prr #room-make select, #prr #room-make input[type=number] { max-width: 100%; }
+  #prr #room-make .friends label { display: inline-block; margin-right: 1em; }
+  #prr #room-make input[type=checkbox] { width: auto; margin: 0 .3em 0 0; }
+  /* Live: status line, four tiles, room cards */
+  #prr #live { margin: 0 0 1em; }                           /* no frames (Tom, 2026-11-16) */
+  #prr #live h2, #prr #top h2 { margin-top: .3em; }
+  #prr #live .status { margin: .2em 0 .6em; }
+  #prr #live .dot { display: inline-block; width: .7em; height: .7em; border-radius: 50%; background: var(--ok); }
+  #prr #live.off .dot { background: var(--bad); }
+  #prr #live-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .6em; margin: .3em 0 1em; }
+  #prr #live-tiles .tile { background: var(--panel); border-radius: 8px; padding: .5em .9em; }
+  #prr #live-tiles .tile b { display: block; font-size: 1.75em; font-weight: 600; line-height: 1.2; font-variant-numeric: tabular-nums; }
+  #prr #live-tiles .tile span { font-size: var(--small); opacity: var(--muted); }
+  #prr #live-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(15em, 1fr)); gap: .6em; margin: .5em 0; }
+  #prr #live-cards .card { background: var(--panel); border-radius: 8px; padding: .6em .9em; }
+  #prr #live-cards .card b { display: block; font-weight: 600; }
+  #prr #live-cards .card ol { margin: .3em 0 0; padding-left: 1.4em; }
+  #prr .chips { display: flex; flex-wrap: wrap; gap: .3em; margin: .35em 0 .2em; }
+  #prr .chip { font-size: var(--tiny); padding: .05em .6em; border-radius: 1em; background: var(--line); }
+  #prr .chip.st { background: rgba(34, 170, 102, .35); }               /* --ok, see-through */
+  #prr .chip.wait { background: rgba(255, 204, 0, .3); }               /* --accent, see-through */
+  /* Recent races beside Top 10 on a wide screen */
+  #prr .cols { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 0 1.5em; align-items: start; }
+  #prr .cols:has(#top[hidden]) { grid-template-columns: minmax(0, 1fr); }
+  #prr #top { background: var(--panel-soft); border-radius: 8px; padding: .3em 1em .6em; margin: 1.4em 0 0; }
+  #prr #top-tabs { display: flex; flex-wrap: wrap; gap: .3em; }
+  #prr #top-tabs button { margin: 0; }
+  #prr #top-tabs button.on { color: var(--accent); border-color: var(--accent); }
+  #prr #top ol { list-style: none; margin: .4em 0; padding: 0; counter-reset: top; }
+  #prr #top ol li { counter-increment: top; display: grid; grid-template-columns: 1.8em 1fr auto; gap: .4em;
+    margin: 0; padding: .3em 0; border-bottom: 1px solid var(--line); }
+  #prr #top ol li:last-child { border-bottom: 0; }
+  #prr #top ol li.empty { display: block; }
+  #prr #top ol li.empty::before { content: none; }
+  #prr #top ol li::before { content: counter(top); opacity: var(--muted); }
+  #prr #top ol li:nth-child(-n+3)::before { color: var(--accent); opacity: 1; font-weight: 600; }
+  #prr #top ol li .v { font-variant-numeric: tabular-nums; }
+  #prr #cl-presets li { margin: .5em 0; }
+  #prr .note { border-left: 3px solid var(--ok); padding: .2em .8em; margin: 1em 0; }
+  #prr tr.live td { font-weight: bold; }
+  @media (max-width: 860px) {
+    #prr .cols { grid-template-columns: minmax(0, 1fr); }
+  }
+  @media (max-width: 560px) {
+    #prr #live-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    #prr nav a { padding: .4em .55em; }
+  }
+  /* Clubs (#1269): cards, panels and forms in the same palette */
+  #prr .cl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(16em, 1fr)); gap: .7em; margin: .5em 0; }
+  #prr .cl-card { display: block; background: var(--panel); border-radius: 8px; padding: .7em 1em; color: inherit;
+    text-decoration: none; }
+  #prr .cl-card b { color: var(--accent); font-weight: 600; }
+  #prr .cl-next { background: rgba(0, 103, 254, .13); border: 1px solid var(--blue); border-radius: 8px;
+    padding: .3em 1em .7em; margin: 0 0 1em; }
+  #prr .cl-next h3 { margin-top: .4em; }
+  #prr .cl-panel { background: var(--panel); border-radius: 8px; padding: .3em 1em .8em; margin: .8em 0; }
+  #prr .cl-panel h3 { margin-top: .5em; }
+  #prr .cl-form { display: grid; grid-template-columns: repeat(auto-fill, minmax(13em, 1fr)); gap: .6em; margin: .5em 0; }
+  #prr .cl-form label { display: flex; flex-direction: column; gap: .2em; font-size: var(--small); }
+  #prr .cl-form input, #prr .cl-form select, #prr .cl-form textarea { width: 100%; box-sizing: border-box; font: inherit;
+    font-size: 1rem; }
+  #prr .cl-form input[type=checkbox] { width: auto; }
+  #prr .cl-form .full { grid-column: 1 / -1; }
+  #prr .cl-off { opacity: var(--muted); }
+  #prr .cl-search { display: flex; gap: .4em; align-items: baseline; }
+  #prr .cl-search input { flex: 1; }
+  #prr .cl-cols { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 0 1.5em; align-items: start; }
+  #prr .crumbs { font-size: var(--small); opacity: var(--muted); }
+  #prr .cl-err { color: #ff6b6b; }
+  #prr .cl-ok { color: #7ddc9a; }
+  #prr .cl-list { list-style: none; padding: 0; margin: .3em 0; }
+  #prr .cl-list li { padding: .3em 0; border-bottom: 1px solid var(--line); }
+  #prr .cl-list li:last-child { border-bottom: 0; }
+  #prr tr.you td { font-weight: bold; }
+  @media (max-width: 860px) { #prr .cl-cols { grid-template-columns: minmax(0, 1fr); } }
+  /* Site look (2026-11-16, Tom: match our styles): the theme's dark page, yellow
+     #ffcc00 headings and links, no frames around boxes; colours here also work on a
+     plain white page (this file opened on its own). */
+</style>
+</head>
+<body>
+<div id="prr">
+<h1>Project Resurrection</h1>
+<nav>
+  <a href="#results" data-tab="results">Results</a>
+  <a href="#ratings" data-tab="ratings">Ratings</a>
+  <a href="#wtt" data-tab="wtt">WTT</a>
+  <a href="#rooms/all" data-tab="rooms">Rooms</a>
+  <a href="#clubs" data-tab="clubs">Clubs</a>
+  <a href="#players" data-tab="players">Players</a>
+  <a href="#me" data-tab="me">My races</a>
+  <a href="#friends" data-tab="friends">Friends</a>
+  <a href="#cloud" data-tab="cloud">Cloud save</a>
+  <a href="#admin" data-tab="admin" id="nav-admin" hidden>Admin</a>
+</nav>
+<p id="msg"></p>
+<div id="invites" hidden>
+  <h2>Race invites</h2>
+  <ul id="invite-list"></ul>
+  <p class="tag">On build b62 or later the invite pops up when you open or restart the game: tap View Content,
+    then Confirm. On older builds, Join opens Real Racing 3 on this phone and shows the invite; press Confirm.
+    In the game's browser, tap Join via Chrome (Join via Safari on iPhone), then tap Join again there.
+    On a PC, open this page on the phone you play on. The race starts when everyone invited is in.</p>
+</div>
+<div id="sent" hidden>
+  <h2>Your invite</h2>
+  <ul id="sent-list"></ul>
+  <p class="tag">The race starts when every friend is ready (in the room with a car).
+    A friend who isn't in yet gets the invite popup again each time they start the game.
+    Cancel room closes it for everyone.</p>
+</div>
+<div id="join-one" hidden>
+  <h2>Race invite</h2>
+  <p id="join-text"></p>
+  <p class="tag">Join opens Real Racing 3 on this phone and shows the invite; press Confirm.
+    The invite lasts 15 minutes from when it was sent.</p>
+</div>
+
+<div id="rooms" hidden>
+  <h2>Rooms</h2>
+  <div id="room-make" hidden></div>
+  <ul id="room-list"></ul>
+  <p class="tag">Races set up by the PRR team or by players (logged in, build b62 or later: Create a room).
+    Only players of a room's league can race in it. On build b62 or later, log in and tap Join: the room pops up
+    the next time you open or restart Real Racing 3; tap View Content, then Confirm, and pick a car of the
+    room's class. On older builds, Join opens the game from Chrome (in the game's browser, tap Join via
+    Chrome, then Join again in Chrome). Rooms that say so also take a plain Race Now tap from their league,
+    on any build. A full room sends you to another room of the same race.</p>
+</div>
+
+<section id="v-results" hidden>
+  <div id="live" hidden>
+    <h2>Live</h2>
+    <p class="status"><span class="dot"></span> <b id="live-state">Online</b> <span class="tag" id="live-count"></span></p>
+    <div id="live-tiles">
+      <div class="tile"><b id="lt-online">–</b><span>online now</span></div>
+      <div class="tile"><b id="lt-racing">–</b><span>racing</span></div>
+      <div class="tile"><b id="lt-rooms">–</b><span>rooms</span></div>
+      <div class="tile" id="lt-members-tile" hidden><b id="lt-members">–</b><span>members</span></div>
+    </div>
+    <div id="live-cards"></div>
+    <p class="tag">Online: played in the last 5 minutes. A room shows here while it waits in the lobby
+      and while it races, until its result is in. Private rooms (invites, Race Selector) show no names.
+      Updated every 15 seconds.</p>
+  </div>
+  <div class="cols">
+  <div>
+  <h2>Recent races</h2>
+  <p class="tag">Every online race once it is settled (at most 5 minutes per lap after its start), newest first. <b>More</b> shows older races.</p>
+  <div class="wide"><table>
+    <thead><tr><th>Date</th><th>Track</th><th class="num">Laps</th><th class="num">Drivers</th><th>Winner</th>
+      <th class="num">Time</th><th></th></tr></thead>
+    <tbody id="races"></tbody>
+  </table></div>
+  <button id="races-more" hidden>More</button>
+  </div>
+  <aside id="top" hidden>
+    <h2>Top 10</h2>
+    <p id="top-tabs"><button data-top="wins" class="on">Wins</button><button data-top="podiums">Podiums</button><button
+      data-top="races">Races finished</button><button data-top="rating" hidden>Rating</button></p>
+    <ol id="top-list"></ol>
+    <p class="tag" id="top-soon" hidden>Ratings start soon.</p>
+    <p id="top-full" hidden><a href="#ratings">Full ratings</a></p>
+    <p class="tag">All-time, public online races with at least 2 finishers (not invite or Race Selector
+      races). A tie goes to the player who got there first.</p>
+  </aside>
+  </div>
+</section>
+
+<section id="v-match" hidden>
+  <h2 id="match-head"></h2>
+  <p class="tag" id="match-tag"></p>
+  <div class="wide"><table>
+    <thead><tr><th class="num">Pos</th><th>Driver</th><th>Car</th><th id="match-class-h" hidden>Class</th><th class="num">Time</th><th class="num">Gap</th>
+      <th class="num" id="match-rating-h" hidden>Rating</th><th></th></tr></thead>
+    <tbody id="match-rows"></tbody>
+  </table></div>
+  <p><a href="#results">Back to all races</a></p>
+</section>
+
+<section id="v-ratings" hidden>
+  <h2>Ratings</h2>
+  <p class="tag" id="ratings-tag"></p>
+  <div class="wide"><table>
+    <thead><tr><th class="num">Pos</th><th>Driver</th><th class="num">Rating</th><th class="num">Races</th>
+      <th class="num">Finished</th></tr></thead>
+    <tbody id="ratings-rows"></tbody>
+  </table></div>
+  <button id="ratings-more" hidden>More</button>
+  <p class="tag">One rating per player for all leagues, from public online races (not invite, Race Selector,
+    car contact or multiclass races). Everyone starts at 1000. Beating a higher-rated driver gains more.
+    A driver who quits or drops loses rating to every finisher; nobody gains from a quitter, and a win by
+    forfeit gains nothing. Races: rated races; Finished: of those, the ones finished.</p>
+</section>
+
+<section id="v-wtt" hidden>
+  <h2 id="wtt-head">Weekly Time Trial</h2>
+  <p id="wtt-cars"></p>
+  <p class="tag" id="wtt-tag"></p>
+  <div class="wide"><table>
+    <thead><tr><th class="num">Rank</th><th>Driver</th><th>Car</th><th class="num">Time</th><th class="num">Gap</th>
+      <th>Date</th></tr></thead>
+    <tbody id="wtt-rows"></tbody>
+  </table></div>
+  <button id="wtt-more" hidden>More</button>
+  <h2 id="wtt-weeks-h">All weeks</h2>
+  <div class="wide"><table>
+    <thead><tr><th>Week</th><th>Track</th><th class="num">Drivers</th><th></th></tr></thead>
+    <tbody id="wtt-weeks"></tbody>
+  </table></div>
+  <p class="tag">The same board the game shows: each driver's best time of the week. Times waiting for a
+    check by the team are not listed until approved. Dates are UTC.</p>
+</section>
+
+<section id="v-players" hidden>
+  <h2>Find a player</h2>
+  <form id="find">
+    <input id="find-q" placeholder="Name" minlength="2" maxlength="24" autocomplete="off">
+    <button>Search</button>
+  </form>
+  <ul id="found"></ul>
+</section>
+
+<section id="v-player" hidden>
+  <h2 id="player-name"></h2>
+  <p id="player-rating" hidden></p>
+  <div class="wide"><table>
+    <thead><tr><th>Date</th><th>Track</th><th class="num">Laps</th><th class="num">Pos</th><th class="num">Time</th>
+      <th>Car</th><th></th></tr></thead>
+    <tbody id="player-races"></tbody>
+  </table></div>
+  <button id="player-more" hidden>More</button>
+</section>
+
+<section id="v-me" hidden>
+  <div id="me-out"><p>My races needs a login: see <a href="#friends">Friends</a>. Your races are also on your public player page (search in <a href="#players">Players</a>).</p></div>
+  <div id="me-in" hidden>
+    <p>Logged in as <b id="me-name"></b> (member <span id="me-member"></span>).
+      <a id="me-public" href="#players">Your public page</a> · finished races: <span id="me-finished"></span><span id="me-rating"></span></p>
+    <h3>League</h3>
+    <p>You race in <b id="lg-now"></b>. C League: road cars · B League: GT cars · A League: GTP, Hypercars or F1.
+      Everyone starts in C. B League opens after <span class="lg-at" data-i="1"></span> finished online races,
+      A League after <span class="lg-at" data-i="2"></span>; once open, a league stays open.</p>
+    <p><label for="lg-pick">Race in</label>
+      <select id="lg-pick"></select> <button id="lg-save">Save</button></p>
+    <p class="tag">A change applies from the game's next schedule sync (up to 20 minutes).</p>
+    <div class="wide"><table>
+      <thead><tr><th>Started (your time)</th><th>Track</th><th class="num">Laps</th><th class="num">Pos</th>
+        <th class="num">Time</th><th>Car</th><th></th></tr></thead>
+      <tbody id="me-races"></tbody>
+    </table></div>
+    <button id="me-more" hidden>More</button>
+    <h3>My times</h3>
+    <p class="tag">Your best Time Trial times on the leaderboards. To clear one, use the game's debug menu
+      (PRR, Clear my time): it also resets the time on your phone. <span id="mt-left"></span></p>
+    <div class="wide"><table>
+      <thead><tr><th>Event</th><th class="num">Time</th><th>Car</th><th class="num">Rank</th>
+        <th>Ghost</th><th>Date</th></tr></thead>
+      <tbody id="me-times"></tbody>
+    </table></div>
+    <div id="mt-cleared-box" hidden>
+      <h3>Cleared times</h3>
+      <p class="tag">You can undo a clear for 24 hours, until you set a new time on that event.</p>
+      <div class="wide"><table>
+        <thead><tr><th>Event</th><th class="num">Time</th><th>Cleared (your time)</th><th></th></tr></thead>
+        <tbody id="me-cleared"></tbody>
+      </table></div>
+    </div>
+  </div>
+</section>
+
+<section id="v-friends" hidden>
+  <div id="out">
+    <h2>Log in</h2>
+    <p>In the game: <b>Settings › PRR Friends / Login</b> or the debug menu's <b>Web Browser</b> PRR entry
+      logs you in by itself.</p>
+    <h3>On another device or browser</h3>
+    <form id="lc-req">
+      <label for="lc-member">Member ID</label>
+      <input id="lc-member" inputmode="numeric" pattern="[0-9]{1,10}" maxlength="10" autocomplete="off" required>
+      <button>Request code</button>
+    </form>
+    <p class="tag">Close and reopen Real Racing 3. A popup at the main menu shows your code and your member ID.
+      The code works once, for 15 minutes.</p>
+    <form id="lc-check">
+      <label for="lc-code">Code</label>
+      <input id="lc-code" placeholder="XXXX-XXXX" maxlength="9" autocomplete="one-time-code"
+        autocapitalize="characters" spellcheck="false" required>
+      <button>Log in</button>
+    </form>
+    <p id="lc-msg"></p>
+    <p class="tag">Your member ID is shown on this page once you are logged in, and in every login code
+      popup. A login from a code lasts 30 days; <b>Log out everywhere</b> ends it.</p>
+  </div>
+  <div id="in" hidden>
+    <p>Logged in as <b id="me"></b> (member <span id="member"></span>).</p>
+
+    <h2>Friends</h2>
+    <ul id="friends"></ul>
+
+    <h2>Requests for you</h2>
+    <ul id="incoming"></ul>
+
+    <h2>Requests you sent</h2>
+    <ul id="outgoing"></ul>
+
+    <h2>Add a friend</h2>
+    <form id="search">
+      <input id="q" placeholder="Username" minlength="2" maxlength="24" autocomplete="off">
+      <button>Search</button>
+    </form>
+    <ul id="results"></ul>
+
+    <h2>Your phones</h2>
+    <p class="tag">Play as one player on up to 3 phones: one name, one career, your times, friends and
+      online league shared. Each phone keeps its own login.</p>
+    <ul id="lk-phones"></ul>
+    <p><button id="lk-code">Link another phone</button> <span id="lk-code-out"></span></p>
+    <p class="tag" id="lk-code-tag" hidden>On the other phone: open this page from the game there
+      (<b>Settings › PRR Friends / Login</b>), then type the code under <b>Join</b>. It works once,
+      for 10 minutes.</p>
+    <h3>Join</h3>
+    <form id="lk-join">
+      <label for="lk-in">Code from your other phone</label>
+      <input id="lk-in" placeholder="XXXX-XXXX" maxlength="9" autocomplete="off"
+        autocapitalize="characters" spellcheck="false" required>
+      <button>Check</button>
+    </form>
+    <div id="lk-check" class="note" hidden>
+      <p>This phone joins your other phone. You will be <b id="lk-name"></b>;
+        <span id="lk-times"></span> best time(s) and <span id="lk-friends"></span> friend(s) are kept.</p>
+      <div id="lk-careers" hidden>
+        <p>Both phones have a career. Which one do you keep? The other stays on the server.</p>
+        <p><label><input type="radio" name="lk-keep" value="this"> This phone's career
+          (<span id="lk-this"></span>)</label><br>
+          <label><input type="radio" name="lk-keep" value="other"> The other phone's career
+          (<span id="lk-other"></span>)</label></p>
+      </div>
+      <p><button id="lk-go">Link this phone</button></p>
+    </div>
+    <p><button id="lk-unlink" hidden>Unlink this phone</button></p>
+    <p class="tag">Unlinking: this phone keeps its login and starts as a new, empty player; the other
+      phones keep the name, times and career. To remove a lost phone, ask an admin.</p>
+    <p class="note">Don't play on two linked phones at the same time: the phone you close last has the
+      newest career. When you start the other phone, the game offers that career, and that phone's
+      progress since its last upload is lost if you accept.</p>
+    <p id="lk-msg"></p>
+
+    <h2>Log out</h2>
+    <p><button id="logout">Log out</button> <button id="logout-all">Log out everywhere</button></p>
+  </div>
+</section>
+
+<section id="v-cloud" hidden>
+  <div id="cl-out"><p>Cloud save needs a login: see <a href="#friends">Friends</a>.</p></div>
+  <div id="cl-in" hidden>
+    <p>Logged in as <b id="cl-name"></b> (member <span id="cl-member"></span>).</p>
+    <h2>Get a ready-made save</h2>
+    <p>Pick a save here, then in the game open <b>Settings › Cloud Save</b> and tap
+      <b>Restore To Device</b>. The game asks before it replaces your progress. Your own save stays
+      on the server, and you can go back to it below.</p>
+    <p id="cl-noupload" class="note" hidden>First, back up once from the game: <b>Settings › Cloud Save ›
+      Backup To Cloud</b>. Then come back here.</p>
+    <ul id="cl-presets"></ul>
+    <p class="tag" id="cl-left"></p>
+    <div id="cl-next" class="note" hidden><p>Done. Now in the game: <b>Settings › Cloud Save › Restore To
+      Device</b>. Leaving Settings may pause for half a second with all cars owned; that's normal.</p></div>
+    <h2>Your own save</h2>
+    <p><button id="cl-own">Back to my own save</button> <span class="tag" id="cl-own-tag"></span></p>
+    <h2>Saved versions</h2>
+    <div class="wide"><table>
+      <thead><tr><th>Saved (your time)</th><th>What</th><th></th></tr></thead>
+      <tbody id="cl-versions"></tbody>
+    </table></div>
+    <p class="tag">The game offers the newest one. <button id="cl-optout">Stop offering saves in the game</button></p>
+  </div>
+</section>
+
+<section id="v-clubs" hidden>
+  <p>Clubs are run by players. Each club runs its own championships: a calendar of rounds, a car group and points.
+    You race each round in the game from <b>Online Multiplayer &gt; ROOMS &gt; JOIN</b>; standings and results are here,
+    open to everyone.</p>
+  <div id="cl-mine"></div>
+  <h2>Find a club</h2>
+  <p><label>Search <input id="cl-search" type="search" placeholder="Club name"></label></p>
+  <div class="wide"><table>
+    <thead><tr><th>Club</th><th>Running</th><th class="num">Members</th><th>Joining</th><th>Next round</th></tr></thead>
+    <tbody id="cl-list"></tbody>
+  </table></div>
+  <p class="tag">Unlisted clubs don't show here; their admins share the link. Times are UTC, with your local time.</p>
+</section>
+
+<section id="v-club" hidden><div id="cl-club"></div></section>
+<section id="v-champ" hidden><div id="cl-champ"></div></section>
+<section id="v-round" hidden><div id="cl-round"></div></section>
+<section id="v-clubadmin" hidden><div id="cl-admin"></div></section>
+
+<section id="v-admin" hidden>
+  <div id="adm-clubs"></div>
+  <h2>Held results</h2>
+  <p class="tag">Times the server held (#606): shown only to their owner, no gold, until approved.
+    To race it in game: open the event's leaderboard in Real Racing 3. Admins see every stored time there, hidden ones
+    marked "[held]", "[banned]", "[tester]" or "[shadow]" after the name; tap that row for Ghost Challenge against it.
+    Approve shows the time to everyone. Reject drops it and brings the player's previous best back.
+    Ban hides all of the member's times (lb-banned.txt; undo by deleting the line on the server).</p>
+  <div class="wide"><table>
+    <thead><tr><th>Held</th><th>Member</th><th>Event</th><th>Time</th><th>Car / PR</th><th>Why</th>
+      <th>Field</th><th>Ghost</th><th></th></tr></thead>
+    <tbody id="adm-held"></tbody>
+  </table></div>
+  <h2>Reject a stored time</h2>
+  <p class="tag">Removes one exact time that is already on the boards, held or not, without banning the player
+    (#768). Their previous best comes back if the server kept one, else their entry on that event goes; the time's
+    ghost is deleted and that exact time is not stored again. Writes a reject line to lb-banned.txt.</p>
+  <form id="adm-reject">
+    <input id="rj-member" placeholder="Member" inputmode="numeric" pattern="[0-9]+" required>
+    <input id="rj-event" placeholder="Event" inputmode="numeric" pattern="[0-9]+" required>
+    <input id="rj-time" placeholder="Time in ms (48640)" inputmode="numeric" pattern="[0-9]+" required>
+    <button>Reject</button>
+  </form>
+  <h2>Login key resets</h2>
+  <p class="tag">Players whose phone made a new login key (reinstall or cleared data) and who asked for a reset by
+    logging in from the game (#423, #710). Until then the server refuses their phone. Approve keeps the new key: only
+    after checking with the player (Discord, username), since anyone with a real phone can file a request naming
+    another player. Be careful with a warning: the old phone still syncing means two devices or someone else's
+    phone. Reject drops the request. "Since CC start" means the server forgot older proofs and syncs at its restart.
+    "Approve all without warnings" approves every listed request that has no warning (a passed proof, the old phone
+    silent); the ones with a warning stay for you to judge one by one (#1210).</p>
+  <p><button id="adm-resets-all" hidden></button></p>
+  <div class="wide"><table>
+    <thead><tr><th>Asked</th><th>Member</th><th>New key first seen</th><th>Phone still sends it</th>
+      <th id="adm-resets-proof">Proof of the new key</th><th>Old key last seen</th><th>Warnings</th><th></th></tr></thead>
+    <tbody id="adm-resets"></tbody>
+  </table></div>
+  <h2>Race Team walls</h2>
+  <p class="tag">The posts on a Race Team's wall in the game (#1115). The list shows the teams with a wall,
+    newest post first; open one to read its posts (newest first). Delete removes one post, Clear wall removes all
+    of that team's posts; the phones drop them at their next wall refresh (up to 5 minutes). Each delete is logged
+    with your member id; the post's text is not.</p>
+  <form id="adm-rtwall">
+    <input id="rw-team" placeholder="Team id" inputmode="numeric" pattern="[0-9]+">
+    <button>Show</button> <button type="button" id="rw-clear" hidden>Clear wall</button>
+  </form>
+  <p class="tag" id="rw-title"></p>
+  <div class="wide"><table>
+    <thead id="rw-head"></thead>
+    <tbody id="adm-rtwall-rows"></tbody>
+  </table></div>
+</section>
+
+<footer>
+  <p>Race results, each player's races and their names are public on this page. To have your name
+  removed, ask the Project Resurrection team.</p>
+  <p>Part of Project Resurrection's work on Real Racing 3. Not affiliated with,
+  endorsed or supported by Electronic Arts.</p>
+</footer>
+</div>
+
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+let me = null;                          // api/me answer, null when not logged in
+
+function say(text) { $("msg").textContent = text || ""; }
+
+async function api(path, member) {
+  const opts = member === undefined && !path.startsWith("logout")
+    ? {}
+    : { method: "POST", headers: { "X-PRR": "1", "Content-Type": "application/json" },
+        body: JSON.stringify(member === undefined ? {} : { member }) };
+  const r = await fetch("/prr/api/" + path, { credentials: "same-origin", ...opts });
+  const data = await r.json().catch(() => ({}));
+  if (r.status === 401) { loggedIn(null); throw new Error("not logged in"); }
+  if (!r.ok) throw new Error(data.error || ("error " + r.status));
+  return data;
+}
+
+// --- small helpers ------------------------------------------------------------
+function el(tag, text, cls) {
+  const e = document.createElement(tag);
+  if (text !== undefined && text !== null) e.textContent = text;
+  if (cls) e.className = cls;
+  return e;
+}
+function link(text, href) { const a = el("a", text); a.href = href; return a; }
+function row(cells) {
+  const tr = document.createElement("tr");
+  for (const c of cells) {
+    const td = el("td", null, c && c.num ? "num" : "");
+    const v = c && c.v !== undefined ? c.v : c;
+    if (v instanceof Node) td.append(v); else td.textContent = v === null || v === undefined ? "" : v;
+    tr.append(td);
+  }
+  return tr;
+}
+function ms(t) {
+  if (t === null || t === undefined) return "";
+  const m = Math.floor(t / 60000), s = (t % 60000) / 1000;
+  return m + ":" + s.toFixed(3).padStart(6, "0");
+}
+function person(p) { return p && p.pid ? link(p.name, "#player/" + p.pid) : (p ? p.name : ""); }
+function track(r) { return r.track_name || ("Track " + r.track); }
+function car(r) { return r.car_name || (r.car === null || r.car === undefined ? "" : "Car " + r.car); }
+function tm(r) { return r && r.forfeit ? "won by forfeit" : ms(r ? r.time_ms : null); }   // #606 O4
+function status(s) {
+  return s === "finished" ? "" : s === "left" ? "Left" : s === "dnf" ? "DNF"
+    : s === "noshow" ? "Did not start" : (s || "");    // #891 (CC v6.30): never loaded, dropped by MP
+}
+function ranked(r) { return r.ranked ? "" : "Unranked"; }
+function signed(n) { return (n > 0 ? "+" : "") + n; }
+function ratingText(d) {                // CC v6.25 (#263): "Rating 1016 (#3 of 40)"; "" while ratings are off
+  if (!d || d.rating_total === undefined) return "";
+  return d.rating === null || d.rating === undefined ? "Not rated yet"
+    : "Rating " + d.rating + " (#" + d.rating_pos + " of " + d.rating_total + ")";
+}
+function empty(body, cols, text) {
+  const tr = document.createElement("tr"), td = el("td", text);
+  td.colSpan = cols;
+  tr.append(td);
+  body.append(tr);
+}
+
+// --- Live (issues #522, #542): public, no login; "Offline" when the call fails ---
+function onResults() { return !$("v-results").hidden; }
+function liveCard(r) {               // 2026-11-26 layout: track as title, chips for state, laps, league, players
+  const card = el("div", null, "card"), racing = r.state !== "lobby";
+  const showTrack = racing && !r.private && r.laps !== undefined;
+  card.append(el("b", r.private ? "Private room" : showTrack ? track(r) : "In lobby"));
+  const chips = el("div", null, "chips");
+  chips.append(el("span", (racing ? "racing" : "lobby") + " · " + r.minutes + " min", "chip " + (racing ? "st" : "wait")));
+  if (showTrack) chips.append(el("span", r.laps + (r.laps === 1 ? " lap" : " laps"), "chip"));
+  if (!r.private && r.league !== undefined && r.league !== null) chips.append(el("span", leagueName(r.league), "chip"));
+  chips.append(el("span", r.max ? r.players + "/" + r.max : r.players + (r.players === 1 ? " player" : " players"), "chip"));
+  card.append(chips);
+  if (!r.private && r.names && r.names.length) {
+    const ol = el("ol");
+    for (const name of r.names) ol.append(el("li", name));
+    card.append(ol);
+  }
+  return card;
+}
+async function loadLive() {
+  if (document.hidden || !onResults()) return;
+  const box = $("live");
+  try {
+    const r = await fetch("/prr/api/live", { credentials: "same-origin" });
+    if (!r.ok) throw new Error();
+    const data = await r.json();
+    const rooms = (data.lobby || []).concat(data.rooms || []);
+    const open = data.rooms_open !== undefined ? data.rooms_open : rooms.length;
+    $("live-state").textContent = "Online";
+    $("live-count").textContent = "";
+    $("lt-online").textContent = data.online.toLocaleString("en-US");
+    $("lt-racing").textContent = data.racing.toLocaleString("en-US");
+    $("lt-rooms").textContent = open.toLocaleString("en-US");
+    $("live-cards").replaceChildren(...rooms.map(liveCard));
+    box.className = "";
+  } catch (e) {
+    $("live-state").textContent = "Offline";
+    $("live-count").textContent = "the server does not answer";
+    for (const id of ["lt-online", "lt-racing", "lt-rooms"]) $(id).textContent = "\u2013";
+    $("live-cards").replaceChildren();
+    box.className = "off";
+  }
+  box.hidden = false;
+}
+setInterval(loadLive, 15000);
+
+// --- Registered members (CC v5.77): a number from the public /prr/api/status ---
+let regAt = 0;
+async function loadRegistered() {
+  if (document.hidden || !onResults() || Date.now() - regAt < 60000) return;
+  regAt = Date.now();
+  try {
+    const r = await fetch("/prr/api/status", { credentials: "same-origin" });
+    if (!r.ok) throw new Error();
+    const n = (await r.json()).registered;
+    if (typeof n !== "number") throw new Error();
+    $("lt-members").textContent = n.toLocaleString("en-US");
+    $("lt-members-tile").hidden = false;
+  } catch (e) { $("lt-members-tile").hidden = true; }
+}
+setInterval(loadRegistered, 60000);
+
+// --- Top 10 (issue #542): public, no login; hidden when the call fails ----------
+let topData = null, topKind = "wins", topAt = 0;
+function showTop() {
+  for (const b of document.querySelectorAll("#top-tabs button")) b.className = b.dataset.top === topKind ? "on" : "";
+  const rows = (topData && topData[topKind]) || [];
+  $("top-soon").hidden = !(topData && topData.ratingsSoon);
+  $("top-list").replaceChildren(...rows.map((x) => {    // name left, value right (2026-11-26 layout)
+    const li = el("li");
+    li.append(el("span", x.name), el("span", String(x.value), "v"));
+    return li;
+  }));
+  if (!rows.length) $("top-list").replaceChildren(el("li", topKind === "rating" ? "No rated races yet." : "No races counted yet.", "empty"));
+  $("top-full").hidden = !(topData && topData.rating);
+}
+async function loadTop(force) {
+  if (document.hidden || !onResults() || (!force && Date.now() - topAt < 300000)) return;
+  topAt = Date.now();
+  try {
+    const r = await fetch("/prr/api/top", { credentials: "same-origin" });
+    if (!r.ok) throw new Error();
+    topData = await r.json();
+    try {                                       // #263: the Rating tab only once ratings are on
+      const rr = await fetch("/prr/api/ratings?limit=10", { credentials: "same-origin" });
+      const rd = rr.ok ? await rr.json() : null;
+      if (rd && rd.ranked) topData.rating = rd.players.map((x) => ({ name: x.name, value: x.rating }));
+      topData.ratingsSoon = !!(rd && !rd.ranked);
+    } catch (e) { topData.ratingsSoon = false; }
+    const rb = document.querySelector('#top-tabs button[data-top="rating"]');
+    rb.hidden = !topData.rating;
+    if (topKind === "rating" && !topData.rating) topKind = "wins";
+    showTop();
+    $("top").hidden = false;
+  } catch (e) { $("top").hidden = true; }
+}
+for (const b of document.querySelectorAll("#top-tabs button")) b.onclick = () => { topKind = b.dataset.top; showTop(); };
+setInterval(() => loadTop(false), 60000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) { loadLive(); loadTop(false); loadRegistered(); } });
+
+// --- Results ------------------------------------------------------------------
+const RACES_PAGE = 10;                  // races per page (#754; CC accepts limit= 1..50)
+let racesNext = null;
+async function showRaces(more) {
+  const body = $("races");
+  const data = await api("matches?limit=" + RACES_PAGE + (more && racesNext ? "&before=" + racesNext : ""));
+  if (!more) body.replaceChildren();
+  for (const r of data.matches) {
+    const w = r.winner;
+    let who = w ? person(w) : "";
+    if (r.class_winners && r.class_winners.length) {     // #327 (CC v6.22): one winner per class
+      who = el("span", "");
+      r.class_winners.forEach((c, i) => who.append(i ? ", " : "", c.class + ": ", person(c)));
+    }
+    body.append(row([r.date, link(track(r), "#match/" + r.id), { v: r.laps, num: 1 }, { v: r.starters, num: 1 },
+                     who, { v: w ? tm(w) : "", num: 1 }, el("span", ranked(r), "tag")]));
+  }
+  if (!body.children.length) empty(body, 7, "No races yet.");
+  racesNext = data.next;
+  $("races-more").hidden = !racesNext;
+}
+
+async function showMatch(id) {
+  const r = await api("match/" + encodeURIComponent(id));
+  $("match-head").textContent = track(r) + ", " + r.laps + " laps";
+  $("match-tag").textContent = r.date + " (UTC)" + (r.ranked ? "" : " · Unranked")
+    + (r.multiclass ? " · Multiclass: " + (r.classes || []).join(", ") : "");     // #327 (CC v6.22)
+  if (r.replay) {                               // #691 (CC v5.99): the race's replay page
+    const a = link("Watch replay", "/replay/?id=" + encodeURIComponent(r.replay));
+    $("match-tag").append(" · ", a);
+  }
+  const body = $("match-rows");
+  body.replaceChildren();
+  const best = r.players.length && r.players[0].status === "finished" ? r.players[0].time_ms : null;
+  $("match-rating-h").hidden = !r.ranked;
+  $("match-class-h").hidden = !r.multiclass;
+  for (const p of r.players) {
+    const gap = best !== null && p.status === "finished" && p.time_ms !== null && p.position > 1
+      ? "+" + ms(p.time_ms - best) : "";
+    const place = p.status === "finished" ? p.position : "\u2013";   // #360: no place without a finish
+    const cells = [{ v: place, num: 1 }, person(p), car(p)];
+    if (r.multiclass)                           // #327: class and place in it
+      cells.push(p.class ? p.class + (p.status === "finished" ? " " + p.class_position : "") : "");
+    cells.push({ v: tm(p), num: 1 }, { v: gap, num: 1 });
+    if (r.ranked) {                             // #263: rating after (change)
+      const has = p.rating_after !== null && p.rating_after !== undefined && p.rating_before !== null
+        && p.rating_before !== undefined;
+      cells.push({ v: has ? p.rating_after + " (" + signed(p.rating_after - p.rating_before) + ")" : "", num: 1 });
+    }
+    cells.push(status(p.status));
+    body.append(row(cells));
+  }
+}
+
+// --- WTT (issue #362, CC v6.15): public, no login --------------------------------
+const WTT_FIRST = 10, WTT_PAGE = 100;   // top 10 first, then More adds 100 (CC accepts limit= 1..100)
+let wttEvent = null, wttNext = null, wttBest = null;
+async function pub(path) {              // a public GET; never touches the login state
+  const r = await fetch("/prr/api/" + path, { credentials: "same-origin" });
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(r.status === 404 ? "no such week" : r.status === 401 ? "The WTT board is not on the server yet."
+    : (data.error || ("error " + r.status)));
+  return data;
+}
+function utcDay(t) { return new Date(t * 1000).toISOString().slice(0, 10); }
+async function showWtt(arg, more) {
+  let ev = /^\d+$/.test(arg || "") ? Number(arg) : null;
+  if (!more) {
+    const weeks = (await pub("wtt/weeks")).weeks;
+    const body = $("wtt-weeks");
+    body.replaceChildren();
+    for (const w of weeks) {
+      const tr = row([utcDay(w.start) + " \u2013 " + utcDay(w.end), link(w.track || "Event " + w.event, "#wtt/" + w.event),
+                      { v: w.drivers, num: 1 }, el("span", w.live ? "live now" : "", "tag")]);
+      if (w.live) tr.className = "live";
+      body.append(tr);
+    }
+    if (!weeks.length) empty(body, 4, "No weeks yet.");
+    if (ev === null && weeks.length) ev = (weeks.find((w) => w.live) || weeks[0]).event;
+    if (ev === null) {
+      $("wtt-head").textContent = "Weekly Time Trial";
+      $("wtt-cars").textContent = $("wtt-tag").textContent = "";
+      $("wtt-rows").replaceChildren();
+      empty($("wtt-rows"), 6, "No Weekly Time Trial yet.");
+      $("wtt-more").hidden = true;
+      return;
+    }
+  }
+  const data = await pub("wtt/" + ev + "?limit=" + (more ? WTT_PAGE : WTT_FIRST) + (more && wttNext ? "&offset=" + wttNext : ""));
+  const body = $("wtt-rows");
+  if (!more) {
+    body.replaceChildren();
+    wttBest = data.rows.length ? data.rows[0].time_ms : null;
+    $("wtt-head").textContent = "Weekly Time Trial: " + (data.track || "Event " + data.event);
+    $("wtt-cars").textContent = (data.cars || []).join(" · ");
+    $("wtt-tag").textContent = utcDay(data.start) + " \u2013 " + utcDay(data.end) + " (UTC) · " + data.drivers
+      + (data.drivers === 1 ? " driver" : " drivers") + (data.live ? " · live now" : " · final board");
+  }
+  for (const r of data.rows) {
+    const gap = wttBest !== null && r.rank > 1 ? "+" + ms(r.time_ms - wttBest) : "";
+    body.append(row([{ v: r.rank, num: 1 }, person(r), car(r), { v: ms(r.time_ms), num: 1 }, { v: gap, num: 1 },
+                     r.date || ""]));
+  }
+  if (!body.children.length) empty(body, 6, "No times yet this week.");
+  wttEvent = data.event;
+  wttNext = data.next;
+  $("wtt-more").hidden = wttNext === null || wttNext === undefined;
+  if (arg === "weeks" && !more) $("wtt-weeks-h").scrollIntoView();
+}
+$("wtt-more").onclick = () => showWtt(String(wttEvent), true).catch((e) => say(e.message));
+
+// --- Ratings (CC v5.79 /prr/api/ratings; page v6.25, #263) -----------------------
+let ratingsNext = null;
+async function showRatings(more) {
+  const r = await fetch("/prr/api/ratings?limit=50" + (more && ratingsNext ? "&offset=" + ratingsNext : ""),
+    { credentials: "same-origin" });
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(data.error || ("error " + r.status));
+  const body = $("ratings-rows");
+  if (!more) body.replaceChildren();
+  if (!data.ranked) {
+    $("ratings-tag").textContent = data.starts ? "Ratings start " + data.starts + "." : "Ratings start soon.";
+    empty(body, 5, "No ratings yet.");
+    ratingsNext = null;
+  } else {
+    $("ratings-tag").textContent = data.total + " rated driver" + (data.total === 1 ? "" : "s")
+      + (data.starts ? " since " + data.starts : "") + ". Updated after each race.";
+    for (const p of data.players)
+      body.append(row([{ v: p.pos, num: 1 }, person(p), { v: p.rating, num: 1 }, { v: p.races, num: 1 },
+                       { v: p.finished, num: 1 }]));
+    if (!body.children.length) empty(body, 5, "No rated races yet.");
+    ratingsNext = data.next;
+  }
+  $("ratings-more").hidden = ratingsNext === null || ratingsNext === undefined;
+}
+$("ratings-more").onclick = () => showRatings(true).catch((e) => say(e.message));
+
+// --- Players ------------------------------------------------------------------
+$("find").onsubmit = async (ev) => {
+  ev.preventDefault();
+  const q = $("find-q").value.trim();
+  const list = $("found");
+  list.replaceChildren();
+  if (q.length < 2) { list.append(el("li", "Type at least 2 characters.")); return; }
+  try {
+    const r = await api("players?q=" + encodeURIComponent(q));
+    for (const p of r.players) { const li = el("li"); li.append(person(p)); list.append(li); }
+    if (!r.players.length) list.append(el("li", "Nobody found (only players with a finished online race are listed)."));
+    say("");
+  } catch (e) { say(e.message); }
+};
+
+let playerNext = null, playerPid = null;
+async function showPlayer(pid, more) {
+  const data = await api("player/" + encodeURIComponent(pid) + "/matches" + (more && playerNext ? "?before=" + playerNext : ""));
+  $("player-name").textContent = data.name;
+  $("player-rating").textContent = ratingText(data);
+  $("player-rating").hidden = !ratingText(data);
+  const body = $("player-races");
+  if (!more) body.replaceChildren();
+  for (const r of data.matches) body.append(raceRow(r, r.date));
+  if (!body.children.length) empty(body, 7, "No races.");
+  playerNext = data.next;
+  playerPid = pid;
+  $("player-more").hidden = !playerNext;
+}
+
+function raceRow(r, when) {
+  let pos = r.status !== "finished" ? "\u2013" : r.position ? r.position + " / " + r.starters : "";   // #360
+  if (r.class && r.status === "finished" && r.class_position)    // #327 (CC v6.22): "2 / 3 GT4 (5 overall)"
+    pos = r.class_position + " / " + r.class_starters + " " + r.class + " (" + r.position + " overall)";
+  // #263: a ranked race shows the rating change in the last column
+  const last = r.rating_change !== undefined ? "Rating " + signed(r.rating_change)
+    : status(r.status) || el("span", ranked(r), "tag");
+  return row([when, link(track(r), "#match/" + r.id), { v: r.laps, num: 1 }, { v: pos, num: 1 },
+              { v: tm(r), num: 1 }, car(r), r.rating_change !== undefined && status(r.status)
+                ? status(r.status) + " · " + last : last]);
+}
+
+// --- My races (login) ---------------------------------------------------------
+let meNext = null;
+async function showMine(more) {
+  if (!me) return;
+  const data = await api("me/matches" + (more && meNext ? "?before=" + meNext : ""));
+  $("me-name").textContent = data.name;
+  $("me-member").textContent = data.member;
+  $("me-finished").textContent = data.races_finished;
+  $("me-rating").textContent = ratingText(data) ? " · " + ratingText(data) : "";
+  $("me-public").href = "#player/" + data.pid;
+  const body = $("me-races");
+  if (!more) body.replaceChildren();
+  for (const r of data.matches) body.append(raceRow(r, new Date(r.started * 1000).toLocaleString()));
+  if (!body.children.length) empty(body, 7, "No online races yet.");
+  meNext = data.next;
+  $("me-more").hidden = !meNext;
+}
+
+// --- My times (login, v5.90, #639) ----------------------------------------------
+function evName(r) { return r.name || ("Event " + r.event); }
+async function loadTimes() {
+  if (!me) return;
+  let data;
+  try { data = await api("me/times"); } catch (e) { return; }      // an older CC: no section content
+  const body = $("me-times");
+  body.replaceChildren();
+  for (const t of data.times) {
+    body.append(row([evName(t), { v: ms(t.time_ms), num: true }, car(t),
+      { v: t.rank ? t.rank + " / " + t.entries : (t.held ? "held" : ""), num: true },
+      t.ghost ? "yes" : "no", t.date || ""]));
+  }
+  if (!body.children.length) empty(body, 6, "No Time Trial times stored yet.");
+  $("mt-left").textContent = "Clears left today: " + data.clears_left + ".";
+  const cl = $("me-cleared");
+  cl.replaceChildren();
+  for (const c of data.cleared) {
+    let undo = "";
+    if (c.undo) {
+      undo = el("button", "Undo");
+      undo.onclick = () => restoreTime(c.event, evName(c));
+    }
+    cl.append(row([evName(c), { v: ms(c.time_ms), num: true },
+      new Date(c.cleared * 1000).toLocaleString(), undo]));
+  }
+  $("mt-cleared-box").hidden = !data.cleared.length;
+}
+async function restoreTime(event, name) {
+  if (!confirm("Put your cleared time on " + name + " back on the leaderboards?")) return;
+  try {
+    const r = await fetch("/prr/api/me/times/restore", { method: "POST", credentials: "same-origin",
+      headers: { "X-PRR": "1", "Content-Type": "application/json" }, body: JSON.stringify({ event: event }) });
+    const data = await r.json().catch(() => ({}));
+    if (r.status === 401) { loggedIn(null); throw new Error("not logged in"); }
+    if (!r.ok) throw new Error(data.error || ("error " + r.status));
+    say("Restored.");
+    await loadTimes();
+  } catch (e) { say(e.message); }
+}
+
+// --- League (login, v5.48, #264) ------------------------------------------------
+// #927 (Tom 2026-11-18): leagues are shown as C / B / A, as in the game's own
+// texts (C the lowest). The API keeps the numbers: 1 = C, 2 = B, 3 = A.
+function leagueName(n) {
+  return ({ 1: "C", 2: "B", 3: "A" }[n] || n) + " League";
+}
+function showLeague(lg) {
+  $("lg-now").textContent = leagueName(lg.league) + (lg.pick ? "" : " (automatic: your highest open league)");
+  for (const s of document.querySelectorAll(".lg-at")) s.textContent = lg.unlock_at[+s.dataset.i];
+  const sel = $("lg-pick");
+  sel.replaceChildren();
+  const auto = el("option", "Automatic (highest open league)");
+  auto.value = "0";
+  sel.append(auto);
+  for (let n = 1; n <= 3; n++) {
+    const open = n <= lg.unlocked;
+    const o = el("option", leagueName(n) + (open ? "" : " (" + (lg.unlock_at[n - 1] - lg.races_finished) + " more races)"));
+    o.value = String(n);
+    o.disabled = !open;
+    sel.append(o);
+  }
+  sel.value = String(lg.pick);
+}
+async function loadLeague() {
+  if (!me) return;
+  showLeague(await api("me/league"));
+}
+$("lg-save").onclick = async () => {
+  try {
+    const r = await fetch("/prr/api/me/league", { method: "POST", credentials: "same-origin",
+      headers: { "X-PRR": "1", "Content-Type": "application/json" },
+      body: JSON.stringify({ league: +$("lg-pick").value }) });
+    const data = await r.json().catch(() => ({}));
+    if (r.status === 401) { loggedIn(null); throw new Error("not logged in"); }
+    if (!r.ok) throw new Error(data.error || ("error " + r.status));
+    showLeague(data);
+    say("Saved.");
+  } catch (e) { say(e.message); }
+};
+
+// --- Friends (login) ----------------------------------------------------------
+function item(list, who, buttons) {
+  const li = document.createElement("li");
+  li.textContent = who.name + " (" + who.member + ")";
+  for (const [label, action] of buttons) {
+    const b = document.createElement("button");
+    b.textContent = label;
+    b.onclick = () => act(action, who.member);
+    li.append(b);
+  }
+  list.append(li);
+}
+
+function fill(id, people, buttons, emptyText) {
+  const list = $(id);
+  list.replaceChildren();
+  if (!people.length) { const li = document.createElement("li"); li.textContent = emptyText; list.append(li); }
+  for (const p of people) item(list, p, buttons);
+}
+
+async function act(action, member) {
+  try { await api(action, member); say(""); await refresh(); } catch (e) { say(e.message); }
+}
+
+async function refresh() {
+  if (!me) return;
+  const f = await api("friends");
+  fill("friends", f.friends, [["Remove", "remove"]], "No friends yet.");
+  fill("incoming", f.incoming, [["Accept", "accept"], ["Reject", "reject"]], "None.");
+  fill("outgoing", f.outgoing, [["Cancel", "cancel"]], "None.");
+  await loadLinks().catch((e) => lkSay(e.message));
+}
+
+// --- Linked phones (#979, needs rr3_cc_server.py v6.58) ------------------------------
+function lkSay(text) { $("lk-msg").textContent = text || ""; }
+async function lkPost(what, body) {
+  const r = await fetch("/prr/api/" + what, { method: "POST", credentials: "same-origin",
+    headers: { "X-PRR": "1", "Content-Type": "application/json" }, body: JSON.stringify(body || {}) });
+  const data = await r.json().catch(() => ({}));
+  if (r.status === 401) { loggedIn(null); throw new Error("not logged in"); }
+  if (!r.ok) throw new Error(data.error || ("error " + r.status));
+  return data;
+}
+function lkDay(t) { return t ? new Date(t * 1000).toLocaleString() : "none"; }
+async function loadLinks() {
+  let d;
+  try { d = await api("me/links"); } catch (e) {
+    $("lk-phones").replaceChildren(el("li", "Linking is not on the server yet."));
+    return;
+  }
+  const ul = $("lk-phones");
+  ul.replaceChildren();
+  if (!d.phones.length) ul.append(el("li", "Only this phone."));
+  for (const p of d.phones) {
+    ul.append(el("li", (p.model || "Phone") + (p.this ? " (this phone)" : "")
+      + " · linked " + (p.linked || "?") + " · last seen " + (p.seen || "?")));
+  }
+  $("lk-unlink").hidden = d.phones.length < 2;
+  $("lk-code").disabled = d.phones.length >= d.max;
+  if (d.code_expires) $("lk-code-tag").hidden = false;
+}
+$("lk-code").onclick = async () => {
+  try {
+    const r = await lkPost("me/link/code");
+    $("lk-code-out").replaceChildren(el("b", r.code), " (until " + new Date(r.expires * 1000).toLocaleTimeString() + ")");
+    $("lk-code-tag").hidden = false;
+    lkSay("");
+  } catch (e) { lkSay(e.message); }
+};
+$("lk-join").onsubmit = async (ev) => {
+  ev.preventDefault();
+  try {
+    const r = await lkPost("me/link/check", { code: $("lk-in").value.trim() });
+    $("lk-name").textContent = r.name || "(no name yet)";
+    $("lk-times").textContent = r.times;
+    $("lk-friends").textContent = r.friends;
+    const both = r.careers.this && r.careers.other;
+    $("lk-careers").hidden = !both;
+    $("lk-this").textContent = "saved " + lkDay(r.careers.this);
+    $("lk-other").textContent = "saved " + lkDay(r.careers.other);
+    for (const x of document.getElementsByName("lk-keep")) x.checked = false;
+    $("lk-check").hidden = false;
+    lkSay("");
+  } catch (e) { $("lk-check").hidden = true; lkSay(e.message); }
+};
+$("lk-go").onclick = async () => {
+  const pick = [...document.getElementsByName("lk-keep")].find((x) => x.checked);
+  if (!$("lk-careers").hidden && !pick) { lkSay("Pick which career to keep."); return; }
+  try {
+    await lkPost("me/link/join", { code: $("lk-in").value.trim(), keep: pick ? pick.value : undefined });
+    $("lk-check").hidden = true;
+    $("lk-in").value = "";
+    lkSay("Linked. Close and reopen the game on both phones.");
+    await refresh();
+  } catch (e) { lkSay(e.message); }
+};
+$("lk-unlink").onclick = async () => {
+  if (!confirm("Unlink this phone? It starts as a new, empty player; the other phones keep everything.")) return;
+  try { await lkPost("me/unlink"); lkSay("Unlinked. Close and reopen the game."); await refresh(); }
+  catch (e) { lkSay(e.message); }
+};
+
+// --- OMP invites (#427 phase 3) ---------------------------------------------------
+const android = /Android/i.test(navigator.userAgent);
+const iphone = /iPhone|iPad|iPod/.test(navigator.userAgent);
+// The game's browser: Android WebView ("; wv)"), or on iPhone a web view inside the app: WebKit
+// with no "Safari/" token (Safari, Chrome, Firefox and Edge on iOS all send one), and not another
+// app's own browser (Facebook, Instagram, Google, LINE). As on Android, its rr3:// link would
+// crash the game (#492, browser-rr3@v1), so it gets Join via the phone's browser (Safari).
+const iosWebView = iphone && /AppleWebKit/.test(navigator.userAgent) && !/Safari\//.test(navigator.userAgent)
+  && !/FBAN|FBAV|Instagram|GSA\/|Line\//.test(navigator.userAgent);
+const gameBrowser = (android && /; wv\)/.test(navigator.userAgent)) || iosWebView;
+const viaBrowser = "Join via " + (iphone ? "Safari" : "Chrome");     // externalbrowser:// opens the phone's browser
+const INVITE_LINK = /^rr3:\/\/MultiplayerInvite\/\d{1,3}(\.\d{1,3}){3}(:\d{1,10}){5}$/;
+let invitesTimer = null;
+
+// Android intent link as the server builds it (rr3_cc_server.py invite_intent).
+function inviteIntent(rr3, from) {
+  return "intent://MultiplayerInvite#Intent;scheme=rr3;package=com.ea.games.r3_row;S.deepLinkUrl="
+    + encodeURIComponent(rr3) + ";S.alert=" + encodeURIComponent(from + " invited you to race") + ";end";
+}
+
+// The game's browser can't open intent:// or rr3:// links: send the invite to Chrome (Safari on iPhone).
+function chromeJoin(rr3, from) {
+  return "externalbrowser://" + location.host + location.pathname + "#join="
+    + encodeURIComponent(rr3) + "&from=" + encodeURIComponent(from);
+}
+
+// #join=<rr3 link>&from=<name>: one invite opened from the game's browser, no login needed.
+// #join=<rr3 link>&room=<name>: a custom room's link (#1109).
+function showJoinOne() {
+  const box = $("join-one");
+  const q = new URLSearchParams(location.hash.slice(1));
+  const rr3 = q.get("join") || "";
+  box.hidden = !INVITE_LINK.test(rr3);
+  if (box.hidden) return;
+  const room = q.get("room");
+  if (room) {
+    const join = link("Join", android ? roomIntent(rr3, room.slice(0, 60)) : rr3);
+    join.className = "join";
+    $("join-text").replaceChildren("Room ", el("b", room.slice(0, 60)), join);
+    return;
+  }
+  const from = (q.get("from") || "A friend").slice(0, 40);
+  const join = link("Join", android ? inviteIntent(rr3, from) : rr3);
+  join.className = "join";
+  $("join-text").replaceChildren(el("b", from), " invited you to race", join);
+}
+
+// --- In-game Join (#1109, CC v6.64): how this member joins, from their latest build ------
+// join: "game" (b62+, rrtv-link@v2: the in-game popup), "chrome" (older or unknown), "ios".
+let joinInfo = null;
+async function loadJoin() {
+  if (!me) { joinInfo = null; return; }
+  try { joinInfo = await api("me/rooms"); } catch (e) { joinInfo = null; }
+}
+const inGame = () => !!(me && joinInfo && joinInfo.join === "game");
+// CC v6.67 (#1109 §8): news-poll@v1 builds get the popup as soon as the game's browser closes.
+const closeNow = () => !!(gameBrowser && joinInfo && joinInfo.close);
+const queuedText = () => closeNow() ? "Close this page: it pops up in the game" : "Open or restart RR3 to join";
+function closeLink() {
+  const a = link("Close", "close://");
+  a.className = "join";
+  return a;
+}
+let gameBuildN = 62;                    // /prr/api/rooms "game_build" (CC --rr3-link-build)
+let gameBuildIosN = 0;                  // /prr/api/rooms "game_build_ios" (CC v6.65 --rr3-link-ios-build; 0 = none)
+const iosSide = () => iphone || !!(joinInfo && joinInfo.join === "ios");
+const gameBuild = () => iosSide() ? "i" + ((joinInfo && joinInfo.game_build_ios) || gameBuildIosN)
+  : "b" + ((joinInfo && joinInfo.game_build) || gameBuildN);
+// Is there an in-game join to point at on this platform? (iPhones: only once CC names an iOS build.)
+const hintFits = () => iosSide() ? ((joinInfo && joinInfo.game_build_ios) || gameBuildIosN) > 0 : android;
+// The line under an older build's links (logged out, or no in-game join yet).
+function inGameHint() {
+  if (!me) return "On build " + gameBuild() + " or later, log in to join in game.";
+  if (joinInfo && joinInfo.build) return "Update to build " + gameBuild() + " or later to join in game.";
+  return "On build " + gameBuild() + " or later: open the game once, then reload this page, to join in game.";
+}
+
+async function joinRoom(room, box) {
+  try {
+    const r = await fetch("/prr/api/me/rooms/join", { method: "POST", credentials: "same-origin",
+      headers: { "X-PRR": "1", "Content-Type": "application/json" }, body: JSON.stringify({ id: room.id }) });
+    const data = await r.json().catch(() => ({}));
+    if (r.status === 401) { loggedIn(null); throw new Error("not logged in"); }
+    if (!r.ok) throw new Error(data.error || ("error " + r.status));
+    if (joinInfo && !joinInfo.queued.includes(room.id)) joinInfo.queued.push(room.id);
+    box.replaceChildren(el("b", data.text || "Open or restart RR3 to join"));
+    if (gameBrowser && data.close) {
+      // CC v6.67 (#1109 §8.4): close the game's browser; news-poll@v1 then fetches the popup
+      box.append(" ", closeLink());
+      setTimeout(() => { location.href = "close://"; }, 1200);
+    }
+  } catch (e) { say(e.message); }
+}
+
+// --- Player rooms (#1227, CC v6.78): create, close, private rooms, admin delete -------
+async function roomPost(path, body) {
+  const r = await fetch("/prr/api/" + path, { method: "POST", credentials: "same-origin",
+    headers: { "X-PRR": "1", "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const data = await r.json().catch(() => ({}));
+  if (r.status === 401) { loggedIn(null); throw new Error("not logged in"); }
+  if (!r.ok) throw new Error(data.error || ("error " + r.status));
+  return data;
+}
+
+const roomLine = (r) => (r.track_name || "track " + r.track) + ", " + r.laps + (r.laps === 1 ? " lap" : " laps")
+  + " · " + (r.class || "league " + r.league);
+let makeOpen = false;                   // the form is showing: the 15 s reload leaves it alone
+
+function renderMake() {
+  const box = $("room-make");
+  const info = joinInfo && joinInfo.create;
+  if (!me || !info) { box.hidden = true; return; }
+  if (makeOpen) return;
+  box.hidden = false;
+  box.replaceChildren();
+  const own = joinInfo.own;
+  if (own) {
+    const p = el("p");
+    p.append(el("b", "Your room: " + own.name), " · " + roomLine(own) + " · "
+      + (own.state === "started" ? "racing" : own.state) + " · " + own.players + " / " + own.size + " players"
+      + (own.private ? " · private" : ""));
+    if (own.state !== "started") {
+      const b = el("button", "Close room");
+      b.onclick = async () => {
+        if (!confirm("Close your room? Players in its lobby are sent back.")) return;
+        try { await roomPost("me/rooms/close", { id: own.id }); loadRooms(); } catch (e) { say(e.message); }
+      };
+      p.append(" ", b);
+    }
+    box.append(p);
+  } else if (!info.allowed) {
+    box.append(el("p", "Creating a room needs build " + gameBuild() + " or later on Android.", "tag"));
+  } else if (info.leagues.length) {
+    const b = el("button", "Create a room");
+    b.onclick = () => { makeOpen = true; box.replaceChildren(makeForm(info)); };
+    box.append(b);
+  }
+  for (const r of joinInfo.invited || []) {           // private rooms a friend put this player in
+    const p = el("p");
+    p.append(el("b", r.name), " (private) · " + roomLine(r) + " · " + r.players + " / " + r.size + " players ");
+    const q = el("span");
+    if (joinInfo.queued.includes(r.id)) q.append(el("b", queuedText()));
+    else { const j = el("button", "Join"); j.onclick = () => joinRoom(r, q); q.append(j); }
+    p.append(q);
+    box.append(p);
+  }
+}
+
+function makeForm(info) {
+  const f = el("form");
+  const pick = (label, sel) => { const l = el("label", label + " "); l.append(sel); f.append(l); return sel; };
+  const select = (opts) => {
+    const s = el("select");
+    for (const [v, t] of opts) { const o = el("option", t); o.value = v; s.append(o); }
+    return s;
+  };
+  const number = (min, max, v) => {
+    const i = el("input"); i.type = "number"; i.min = min; i.max = max; i.value = v; i.required = true; return i;
+  };
+  const league = pick("League", select(info.leagues.map((x) => [x.league, x.class])));
+  const track = pick("Track", select([]));
+  const laps = pick("Laps", number(info.laps[0], info.laps[1], 3));
+  const size = pick("Players", number(info.size[0], info.size[1], info.size[2]));
+  const mins = [5, 10, 15, 30, 60, 90, 120].filter((m) => m * 60 >= info.start[0] && m * 60 <= info.start[1]);
+  const start = pick("Start", select([["", "when the room is full"]].concat(mins.map((m) => [m, "in " + m + " min"]))));
+  const privL = el("label");
+  const priv = el("input"); priv.type = "checkbox";
+  privL.append(priv, " Private: only the PRR friends I tick");
+  f.append(privL);
+  const fr = el("div", null, "friends"); fr.hidden = true;
+  for (const x of joinInfo.friends || []) {
+    const l = el("label"); const c = el("input"); c.type = "checkbox"; c.value = x.member;
+    l.append(c, " " + x.name); fr.append(l);
+  }
+  if (!(joinInfo.friends || []).length) fr.append(el("span", "No PRR friends yet (Friends tab).", "tag"));
+  f.append(fr);
+  priv.onchange = () => { fr.hidden = !priv.checked; };
+  const fill = () => {
+    const lg = info.leagues.find((x) => String(x.league) === league.value) || info.leagues[0];
+    track.replaceChildren(...lg.tracks.map((t) => { const o = el("option", t.name); o.value = t.track; return o; }));
+    laps.value = lg.tracks[0] ? lg.tracks[0].laps : 3;
+  };
+  league.onchange = fill;
+  track.onchange = () => {
+    const lg = info.leagues.find((x) => String(x.league) === league.value) || info.leagues[0];
+    const t = lg.tracks.find((x) => String(x.track) === track.value);
+    if (t) laps.value = t.laps;
+  };
+  fill();
+  f.append(el("p", "Only players of the room's league can race in it. Rooms are unrated.", "tag"));
+  const go = el("button", "Create"); go.type = "submit";
+  const cancel = el("button", "Cancel"); cancel.type = "button";
+  cancel.onclick = () => { makeOpen = false; renderMake(); };
+  f.append(go, " ", cancel);
+  f.onsubmit = async (ev) => {
+    ev.preventDefault();
+    const body = { league: +league.value, track: +track.value, laps: +laps.value, size: +size.value,
+      start: start.value ? Math.floor(Date.now() / 1000) + 60 * +start.value : null, private: priv.checked,
+      members: [...fr.querySelectorAll("input:checked")].map((c) => +c.value) };
+    go.disabled = true;
+    try {
+      const data = await roomPost("me/rooms/create", body);
+      makeOpen = false;
+      if (joinInfo && !joinInfo.queued.includes(data.id)) joinInfo.queued.push(data.id);
+      const box = $("room-make");
+      box.replaceChildren(el("b", data.text || "Open or restart RR3 to join"));
+      if (gameBrowser && data.close) {      // as the site's Join: the room pops up once the browser closes
+        box.append(" ", closeLink());
+        setTimeout(() => { location.href = "close://"; }, 1200);
+      } else setTimeout(loadRooms, 1500);
+    } catch (e) { go.disabled = false; say(e.message); }
+  };
+  return f;
+}
+
+// --- Rooms (#1109 option A): custom rooms and scheduled sessions, no login ------------
+let roomsTimer = null;
+// #rooms = the card alone (game's ROOMS tab); #rooms/all = the Rooms tab (2026-11-30: no longer on every tab).
+const roomsOnly = () => location.hash.slice(1) === "rooms";
+const roomsShown = () => (location.hash.slice(1) || "").split("/")[0] === "rooms";
+
+// Android intent link as the server builds it for a room (alert = the room's name).
+function roomIntent(rr3, name) {
+  return "intent://MultiplayerInvite#Intent;scheme=rr3;package=com.ea.games.r3_row;S.deepLinkUrl="
+    + encodeURIComponent(rr3) + ";S.alert=" + encodeURIComponent(name) + ";end";
+}
+
+function countdown(t) {
+  const s = Math.round(t - Date.now() / 1000);
+  if (s <= 0) return "now";
+  const d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60);
+  return d ? d + " d " + h + " h" : h ? h + " h " + m + " min" : m ? m + " min " + (s % 60) + " s" : s + " s";
+}
+
+function tickCountdowns() {
+  for (const c of document.querySelectorAll("#room-list [data-t]")) c.textContent = countdown(+c.dataset.t);
+}
+
+const ROOM_STATE = { upcoming: "opens in ", opening: "opening", open: "open", started: "racing", closed: "closed" };
+
+async function loadRooms() {
+  if (document.hidden || !roomsShown()) { $("rooms").hidden = true; return; }
+  let data;
+  await loadJoin();
+  try {
+    const r = await fetch("/prr/api/rooms", { credentials: "same-origin" });
+    if (!r.ok) throw new Error("error " + r.status);
+    data = await r.json();
+  } catch (e) { $("rooms").hidden = !roomsShown(); return; }
+  if (data.game_build) gameBuildN = data.game_build;
+  if (data.game_build_ios) gameBuildIosN = data.game_build_ios;
+  renderMake();                          // #1227: own room, Create a room, private rooms
+  const list = $("room-list");
+  list.replaceChildren();
+  for (const room of data.rooms || []) {
+    const li = el("li");
+    li.append(el("b", room.name), " · " + (room.track_name || "track " + room.track) + ", "
+      + room.laps + (room.laps === 1 ? " lap" : " laps") + " · " + (room.class || "league " + room.league));
+    const when = el("div", null, "tag");
+    if (room.state === "upcoming") {
+      const c = el("span"); c.dataset.t = room.open;
+      when.append("Opens in ", c);
+      if (room.start) { const s = el("span"); s.dataset.t = room.start; when.append(" · starts in ", s); }
+    } else if (room.state === "open" || room.state === "opening") {
+      if (room.start) { const s = el("span"); s.dataset.t = room.start; when.append("Starts in ", s); }
+      else when.append("Starts when a room is full (" + room.size + " players) and every car is picked");
+    } else {
+      when.append(ROOM_STATE[room.state] || room.state);
+    }
+    li.append(when);
+    if (me && joinInfo && joinInfo.league && room.league && room.league !== joinInfo.league
+        && room.state !== "started" && room.state !== "closed") {
+      // CC v6.80 (#1109): car select shows the phone's own league; Join here switches it for this room
+      li.append(el("div", "This room races " + (room.class || "league " + room.league) + " cars; your league is "
+        + "CBA"[joinInfo.league - 1] + ". Join here switches you for this room. In the game's ROOMS tab, pick "
+        + (room.class || "that league") + " on the Online Multiplayer card first.", "tag"));
+    }
+    const seats = (room.rooms || []).filter((x) => x.state === "open");
+    if (room.race_now && (room.state === "open" || room.state === "opening" || room.state === "upcoming")) {
+      // #1109 D3 (MP v0.44): Race Now taps of the room's league join it, any build, iPhones too
+      li.append(el("div", (room.state === "upcoming" ? "Once it opens, you can also just tap Race Now"
+        : "Or just tap Race Now") + " in Online Multiplayer if your league is " + (room.class || "league " + room.league)
+        + ": you land in this room.", "tag"));
+    }
+    li.append(el("div", seats.length
+      ? seats.map((x, i) => (seats.length > 1 ? "Room " + (i + 1) + ": " : "") + x.players + " / " + room.size
+          + " players" + (x.ready < x.players ? " (" + x.ready + " with a car)" : "")).join(" · ")
+      : "Up to " + room.size + " players per room" + (room.start ? ", at least " + room.min_players : ""), "tag"));
+    if (inGame() && (room.state === "open" || room.state === "opening")) {
+      // b62+ (#1109): Join queues the room's popup in the game; nothing opens Chrome.
+      const p = el("div");
+      if (joinInfo.queued.includes(room.id)) {
+        p.append(el("b", queuedText()));
+        if (closeNow()) p.append(" ", closeLink());
+      }
+      else {
+        const b = el("button", "Join");
+        b.onclick = () => joinRoom(room, p);
+        p.append(b, " ", el("span", "the room pops up in the game", "tag"));
+      }
+      li.append(p);
+    } else if (room.state === "open" && INVITE_LINK.test(room.link || "")) {
+      const p = el("div");
+      const ios = me && joinInfo && joinInfo.join === "ios";
+      if (gameBrowser) {
+        // Game's browser (Android or iPhone): only the phone's browser, as for invites
+        // (#492: browser-rr3@v1's rr3:// link crashed). Safari or Chrome then opens the game.
+        const viaChrome = link(viaBrowser, "externalbrowser://" + location.host + location.pathname
+          + "#join=" + encodeURIComponent(room.link) + "&room=" + encodeURIComponent(room.name));
+        viaChrome.className = "join";
+        p.append(viaChrome);
+      } else if (ios || !android) {
+        const join = link("Join", room.link);     // iPhones (and PCs): the plain rr3:// link
+        join.className = "join";
+        p.append(join);
+      } else {
+        const join = link("Join", android ? (room.intent || roomIntent(room.link, room.name)) : room.link);
+        join.className = "join";
+        p.append(join);
+        if (android) { const alt = link("other link", room.link); alt.className = "tag"; p.append(" ", alt); }
+      }
+      if (hintFits()) {                           // v6.65: iPhones too, once CC names an iOS build
+        p.append(" ", el("span", inGameHint(), "tag"));
+      }
+      li.append(p);
+    }
+    if (me && joinInfo && joinInfo.admin && room.player) {   // #1227: an admin deletes any player room
+      const del = el("button", "Delete (admin)");
+      del.onclick = async () => {
+        if (!confirm("Delete " + room.name + "?")) return;
+        try { await roomPost("admin/rooms/delete", { id: room.id }); loadRooms(); } catch (e) { say(e.message); }
+      };
+      li.append(el("div"), del);
+    }
+    list.append(li);
+  }
+  const mine = !$("room-make").hidden;
+  if (!(data.rooms || []).length && !mine) list.append(el("li", "No rooms right now."));
+  $("rooms").hidden = !roomsShown();
+  tickCountdowns();
+}
+
+function watchRooms() {
+  if (roomsTimer) return;
+  loadRooms();
+  roomsTimer = setInterval(loadRooms, 15000);
+  setInterval(tickCountdowns, 1000);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) loadRooms(); });
+}
+
+function minutesLeft(expires) {
+  const m = Math.max(0, Math.ceil((expires * 1000 - Date.now()) / 60000));
+  return m <= 1 ? "under a minute" : m + " min";
+}
+
+async function loadInvites() {
+  if (!me || document.hidden) return;
+  let data;
+  try { data = await api("me/invites"); } catch (e) { return; }
+  const list = $("invite-list");
+  list.replaceChildren();
+  const now = Date.now() / 1000;
+  const open = (data.invites || []).filter((i) => i.expires > now);
+  for (const inv of open) {
+    const li = el("li");
+    const from = inv.from && inv.from.name ? inv.from.name : "A friend";
+    li.append(el("b", from), " invited you to race · expires in " + minutesLeft(inv.expires));
+    if (inGame()) {
+      // b62+ (#1109): the invite pops up at each game start (rrtv-link@v2); nothing opens Chrome.
+      li.append(" · ", el("b", queuedText()));
+      if (closeNow()) li.append(" ", closeLink());
+      list.append(li);
+      continue;
+    }
+    if (gameBrowser && INVITE_LINK.test(inv.link)) {
+      // Game's browser: only Chrome, Safari on iPhone (#492). browser-rr3@v1's rr3:// link crashed
+      // the game (b57-stable, 2026-11-21); "Join (in game)" comes back with browser-rr3@v2.
+      const viaChrome = link(viaBrowser, chromeJoin(inv.link, from));
+      viaChrome.className = "join";
+      li.append(viaChrome);
+    } else {
+      const join = link("Join", android ? inv.intent : inv.link);
+      join.className = "join";
+      li.append(join);
+    }
+    if (android && !gameBrowser) {
+      const alt = link("other link", inv.link);
+      alt.className = "tag";
+      li.append(" ", alt);
+    }
+    list.append(li);
+  }
+  $("invites").hidden = !open.length;
+}
+
+// Your invite (#1072): the host's invites, each friend's state, Cancel room.
+const SENT_STATE = { open: "open", cancelled: "cancelled", expired: "expired",
+                     ended: "closed (the race started, or the room closed)" };
+const FRIEND_STATE = { invited: "⏳ invited", "in the room": "🟡 in the room, picking a car", ready: "✅ ready" };
+
+async function cancelRoom(room) {
+  if (!confirm("Cancel this invite room for everyone in it?")) return;
+  try {
+    const r = await fetch("/prr/api/me/invites/cancel", { method: "POST", credentials: "same-origin",
+      headers: { "X-PRR": "1", "Content-Type": "application/json" }, body: JSON.stringify({ room: room }) });
+    const data = await r.json().catch(() => ({}));
+    if (r.status === 401) { loggedIn(null); throw new Error("not logged in"); }
+    if (!r.ok) throw new Error(data.error || ("error " + r.status));
+    say("Invite room cancelled.");
+    await loadSent();
+  } catch (e) { say(e.message); }
+}
+
+async function loadSent() {
+  if (!me || document.hidden) return;
+  let data;
+  try { data = await api("me/invites/sent"); } catch (e) { return; }
+  const list = $("sent-list");
+  list.replaceChildren();
+  for (const inv of data.invites || []) {
+    const li = el("li");
+    li.append(el("b", SENT_STATE[inv.state] || inv.state));
+    if (inv.state === "open") li.append(" · closes in " + minutesLeft(inv.expires));
+    const ul = el("ul");
+    for (const p of inv.invitees || []) {
+      ul.append(el("li", (p.name || "member " + p.member) + (p.state ? " · " + (FRIEND_STATE[p.state] || p.state) : "")));
+    }
+    if (inv.state === "open") {
+      const b = el("button", "Cancel room");
+      b.onclick = () => cancelRoom(inv.room);
+      li.append(" ", b);
+    }
+    li.append(ul);
+    list.append(li);
+  }
+  $("sent").hidden = !(data.invites || []).length;
+}
+
+async function pollInvites() { await loadJoin(); loadInvites(); loadSent(); }
+
+function watchInvites() {
+  clearInterval(invitesTimer);
+  invitesTimer = null;
+  if (!me) { $("invites").hidden = $("sent").hidden = true; return; }
+  pollInvites();
+  invitesTimer = setInterval(pollInvites, 15000);
+}
+document.addEventListener("visibilitychange", () => { if (!document.hidden) pollInvites(); });
+
+function loggedIn(who) {
+  me = who;
+  watchInvites();
+  $("in").hidden = $("me-in").hidden = !me;
+  $("out").hidden = $("me-out").hidden = !!me;
+  $("cl-in").hidden = !me; $("cl-out").hidden = !!me;
+  if (me) { $("me").textContent = me.name; $("member").textContent = me.member; }
+  $("nav-admin").hidden = !(me && me.admin);
+}
+
+// --- Login code (v5.96, #345): member id -> code in a game popup -> log in ----------
+async function codePost(path, body) {
+  const r = await fetch("/prr/api/login-code/" + path, { method: "POST", credentials: "same-origin",
+    headers: { "X-PRR": "1", "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  return { status: r.status, data: await r.json().catch(() => ({})) };
+}
+function lcSay(text) { $("lc-msg").textContent = text || ""; }
+$("lc-req").onsubmit = async (ev) => {
+  ev.preventDefault();
+  const member = $("lc-member").value.trim();
+  try {
+    const r = await codePost("request", { member });
+    lcSay(r.status === 200 ? r.data.message : "Enter your member ID (a number).");
+  } catch (e) { lcSay("The server can't be reached. Try again later."); }
+};
+$("lc-check").onsubmit = async (ev) => {
+  ev.preventDefault();
+  const member = $("lc-member").value.trim();
+  if (!member) { lcSay("Enter your member ID above too."); return; }
+  try {
+    const r = await codePost("check", { member, code: $("lc-code").value.trim() });
+    if (r.status === 200) {
+      $("lc-code").value = "";
+      lcSay("");
+      loggedIn(await api("me"));
+      await route();
+    } else if (r.status === 429) {
+      lcSay("Too many wrong codes from this address. Wait 15 minutes.");
+    } else {
+      lcSay("Wrong or expired code. Check the member ID and the code, or request a new one.");
+    }
+  } catch (e) { lcSay("The server can't be reached. Try again later."); }
+};
+
+// --- Admin: held results (#606), admins only ---------------------------------------
+async function adminPost(body, what) {
+  const r = await fetch("/prr/api/" + (what || "admin/held"), { method: "POST", credentials: "same-origin",
+    headers: { "X-PRR": "1", "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const data = await r.json().catch(() => ({}));
+  if (r.status === 401) { loggedIn(null); throw new Error("not logged in"); }
+  if (!r.ok) throw new Error(data.error || ("error " + r.status));
+  return data;
+}
+function when(t) { return t ? new Date(t * 1000).toLocaleString() : ""; }
+async function loadResets() {     // v6.01 (#710): login key reset requests
+  const tb = $("adm-resets"), all = $("adm-resets-all");
+  tb.replaceChildren();
+  all.hidden = true;
+  const data = await api("admin/resets");
+  // CC v6.99 (#1353): "proof" comes only from CC's attestation plugin; without it, no proof column
+  const proofs = data.requests.some((q) => "proof" in q);
+  $("adm-resets-proof").hidden = !proofs;
+  if (!data.requests.length) { empty(tb, proofs ? 8 : 7, "No open requests."); return; }   // CC v7.0 (#1357): the visible columns
+  const clean = data.requests.filter((q) => !q.warn.length);      // CC v6.74 (#1210)
+  if (clean.length) {
+    all.textContent = "Approve all without warnings (" + clean.length + ")";
+    all.hidden = false;
+    all.onclick = async () => {
+      if (!confirm("Keep the new login key for these " + clean.length + " member(s)? Their old phones stop working.\n\n"
+                   + clean.map((q) => q.member + " " + q.name).join("\n"))) return;
+      try {
+        const r = await adminPost({ action: "approve", members: clean.map((q) => q.member) }, "admin/resets");
+        const skipped = Object.keys(r.skipped || {});
+        say(r.approved.length + " approved." + (skipped.length ? " Skipped (changed since the list loaded): "
+            + skipped.join(", ") + "." : ""));
+        await loadResets();
+      } catch (e) { say(e.message); }
+    };
+  }
+  for (const q of data.requests) {
+    const since = "not since CC start (" + when(q.since) + ")";
+    const proof = q.proof ? (q.proof.ok ? "passed: " : "failed: ") + q.proof.reason + ", " + when(q.proof.t) : since;
+    const acts = el("span");
+    for (const [label, action] of [["Approve", "approve"], ["Reject", "reject"]]) {
+      const b = el("button", label);
+      b.onclick = async () => {
+        const ask = action === "approve"
+          ? "Keep the new login key for member " + q.member + " (" + q.name + ")? Their old phone stops working."
+            + (q.warn.length ? "\n\nWarning: " + q.warn.join("; ") : "")
+          : "Drop the reset request of member " + q.member + "?";
+        if (!confirm(ask)) return;
+        try {
+          await adminPost({ action, member: q.member }, "admin/resets");
+          say(label + " done.");
+          await loadResets();
+        } catch (e) { say(e.message); }
+      };
+      acts.append(b, " ");
+    }
+    tb.append(row([when(q.asked), q.member + " " + q.name, when(q.seen), q.current ? "yes" : "no (changed again?)"]
+                  .concat(proofs ? [proof] : [], [q.kept_last ? when(q.kept_last) : since, q.warn.join("; "), acts])));
+  }
+}
+async function loadRtWall(team) {     // CC v6.94 (#1115): Race Team walls
+  const tb = $("adm-rtwall-rows"), head = $("rw-head"), clear = $("rw-clear");
+  tb.replaceChildren();
+  head.replaceChildren();
+  clear.hidden = true;
+  $("rw-title").textContent = "";
+  let data;
+  try { data = await api("admin/rtwall" + (team ? "?team=" + team : "")); }
+  catch (e) { empty(tb, 5, e.message === "no team walls" ? "The wall is off on this server." : e.message); return; }
+  const bad = data.bad ? " The wall file on the server is bad: deleting is refused until it is fixed." : "";
+  if (!team) {
+    head.append(row(["Team", "Name", "Posts", "Last post", ""]));
+    if (!data.walls.length) { empty(tb, 5, "No team has posted yet." + bad); return; }
+    for (const w of data.walls) {
+      const b = el("button", "Open");
+      b.onclick = () => { $("rw-team").value = w.team; loadRtWall(w.team); };
+      tb.append(row([w.team, w.name, { v: w.posts, num: true }, when(w.last), b]));
+    }
+    if (bad) $("rw-title").textContent = bad;
+    return;
+  }
+  $("rw-title").textContent = "Team " + team + (data.name ? " " + data.name + " [" + data.tag + "]" : " (deleted)")
+    + ": " + data.posts.length + " post(s), newest first." + bad;
+  head.append(row(["Posted", "Member", "Text", "Post", ""]));
+  if (!data.posts.length) { empty(tb, 5, "No posts."); return; }
+  clear.hidden = false;
+  clear.onclick = async () => {
+    if (!confirm("Delete all " + data.posts.length + " post(s) on team " + team + "'s wall?")) return;
+    try { const r = await adminPost({ team, action: "clear" }, "admin/rtwall"); say(r.deleted + " post(s) deleted."); }
+    catch (e) { say(e.message); }
+    loadRtWall(team);
+  };
+  for (const q of data.posts) {
+    const b = el("button", "Delete");
+    b.onclick = async () => {
+      if (!confirm("Delete this post by member " + q.author + "?")) return;
+      try { await adminPost({ team, action: "delete", post: q.id }, "admin/rtwall"); say("Post deleted."); }
+      catch (e) { say(e.message); }
+      loadRtWall(team);
+    };
+    tb.append(row([when(q.time), q.author + " " + q.name + (q.member ? "" : " (left the team)"), q.text,
+                   q.id, b]));
+  }
+}
+$("adm-rtwall").onsubmit = (ev) => {
+  ev.preventDefault();
+  const t = parseInt($("rw-team").value, 10);
+  loadRtWall(t > 0 ? t : null);
+};
+async function loadAdmin() {
+  if (me && me.admin) loadResets().catch((e) => say(e.message));
+  if (me && me.admin) loadRtWall(parseInt($("rw-team").value, 10) || null).catch((e) => say(e.message));
+  const tb = $("adm-held");
+  tb.replaceChildren();
+  if (!me || !me.admin) { empty(tb, 9, "Admins only: log in from the game."); return; }
+  const data = await api("admin/held");
+  if (!data.held.length) { empty(tb, 9, "Nothing held."); return; }
+  for (const h of data.held) {
+    const field = h.field_n + " other" + (h.field_best_ms ? ", fastest " + ms(h.field_best_ms) : "")
+      + (h.field_pr ? ", same car PR " + h.field_pr[0] + "-" + h.field_pr[1] : "")
+      + (h.prev_ms ? "; their previous " + ms(h.prev_ms) : "")
+      + (h.stats && h.stats_usual ? "; car stats: top speed " + h.stats[0] + " mph (usual " + h.stats_usual[0]
+         + "), 0-60 " + h.stats[1] + " s (" + h.stats_usual[1] + "), braking " + h.stats[2] + " ft ("
+         + h.stats_usual[2] + "), grip " + h.stats[3] + " g (" + h.stats_usual[3] + "), "
+         + h.stats_n + " members agree" : "")
+      + (h.ghost_top ? "; ghost top speed " + Math.round(h.ghost_top.top * 3.6) + " km/h, "
+         + h.ghost_top.above_s + " s above " + Math.round(h.ghost_top.limit * 3.6) + " km/h (car's usual "
+         + Math.round(h.ghost_top.base * 3.6) + " km/h, " + h.ghost_top.n + " trusted ghosts"
+         + (h.ghost_top.scope === "event" ? "" : ", from event " + h.ghost_top.scope.split(" ")[1]) + ")" : "");
+    const acts = el("span");
+    for (const [label, action, ask] of [["Approve", "approve", "Show this time to everyone?"],
+                                        ["Reject", "reject", "Drop this time? Their previous best comes back."],
+                                        ["Ban", "ban", "Ban member " + h.member + " from the leaderboards?"]]) {
+      const b = el("button", label);
+      b.onclick = async () => {
+        if (ask && !confirm(ask)) return;
+        try {
+          await adminPost({ action, member: h.member, event: h.event, time_ms: h.time_ms });
+          say(label + " done.");
+          await loadAdmin();
+        } catch (e) { say(e.message); }
+      };
+      acts.append(b, " ");
+    }
+    tb.append(row([h.held_at ? new Date(h.held_at * 1000).toLocaleString() : "", h.member + " " + h.name,
+                   h.event, { v: ms(h.time_ms), num: true }, car(h) + " / " + h.pr, h.reasons.join("; "),
+                   field, h.ghost_ms ? ms(h.ghost_ms) : "none", acts]));
+  }
+}
+
+$("adm-reject").onsubmit = async (ev) => {     // v6.09 (#768): any stored time, held or not
+  ev.preventDefault();
+  const [member, event, time_ms] = ["rj-member", "rj-event", "rj-time"].map((id) => parseInt($(id).value, 10));
+  if (!confirm("Drop member " + member + "'s time " + ms(time_ms) + " on event " + event + "?")) return;
+  try {
+    await adminPost({ action: "reject", member, event, time_ms });
+    say("Reject done.");
+    $("adm-reject").reset();
+    await loadAdmin();
+  } catch (e) { say(e.message); }
+};
+
+$("search").onsubmit = async (ev) => {
+  ev.preventDefault();
+  try {
+    const r = await api("search?q=" + encodeURIComponent($("q").value.trim()));
+    fill("results", r.results, [["Send request", "request"]], "Nobody found.");
+    say("");
+  } catch (e) { say(e.message); }
+};
+
+$("logout").onclick = async () => { try { await api("logout"); } catch (e) {} loggedIn(null); };
+$("logout-all").onclick = async () => { try { await api("logout-all"); } catch (e) {} loggedIn(null); };
+$("races-more").onclick = () => showRaces(true).catch((e) => say(e.message));
+$("player-more").onclick = () => showPlayer(playerPid, true).catch((e) => say(e.message));
+$("me-more").onclick = () => showMine(true).catch((e) => say(e.message));
+
+// --- Cloud save (login, #530) ------------------------------------------------------
+async function cloudPost(what, body) {
+  const r = await fetch("/prr/api/me/cloudsave/" + what, { method: "POST", credentials: "same-origin",
+    headers: { "X-PRR": "1", "Content-Type": "application/json" }, body: JSON.stringify(body || {}) });
+  const data = await r.json().catch(() => ({}));
+  if (r.status === 401) { loggedIn(null); throw new Error("not logged in"); }
+  if (!r.ok) throw new Error(data.error || ("error " + r.status));
+  return data;
+}
+function showCloud(cs) {
+  $("cl-out").hidden = !!me; $("cl-in").hidden = !me;
+  if (!me || !cs) return;
+  $("cl-name").textContent = me.name; $("cl-member").textContent = me.member;
+  $("cl-noupload").hidden = cs.has_upload;
+  const list = $("cl-presets");
+  list.replaceChildren();
+  if (!cs.presets.length) list.append(el("li", cs.presets_ios_off     // CC v6.65: presets are Android saves
+    ? "Ready-made saves are Android saves: not for iPhones yet." : "No ready-made saves right now."));
+  for (const p of cs.presets) {
+    const li = el("li", p.name);
+    const b = el("button", "Use this save");
+    b.disabled = !cs.has_upload || cs.picks_left < 1;
+    b.onclick = async () => {
+      if (!confirm("Put \"" + p.name + "\" in your cloud save? In the game, Restore To Device then replaces "
+                   + "your progress with it. Your own save stays on the server.")) return;
+      try { showCloud(await cloudPost("preset", { id: p.id })); $("cl-next").hidden = false; say(""); }
+      catch (e) { say(e.message); }
+    };
+    li.append(b);
+    list.append(li);
+  }
+  $("cl-left").textContent = cs.picks_left > 0
+    ? "Picks left today: " + cs.picks_left
+    : "No picks left now; next one from " + new Date(cs.next_pick * 1000).toLocaleString() + ".";
+  $("cl-own").disabled = !cs.has_base;
+  $("cl-own-tag").textContent = cs.has_base
+    ? "Offers your last own save in the game again (then Restore To Device)."
+    : "Your own save is already the one offered.";
+  const tb = $("cl-versions");
+  tb.replaceChildren();
+  for (const v of cs.versions) {
+    const tr = el("tr");
+    tr.append(el("td", new Date(v.time * 1000).toLocaleString()));
+    const name = v.kind === "preset" ? ((cs.presets.find((p) => p.id === v.preset) || {}).name || "ready-made save")
+                                     : "your save";
+    // CC v6.65: "platform" false = from the other platform (Android / iPhone), not offered to this phone.
+    const offerable = (x) => x.ok && x.platform !== false;
+    tr.append(el("td", name + (v.base ? " (kept)" : "") + (v.ok ? "" : " (damaged, not offered)")
+      + (v.ok && v.platform === false ? " (other platform, not offered)" : "")));
+    tr.append(el("td", v === cs.versions.find(offerable) ? "offered" : "", "tag"));
+    tb.append(tr);
+  }
+  $("cl-optout").hidden = !cs.optin || cs.tester;
+}
+async function loadCloud() {
+  if (!me) { showCloud(null); return; }
+  showCloud(await api("me/cloudsave"));
+}
+$("cl-own").onclick = async () => {
+  if (!confirm("Offer your last own save in the game again? Then Restore To Device in the game.")) return;
+  try { showCloud(await cloudPost("own")); $("cl-next").hidden = false; say(""); } catch (e) { say(e.message); }
+};
+$("cl-optout").onclick = async () => {
+  try { showCloud(await cloudPost("optout")); say("The game no longer offers saves from here."); }
+  catch (e) { say(e.message); }
+};
+
+// --- Clubs (#1269, CC v6.89) ----------------------------------------------------------
+let clOpts = null;                      // clubs/options (groups, tracks, limits), loaded once
+let clMe = null;                        // me/clubs while logged in
+async function cget(path) {             // public GET with the server's own error text
+  const r = await fetch("/prr/api/" + path, { credentials: "same-origin" });
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(r.status === 404 ? (data.error || "Not found.") : (data.error || ("error " + r.status)));
+  return data;
+}
+async function cpost(path, body) { return adminPost(body || {}, path); }
+async function options() { if (!clOpts) clOpts = await cget("clubs/options"); return clOpts; }
+async function myClubs() {
+  clMe = null;
+  if (me) { try { clMe = await api("me/clubs"); } catch (e) { clMe = null; } }
+  return clMe;
+}
+function utc(t) { return new Date(t * 1000).toISOString().slice(0, 16).replace("T", " ") + " UTC"; }
+function local(t) {
+  return new Date(t * 1000).toLocaleString(undefined, { weekday: "short", day: "numeric", month: "short",
+                                                        hour: "2-digit", minute: "2-digit" });
+}
+function both(t) { return utc(t) + " (" + local(t) + " your time)"; }
+function inMin(t) {
+  const s = t - Date.now() / 1000;
+  if (s <= 0) return "now";
+  const m = Math.ceil(s / 60);
+  return m < 60 ? "in " + m + " min" : m < 2880 ? "in " + Math.floor(m / 60) + " h " + (m % 60) + " min"
+    : "in " + Math.round(m / 1440) + " days";
+}
+const STATE = { scheduled: "scheduled", listed: "in the game's ROOMS tab", open: "room open", racing: "racing",
+                held: "held", not_held: "not held", cancelled: "cancelled", dropped: "dropped" };
+const CLSTATUS = { finished: "", running: "", dnf: "DNF", dsq: "DSQ", dns: "DNS" };
+function panel(title, cls) {
+  const d = el("div", null, cls || "cl-panel");
+  if (title) d.append(el("h3", title));
+  return d;
+}
+function btn(label, fn, ask) {
+  const b = el("button", label);
+  b.type = "button";
+  b.onclick = async () => {
+    if (ask && !confirm(ask)) return;
+    b.disabled = true;
+    try { await fn(); } catch (e) { say(e.message); } finally { b.disabled = false; }
+  };
+  return b;
+}
+function input(type, value, attrs) {
+  const i = el("input");
+  i.type = type;
+  if (value !== undefined && value !== null) i.value = value;
+  for (const [k, v] of Object.entries(attrs || {})) i.setAttribute(k, v);
+  return i;
+}
+function select(opts, value) {
+  const s = el("select");
+  for (const [v, label] of opts) {
+    const o = el("option", label);
+    o.value = String(v);
+    if (String(v) === String(value)) o.selected = true;
+    s.append(o);
+  }
+  return s;
+}
+function lbl(text, control, full) {
+  const l = el("label", null, full ? "full" : "");
+  l.append(el("span", text));
+  if (control.filterBox) l.append(control.filterBox);      // searchSelect's search box
+  l.append(control);
+  return l;
+}
+// a form: fields [[key, label, control, full]], send(values) -> Promise; the server's error shows under it
+function form(fields, label, send, after) {
+  const f = el("form", null, "cl-form"), out = el("p", null, "cl-err"), ctl = {};
+  for (const [k, text, c, full] of fields) { ctl[k] = c; f.append(lbl(text, c, full)); }
+  const go = el("button", label);
+  const wrap = el("div");
+  wrap.append(f, go, out);
+  go.onclick = async (ev) => {
+    ev.preventDefault();
+    out.textContent = "";
+    go.disabled = true;
+    try { await send(ctl); if (after) await after(); } catch (e) { out.textContent = e.message; }
+    finally { go.disabled = false; }
+  };
+  return wrap;
+}
+const val = (c) => c.type === "checkbox" ? c.checked : c.tagName === "SELECT" ? c.value : c.value.trim();
+const int = (c) => parseInt(val(c), 10);
+function utcInputs(t) {                 // date + time inputs read as UTC, with the local time under them
+  const d = input("date", t ? new Date(t * 1000).toISOString().slice(0, 10) : "");
+  const h = input("time", t ? new Date(t * 1000).toISOString().slice(11, 16) : "21:00");
+  const note = el("span", "", "tag");
+  const show = () => { const s = startOf(); note.textContent = s ? "Your time: " + local(s) : ""; };
+  const startOf = () => d.value && h.value ? Date.parse(d.value + "T" + h.value + ":00Z") / 1000 : null;
+  d.oninput = h.oninput = show;
+  show();
+  return { d, h, note, startOf, iso: () => d.value && h.value ? d.value + "T" + h.value + "Z" : "" };
+}
+// a select with option groups: groups [[label, [[value, text, disabled, title, search text, seats]]]]
+function fillSelect(s, groups, value) {
+  s.replaceChildren();
+  for (const [label, opts] of groups) {
+    const g = label ? el("optgroup") : s;
+    if (label) g.label = label;
+    for (const [v, text, off, title] of opts) {
+      const o = el("option", text);
+      o.value = String(v);
+      if (off) o.disabled = true;
+      if (title) o.title = title;
+      if (String(v) === String(value)) o.selected = true;
+      g.append(o);
+    }
+    if (label) s.append(g);
+  }
+}
+function groupedSelect(groups, value) {
+  const s = el("select");
+  fillSelect(s, groups, value);
+  return s;
+}
+// does an option match the search? Every word must be in its search text; "22+" = at least 22 seats
+function optMatch(o, words) {
+  const hay = (o[4] || o[1]).toLowerCase();
+  return words.every((w) => {
+    const m = /^(\d+)\+$/.exec(w);
+    return m && o[5] !== undefined ? o[5] >= +m[1] : hay.includes(w);
+  });
+}
+// a grouped select with a search box (select.filterBox; lbl() puts it above the select). Options are
+// rebuilt, not hidden (iOS Safari ignores hidden options); the chosen one stays while it matches,
+// else the first enabled match is chosen.
+function searchSelect(groups, value, placeholder) {
+  const s = groupedSelect(groups, value);
+  const box = input("search", "", { placeholder, "aria-label": placeholder });
+  const count = el("span", "", "tag");
+  const total = groups.reduce((n, g) => n + g[1].length, 0);
+  box.onkeydown = (e) => { if (e.key === "Enter") e.preventDefault(); };     // never submits the form
+  box.oninput = () => {
+    const words = box.value.toLowerCase().split(/\s+/).filter(Boolean);
+    const cur = s.value;
+    const shown = groups.map(([label, opts]) => [label, opts.filter((o) => optMatch(o, words))]).filter((g) => g[1].length);
+    const n = shown.reduce((k, g) => k + g[1].length, 0);
+    const keep = shown.some((g) => g[1].some((o) => String(o[0]) === cur && !o[2]));
+    const first = (shown.flatMap((g) => g[1]).find((o) => !o[2]) || [])[0];
+    fillSelect(s, shown.length ? shown : [[null, [["", "No match", true]]]], keep ? cur : first);
+    count.textContent = words.length ? n + " of " + total : "";
+  };
+  const wrap = el("span", null, "cl-search");
+  wrap.append(box, count);
+  s.filterBox = wrap;
+  return s;
+}
+const TOD = { dawn: "Dawn", morning: "Morning", noon: "Noon", afternoon: "Afternoon", sunset: "Sunset", night: "Night", overcast: "Overcast" };
+// tracks grouped by circuit: "GP · Night · 22 seats" (the course is left out when the circuit has one);
+// search by circuit, course, time of day or seats ("22+")
+function trackSelect(cur) {
+  const by = new Map();
+  for (const t of (clOpts ? clOpts.tracks : [])) {
+    if (!by.has(t.circuit)) by.set(t.circuit, []);
+    by.get(t.circuit).push(t);
+  }
+  const groups = [...by].map(([circ, ts]) => {
+    const many = new Set(ts.map((t) => t.course)).size > 1;
+    return [circ, ts.map((t) => [t.track, [many ? (t.course || "Full circuit") : t.course, TOD[t.time] || t.time,
+                                            t.seats + " seats"].filter(Boolean).join(" · "), false, null,
+                                 [circ, t.course || "full circuit", t.time, t.seats + " seats"].join(" "), t.seats])];
+  });
+  return searchSelect(groups, cur, "Search: circuit, night, 22+ ...");
+}
+const groupText = (g) => g.key + " · " + g.cars.length + (g.cars.length === 1 ? " car" : " cars") + " · stock PR "
+  + (g.pr_min === null ? "?" : g.pr_min + "-" + g.pr_max);
+const groupHay = (g) => [g.key, g.key.replace(/_/g, " ")].concat(g.cars.map((c) => c.name)).join(" ");
+// ready groups first; groups not ready yet greyed out (disabled) with the reason; search by key or car name
+function groupSelect(cur) {
+  const ready = (clOpts ? clOpts.groups : []).map((g) => [g.key, groupText(g), false, null, groupHay(g)]);
+  const wait = (clOpts && clOpts.waiting ? clOpts.waiting : []).map((g) => [g.key, groupText(g) + " · not ready", true, g.why,
+                                                                           groupHay(g) + " not ready"]);
+  if (cur && !ready.some((o) => o[0] === cur)) ready.unshift([cur, cur]);
+  return searchSelect([["Ready", ready], ["Not ready yet", wait]].filter((x) => x[1].length), cur, "Search: group or car name");
+}
+// the cars of each group and why the waiting ones aren't ready (under the championship form)
+function groupNotes() {
+  const box = el("details", null, "full");
+  box.append(el("summary", "Car groups: cars, stock PR, why some aren't ready"));
+  const ul = el("ul", null, "cl-list");
+  for (const g of [...(clOpts ? clOpts.groups : []), ...(clOpts && clOpts.waiting ? clOpts.waiting : [])]) {
+    const li = el("li", null, g.ready ? "" : "cl-off");
+    li.append(el("b", g.key), " · " + g.cars.map((c) => c.name + (c.pr === null ? "" : " " + c.pr)).join(", "));
+    li.append(el("div", g.ready ? "Ready: " + g.why : "Not ready: " + g.why, "tag"));
+    ul.append(li);
+  }
+  if (!ul.children.length) ul.append(el("li", "No car group yet.", "tag"));
+  box.append(ul);
+  return box;
+}
+function nextBox(r, title) {
+  const box = panel(null, "cl-next");
+  box.append(el("h3", title));
+  box.append(el("p", r.track_name + " · " + r.laps + " laps · " + (STATE[r.state] || r.state)));
+  box.append(el("p", "Starts " + both(r.start) + ", " + inMin(r.start) + ". The room opens " + (r.lead / 60)
+    + " min before: in the game, Online Multiplayer > ROOMS > JOIN."));
+  return box;
+}
+
+async function showClubs() {
+  await options();
+  const mine = $("cl-mine");
+  mine.replaceChildren();
+  const [data, my] = await Promise.all([cget("clubs"), myClubs()]);
+  if (my) {
+    if (my.next.length) {
+      const r = my.next[0];
+      const box = nextBox(r, "Your next round: " + r.champ_name + " · Round " + r.n);
+      box.append(link("Championship page", "#champ/" + r.club + "-" + r.champ));
+      mine.append(box);
+    }
+    if (!my.can_race) mine.append(el("p", "You can't race club rounds yet: " + my.why + ".", "cl-err"));
+    const h = el("h2", "My clubs");
+    const grid = el("div", null, "cl-grid");
+    for (const c of my.clubs) {
+      const a = link("", "#club/" + c.id);
+      a.className = "cl-card";
+      a.append(el("b", c.name), el("div", c.role === "owner" ? "Owner" : c.role === "admin" ? "Admin" : "Member", "tag"));
+      grid.append(a);
+    }
+    if (!my.clubs.length) grid.append(el("p", "You aren't in a club yet. Open a club below to ask to join.", "tag"));
+    mine.append(h, grid);
+    for (const [list, title, acts] of [[my.invites, "Invites", [["Accept", "accept"], ["Decline", "decline"]]],
+                                       [my.requests, "Your requests", [["Cancel", "cancel"]]]]) {
+      if (!list.length) continue;
+      const ul = el("ul", null, "cl-list");
+      for (const c of list) {
+        const li = el("li");
+        li.append(link(c.name, "#club/" + c.id));
+        for (const [label, what] of acts) {
+          li.append(btn(label, async () => { await cpost("me/clubs/" + c.id + "/" + what); await showClubs(); }));
+        }
+        ul.append(li);
+      }
+      mine.append(el("h3", title), ul);
+    }
+    const host = panel("Host");
+    if (my.host) {
+      host.append(el("p", "You own " + my.owned + " of " + clOpts.limits.host_clubs + " clubs."));
+      const name = input("text", "", { maxlength: clOpts.limits.name }), desc = el("textarea");
+      desc.maxLength = clOpts.limits.desc;
+      const listed = select([["true", "Listed on the Clubs page"], ["false", "Unlisted (by link)"]], "true");
+      const joining = select([["request", "By request (admins approve)"], ["invite", "By invite only"]], "request");
+      host.append(form([["name", "Club name", name], ["listed", "Listing", listed], ["joining", "Joining", joining],
+                        ["desc", "Description (plain text, no links)", desc, true]], "Create a club", async () => {
+        const r = await cpost("host/clubs", { name: val(name), desc: val(desc), listed: listed.value === "true",
+                                             joining: joining.value });
+        location.hash = "#clubadmin/" + r.id;
+      }));
+    } else {
+      host.append(el("p", "Hosts create clubs. Not a host? Apply in the Project Resurrection Discord.", "tag"));
+    }
+    mine.append(host);
+  } else {
+    mine.append(el("p", "Log in from the game to join clubs and register for championships.", "tag"));
+  }
+  const draw = () => {
+    const q = $("cl-search").value.trim().toLowerCase(), tb = $("cl-list");
+    tb.replaceChildren();
+    const rows = data.clubs.filter((c) => !q || c.name.toLowerCase().includes(q));
+    for (const c of rows) {
+      const nx = c.next[0];
+      tb.append(row([link(c.name, "#club/" + c.id), c.champs.filter((h) => h.status === "running").map((h) => h.name).join(", "),
+                     { v: c.members, num: true }, c.joining === "invite" ? "Invite only" : "Request",
+                     nx ? local(nx.start) + " · " + nx.champ_name : ""]));
+    }
+    if (!rows.length) empty(tb, 5, q ? "No club with that name." : "No listed club yet.");
+  };
+  $("cl-search").oninput = draw;
+  draw();
+}
+
+async function showClub(id) {
+  const box = $("cl-club");
+  box.replaceChildren();
+  await options();
+  const [c, my] = await Promise.all([cget("clubs/" + id), myClubs()]);
+  const role = my ? (my.clubs.find((x) => x.id === c.id) || {}).role : null;
+  const crumbs = el("p", null, "crumbs");
+  crumbs.append(link("Clubs", "#clubs"), " > " + c.name);
+  box.append(crumbs, el("h2", c.name));
+  box.append(el("p", (c.listed ? "Listed" : "Unlisted") + " · joining " + (c.joining === "invite" ? "by invite only" : "by request")
+    + " · " + c.members + " members · owner " + c.owner + (c.frozen ? " · frozen by staff (read-only)" : ""), "tag"));
+  if (c.desc) box.append(el("p", c.desc));
+  const acts = el("p");
+  if (my && !role) {
+    if (my.invites.some((x) => x.id === c.id)) {
+      acts.append(btn("Accept the invite", async () => { await cpost("me/clubs/" + c.id + "/accept"); await showClub(id); }));
+    } else if (my.requests.some((x) => x.id === c.id)) {
+      acts.append(el("span", "Request sent. ", "tag"),
+                  btn("Cancel request", async () => { await cpost("me/clubs/" + c.id + "/cancel"); await showClub(id); }));
+    } else if (c.joining === "request") {
+      acts.append(btn("Ask to join", async () => { await cpost("me/clubs/" + c.id + "/request"); await showClub(id); }));
+    } else {
+      acts.append(el("span", "This club joins by invite only.", "tag"));
+    }
+  }
+  if (role && role !== "owner") {
+    acts.append(btn("Leave club", async () => { await cpost("me/clubs/" + c.id + "/leave"); await showClub(id); },
+                    "Leave " + c.name + "? You come off its championships' entry lists."));
+  }
+  if (role === "owner" || role === "admin" || (my && my.staff)) acts.append(" ", link("Club admin", "#clubadmin/" + c.id));
+  box.append(acts);
+  const cols = el("div", null, "cl-cols"), left = el("div"), right = el("div");
+  const running = c.champs.filter((h) => h.status === "running"), done = c.champs.filter((h) => h.status !== "running");
+  left.append(el("h3", "Championships (" + running.length + " of " + clOpts_limit("champs") + " running)"));
+  const grid = el("div", null, "cl-grid");
+  for (const h of running) {
+    const a = link("", "#champ/" + c.id + "-" + h.id);
+    a.className = "cl-card";
+    a.append(el("b", h.name + " · Season " + h.season), el("div", h.cars + " · " + h.rounds + " rounds · "
+      + h.entrants + " entered", "tag"));
+    const nx = c.next.find((r) => r.champ === h.id);
+    if (nx) a.append(el("div", "Next: R" + nx.n + " " + nx.track_name + ", " + local(nx.start)));
+    grid.append(a);
+  }
+  if (!running.length) grid.append(el("p", "No championship running.", "tag"));
+  left.append(grid);
+  if (done.length) {
+    left.append(el("h3", "Finished"));
+    const ul = el("ul");
+    for (const h of done) { const li = el("li"); li.append(link(h.name + " · Season " + h.season, "#champ/" + c.id + "-" + h.id)); ul.append(li); }
+    left.append(ul);
+  }
+  const mem = panel("Members");
+  const ul = el("ul", null, "cl-list");
+  for (const m of c.member_list) ul.append(el("li", m.name + (m.role === "member" ? "" : " · " + m.role)));
+  mem.append(ul);
+  right.append(mem);
+  cols.append(left, right);
+  box.append(cols);
+}
+function clOpts_limit(k) { return clOpts && clOpts.limits ? clOpts.limits[k] : "?"; }
+
+async function showChamp(key) {
+  const box = $("cl-champ");
+  box.replaceChildren();
+  await options();
+  const [h, my] = await Promise.all([cget("championships/" + key), myClubs()]);
+  const crumbs = el("p", null, "crumbs");
+  crumbs.append(link("Clubs", "#clubs"), " > ", link(h.club.name, "#club/" + h.club.id), " > " + h.name);
+  box.append(crumbs, el("h2", h.name + " · Season " + h.season));
+  const chips = el("div", null, "chips");
+  const pr = h.cars.pr_min === null ? "" : " · stock PR " + h.cars.pr_min + "-" + h.cars.pr_max;
+  for (const t of [h.cars.key + " · " + h.cars.cars.length + " cars" + pr, "Pays like " + h.pay,
+                   { full_grid: "Full grid points", f1: "F1 points", custom: "Custom points" }[h.points]
+                     + (h.fl_bonus ? " + fastest lap" : ""),
+                   h.drops ? h.drops + " drop round" + (h.drops === 1 ? "" : "s") + (h.drops_from ? " from round " + h.drops_from : "") : "No drop rounds",
+                   "Entry " + h.entrants.length + " / " + h.cap + (h.entry === "pick" ? " · picked by the admins" : ""),
+                   h.status === "finished" ? "Finished" : "Running"]) {
+    chips.append(el("span", t, "chip"));
+  }
+  box.append(chips);
+  if (h.desc) box.append(el("p", h.desc));
+  const acts = el("p");
+  const entered = my && my.entered.includes(key);
+  if (entered) {
+    acts.append(el("span", "You're entered. ", "cl-ok"),
+                btn("Withdraw", async () => { await cpost("me/championships/" + key + "/withdraw"); await showChamp(key); },
+                    "Withdraw from " + h.name + "? Points you scored stay."));
+  } else if (my && h.entry === "open" && h.status === "running" && my.clubs.some((c) => c.id === h.club.id)) {
+    acts.append(btn("Register", async () => { await cpost("me/championships/" + key + "/register"); await showChamp(key); }));
+  } else if (my && h.status === "running" && !my.clubs.some((c) => c.id === h.club.id)) {
+    acts.append(el("span", "Join the club to register.", "tag"));
+  }
+  const ics = link("Calendar feed (.ics)", "/prr/api/championships/" + key + ".ics");
+  acts.append(" ", ics);
+  if (h.prev) acts.append(" · ", link("Previous season", "#champ/" + h.prev));
+  if (h.next) acts.append(" · ", link("Next season", "#champ/" + h.next));
+  box.append(acts);
+  const nx = h.calendar.find((r) => ["scheduled", "listed", "open", "racing"].includes(r.state));
+  if (nx) box.append(nextBox(nx, "Next: Round " + nx.n + " · " + nx.track_name + " · " + nx.laps + " laps"));
+  const cols = el("div", null, "cl-cols"), left = el("div"), right = el("div");
+  left.append(el("h3", "Standings"));
+  const held = h.calendar.filter((r) => r.state === "held");
+  const wrap = el("div", null, "wide"), t = el("table"), head = el("tr");
+  for (const x of ["Pos", "Driver"]) head.append(el("th", x));
+  for (const r of held) { const th = el("th", null, "num"); th.append(link("R" + r.n, "#round/" + key + "-" + r.id)); head.append(th); }
+  for (const x of ["Wins", "Points"]) head.append(el("th", x, "num"));
+  const thead = el("thead"); thead.append(head);
+  const tb = el("tbody");
+  for (const s of h.standings) {
+    const cells = [{ v: s.pos, num: true }, s.name + (s.withdrawn ? " (withdrawn)" : "")];
+    for (const r of held) {
+      const x = s.results.find((y) => y.round === r.id) || {};
+      const shown = x.pos ? String(x.points) : x.status ? CLSTATUS[x.status] || "" : "";
+      cells.push({ v: x.dropped ? "(" + shown + ")" : shown, num: true });
+    }
+    cells.push({ v: s.wins, num: true }, { v: s.points, num: true });
+    const tr = row(cells);
+    if (me && s.name === me.name) tr.className = "you";
+    tb.append(tr);
+  }
+  if (!h.standings.length) empty(tb, 4 + held.length, "No driver yet.");
+  t.append(thead, tb); wrap.append(t); left.append(wrap);
+  left.append(el("p", "Points in brackets are dropped. Results include penalties. "
+    + (h.locked ? "Locked: 7 days after the last round." : ""), "tag"));
+  left.append(el("h3", "Penalties"));
+  const pl = el("ul");
+  for (const p of h.penalties) {
+    pl.append(el("li", "R" + p.n + " · " + p.name + ": " + (p.type === "time" ? "+" + p.ms / 1000 + " s"
+      : p.type === "dsq" ? "disqualified" : "result set by hand (" + (CLSTATUS[p.status] || p.status) + ")")
+      + (p.why ? ": " + p.why : "") + " · by " + p.by + ", " + local(p.at)));
+  }
+  if (!h.penalties.length) pl.append(el("li", "None.", "tag"));
+  left.append(pl);
+  right.append(el("h3", "Calendar"));
+  const cal = el("ul", null, "cl-list");
+  for (const r of h.calendar) {
+    const li = el("li");
+    li.append(r.state === "held" ? link("R" + r.n + " · " + r.track_name, "#round/" + key + "-" + r.id)
+              : el("b", "R" + r.n + " · " + r.track_name), " · " + r.laps + " laps");
+    li.append(el("div", utc(r.start) + " · " + local(r.start) + " your time · " + (STATE[r.state] || r.state)
+      + (r.note ? " (" + r.note + ")" : ""), "tag"));
+    cal.append(li);
+  }
+  if (!h.calendar.length) cal.append(el("li", "No round yet.", "tag"));
+  right.append(cal);
+  right.append(el("h3", "Entry list"));
+  right.append(el("p", h.entrants.map((x) => x.name).join(", ") || "Nobody yet.", "tag"));
+  right.append(el("h3", "Changes by admins"));
+  const ch = el("ul");
+  for (const x of h.changes.slice(0, 30)) ch.append(el("li", local(x.t) + " · " + x.by + ": " + x.action.replace(/_/g, " ")));
+  if (!h.changes.length) ch.append(el("li", "None.", "tag"));
+  right.append(ch);
+  cols.append(left, right);
+  box.append(cols);
+}
+
+async function showRound(key) {
+  const box = $("cl-round");
+  box.replaceChildren();
+  const r = await cget("rounds/" + key);
+  const ckey = key.split("-").slice(0, 2).join("-");
+  const crumbs = el("p", null, "crumbs");
+  crumbs.append(link("Clubs", "#clubs"), " > ", link(r.club.name, "#club/" + r.club.id), " > ",
+                link(r.champ.name, "#champ/" + ckey), " > Round " + r.n);
+  box.append(crumbs, el("h2", "Round " + r.n + " · " + r.track_name + " · " + r.laps + " laps"));
+  box.append(el("p", both(r.start) + " · " + (STATE[r.state] || r.state) + (r.note ? " (" + r.note + ")" : "")
+    + " · contact " + (r.contact ? "on" : "off") + (r.min_players ? " · needed " + r.min_players + " to start" : ""), "tag"));
+  const cols = el("div", null, "cl-cols"), left = el("div"), right = el("div");
+  left.append(el("h3", "Results"));
+  const wrap = el("div", null, "wide"), t = el("table");
+  t.innerHTML = "<thead><tr><th class=num>Pos</th><th>Driver</th><th>Car</th><th class=num>Time / gap</th>"
+    + "<th class=num>Best lap</th><th class=num>Points</th><th>Note</th></tr></thead>";
+  const tb = el("tbody");
+  const res = r.result ? r.result.rows : [];
+  for (const x of res.filter((y) => y.status !== "dns")) {
+    const time = x.status === "finished" ? (x.gap_ms !== undefined ? "+" + (x.gap_ms / 1000).toFixed(3) : ms(x.time_ms))
+      : x.status === "running" ? "+" + x.laps_down + " lap" + (x.laps_down === 1 ? "" : "s")
+      : (CLSTATUS[x.status] || x.status) + (x.laps ? " (lap " + x.laps + ")" : "");
+    const note = [x.penalty_ms ? "+" + x.penalty_ms / 1000 + " s penalty" : "", x.manual ? "set by hand" : "", x.note || ""]
+      .filter(Boolean).join("; ");
+    tb.append(row([{ v: x.pos || "\u2013", num: true }, x.name, x.car || "", { v: time, num: true },
+                   { v: ms(x.best_ms), num: true }, { v: x.points, num: true }, note]));
+  }
+  if (!res.length) empty(tb, 7, r.state === "held" ? "No result." : "Not raced yet.");
+  t.append(tb); wrap.append(t); left.append(wrap);
+  if (r.result && r.result.note) left.append(el("p", r.result.note, "tag"));
+  left.append(el("p", "Results are final 10 min after the first finisher; cars still running then are classified by "
+    + "laps completed and score for their place.", "tag"));
+  const dns = res.filter((y) => y.status === "dns");
+  const dp = panel("Did not start");
+  dp.append(el("p", dns.length ? dns.map((x) => x.name + (x.note && x.note !== "did not start" ? " (" + x.note + ")" : "")).join(", ")
+    : "Nobody.", "tag"));
+  const pp = panel("Penalties and changes");
+  const ul = el("ul");
+  for (const p of r.penalties) {
+    ul.append(el("li", p.name + ": " + (p.type === "time" ? "+" + p.ms / 1000 + " s" : p.type === "dsq" ? "disqualified"
+      : "result set by hand") + (p.why ? " (" + p.why + ")" : "") + " · by " + p.by + ", " + local(p.at)));
+  }
+  for (const x of r.changes) ul.append(el("li", local(x.t) + " · " + x.by + ": " + x.action.replace(/_/g, " "), "tag"));
+  if (!ul.children.length) ul.append(el("li", "None.", "tag"));
+  pp.append(ul);
+  right.append(dp, pp);
+  cols.append(left, right);
+  box.append(cols);
+}
+
+async function showClubAdmin(id) {
+  const box = $("cl-admin");
+  box.replaceChildren();
+  if (!me) { box.append(el("p", "Log in from the game first.", "tag")); return; }
+  await options();
+  const d = await api("clubs/" + id + "/admin");
+  const reload = () => showClubAdmin(id);
+  const act = (what, body) => cpost("clubs/" + id + "/admin/" + what, body);
+  const owner = d.role === "owner" || d.staff;
+  const crumbs = el("p", null, "crumbs");
+  crumbs.append(link("Clubs", "#clubs"), " > ", link(d.name, "#club/" + d.id), " > Club admin");
+  box.append(crumbs, el("h2", "Club admin · " + d.name));
+  if (d.frozen) box.append(el("p", "Frozen by staff: read-only.", "cl-err"));
+  // members and requests
+  const mp = panel("Members and requests (" + d.members.length + " / " + clOpts.limits.members + ")");
+  const rl = el("ul", null, "cl-list");
+  for (const q of d.requests) {
+    const li = el("li", q.name + " · asked " + local(q.at) + " ");
+    li.append(btn("Approve", async () => { await act("approve", { member: q.member }); await reload(); }),
+              btn("Decline", async () => { await act("decline", { member: q.member }); await reload(); }));
+    rl.append(li);
+  }
+  if (!d.requests.length) rl.append(el("li", "No request.", "tag"));
+  mp.append(el("h3", "Join requests"), rl);
+  const who = input("text", "", { placeholder: "Username" });
+  mp.append(form([["name", "Invite a player (their username)", who]], "Invite", () => act("invite", { name: val(who) }), reload));
+  if (d.invites.length) {
+    const il = el("ul", null, "cl-list");
+    for (const q of d.invites) {
+      const li = el("li", q.name + " · invited " + local(q.at) + " ");
+      li.append(btn("Withdraw", async () => { await act("uninvite", { member: q.member }); await reload(); }));
+      il.append(li);
+    }
+    mp.append(el("h3", "Open invites"), il);
+  }
+  const ml = el("ul", null, "cl-list");
+  for (const m of d.members) {
+    const li = el("li", m.name + " · " + m.role + " ");
+    if (m.role === "member" || (m.role === "admin" && owner)) {
+      li.append(btn("Remove", async () => { await act("remove", { member: m.member }); await reload(); },
+                    "Remove " + m.name + " from the club?"));
+    }
+    if (owner && m.role === "member") li.append(btn("Make admin", async () => { await act("admin_add", { member: m.member }); await reload(); }));
+    if (owner && m.role === "admin") li.append(btn("Remove admin", async () => { await act("admin_remove", { member: m.member }); await reload(); }));
+    ml.append(li);
+  }
+  mp.append(el("h3", "Members"), ml);
+  box.append(mp);
+  // championships
+  const cp = panel("Championships (" + d.running + " of " + clOpts.limits.champs + " running)");
+  const champFields = (h) => {
+    const c = { name: input("text", h ? h.name : "", { maxlength: clOpts.limits.champ_name }),
+                cars: groupSelect(h ? h.cars.key : ""),
+                points: select([["full_grid", "Full grid"], ["f1", "F1 (25-18-15...)"], ["custom", "Custom"]], h ? h.points : "full_grid"),
+                custom: input("text", h && h.custom ? h.custom.join(",") : "", { placeholder: "e.g. 10,8,6,5,4,3,2,1" }),
+                fl: input("checkbox"), drops: input("number", h ? h.drops : 0, { min: 0, max: 20 }),
+                from: input("number", h ? h.drops_from : 0, { min: 0, max: 99 }),
+                entry: select([["open", "Open: members register"], ["pick", "Admins pick the entry list"]], h ? h.entry : "open"),
+                cap: input("number", h ? h.cap : 22, { min: 2, max: 22 }), desc: el("textarea") };
+    c.fl.checked = !!(h && h.fl_bonus);
+    c.desc.value = h ? h.desc : "";
+    if (h && !d.staff) c.name.disabled = true;      // renaming is staff's
+    return c;
+  };
+  const champBody = (c) => {
+    const b = { cars: c.cars.value, points: c.points.value, fl_bonus: c.fl.checked, drops: int(c.drops),
+                drops_from: int(c.from), entry: c.entry.value, cap: int(c.cap), desc: val(c.desc) };
+    if (!c.name.disabled) b.name = val(c.name);
+    if (b.points === "custom") b.custom = val(c.custom).split(/[ ,]+/).filter(Boolean).map(Number);
+    return b;
+  };
+  const champForm = (c) => [["name", "Name", c.name], ["cars", "Car group (ready groups)", c.cars], ["points", "Points", c.points],
+                            ["custom", "Custom points (P1, P2, ...)", c.custom], ["fl", "+1 for the fastest lap", c.fl],
+                            ["drops", "Drop rounds", c.drops], ["from", "Drops count from round", c.from],
+                            ["entry", "Entry", c.entry], ["cap", "Entry cap", c.cap], ["desc", "Description", c.desc, true]];
+  for (const h of d.champs) {
+    const p = panel(h.name + " · Season " + h.season + (h.deleted ? " (deleted)" : ""));
+    p.append(el("p", h.status + " · " + h.entrants.length + " / " + h.cap + " entered · " + h.calendar.length + " rounds", "tag"));
+    const c = champFields(h);
+    p.append(form(champForm(c), "Save", () => act("champ_edit", Object.assign({ champ: h.id }, champBody(c))), reload));
+    const acts = el("p");
+    acts.append(link("Public page", "#champ/" + h.key), " ",
+                btn("Next season", async () => { const r = await act("champ_next", { champ: h.id }); location.hash = "#champ/" + r.key; }),
+                btn("Delete", async () => { await act("champ_delete", { champ: h.id }); await reload(); },
+                    "Delete " + h.name + "? It is hidden at once; staff can restore it for 30 days."));
+    p.append(acts);
+    // entrants
+    const el2 = el("ul", null, "cl-list");
+    for (const e of h.entrant_ids) {
+      const li = el("li", e.name + " · since " + local(e.at) + " ");
+      li.append(btn("Take off", async () => { await act("entrant_remove", { champ: h.id, member: e.member }); await reload(); }));
+      el2.append(li);
+    }
+    p.append(el("h3", "Entry list"), el2);
+    const ew = input("text", "", { placeholder: "Username" });
+    p.append(form([["n", "Enter a club member", ew]], "Add", () => act("entrant_add", { champ: h.id, name: val(ew) }), reload));
+    // rounds
+    p.append(el("h3", "Rounds"));
+    const rl2 = el("ul", null, "cl-list");
+    for (const r of h.rounds) {
+      const li = el("li");
+      li.append(el("b", "R" + r.n + " · " + r.track_name + " · " + r.laps + " laps"), " · " + utc(r.start) + " ("
+        + local(r.start) + ") · " + (STATE[r.state] || r.state) + (r.moved ? " · rescheduled once" : ""));
+      if (r.left_out && Object.keys(r.left_out).length) li.append(el("div", Object.keys(r.left_out).length + " left out (old build or blocked)", "tag"));
+      const ra = el("div");
+      if (["scheduled", "listed"].includes(r.state)) ra.append(roundForm(r, h, act, reload, "Save changes"));
+      if (["scheduled", "listed", "open"].includes(r.state)) {
+        ra.append(btn("Cancel round", async () => { await act("round_cancel", { champ: h.id, round: r.id }); await reload(); },
+                      "Cancel this round? It counts as its one reschedule."));
+      }
+      if (["not_held", "cancelled"].includes(r.state)) ra.append(roundForm(r, h, act, reload, "Reschedule"));
+      if (["scheduled", "listed", "not_held", "cancelled"].includes(r.state)) {
+        ra.append(btn("Drop round", async () => { await act("round_drop", { champ: h.id, round: r.id }); await reload(); },
+                      "Drop this round? It won't be raced or scored."));
+      }
+      if (r.state === "held") ra.append(penaltyForm(r, h, act, reload, d.staff));
+      li.append(ra);
+      rl2.append(li);
+    }
+    if (!h.rounds.length) rl2.append(el("li", "No round yet.", "tag"));
+    p.append(rl2);
+    if (h.status === "running" || !h.calendar.length) p.append(el("h3", "New round"), roundForm(null, h, act, reload, "Add round"));
+    cp.append(p);
+  }
+  const nc = champFields(null);
+  cp.append(el("h3", "New championship"), form(champForm(nc), "Create", () => act("champ_create", Object.assign(champBody(nc), { name: val(nc.name) })), reload),
+            groupNotes());
+  box.append(cp);
+  // settings
+  const sp = panel("Club settings");
+  const desc = el("textarea"); desc.value = d.desc; desc.maxLength = clOpts.limits.desc;
+  const listed = select([["true", "Listed"], ["false", "Unlisted"]], String(d.listed));
+  const joining = select([["request", "By request"], ["invite", "By invite only"]], d.joining);
+  sp.append(form([["listed", "Listing", listed], ["joining", "Joining", joining], ["desc", "Description", desc, true]], "Save",
+                 () => act("edit", { desc: val(desc), listed: listed.value === "true", joining: joining.value }), reload));
+  if (owner) {
+    const to = input("text", "", { placeholder: "Username of a host" });
+    sp.append(form([["to", "Transfer the club to another host", to]], "Transfer", async () => {
+      if (!confirm("Give " + d.name + " to " + val(to) + "? You stay as an admin.")) return;
+      await act("transfer", { name: val(to) });
+    }, reload));
+    sp.append(btn("Delete the club", async () => { await act("delete"); location.hash = "#clubs"; },
+                  "Delete " + d.name + "? It is hidden at once; staff can restore it for 30 days."));
+  }
+  box.append(sp);
+  const lg = panel("Changes");
+  const cl = el("ul");
+  for (const x of d.changes.slice(0, 50)) cl.append(el("li", local(x.t) + " · " + x.by + ": " + x.action.replace(/_/g, " ")));
+  lg.append(cl);
+  box.append(lg);
+}
+function roundForm(r, h, act, reload, label) {
+  const tr = trackSelect(r ? r.track : (clOpts.tracks[0] || {}).track);
+  const laps = input("number", r ? r.laps : 10, { min: clOpts.laps[0], max: clOpts.laps[1] });
+  const when = utcInputs(r && !["not_held", "cancelled"].includes(r.state) ? r.start : null);
+  const lead = select(clOpts.leads.map((m) => [m, m + " min before"]), r ? r.lead / 60 : 15);
+  const contact = select([["true", "On"], ["false", "Off (ghosted)"]], r ? String(r.contact) : "true");
+  const dateL = el("span"); dateL.append(when.d, " ", when.h, " ", when.note);
+  const what = !r ? "round_create" : ["not_held", "cancelled"].includes(r.state) ? "round_reschedule" : "round_edit";
+  return form([["track", "Track", tr], ["laps", "Laps", laps], ["start", "Date and time (UTC)", dateL],
+                ["lead", "Room opens", lead], ["contact", "Car contact", contact]], label, () => act(what, {
+    champ: h.id, round: r ? r.id : undefined, track: int(tr), laps: int(laps), start: when.iso(), lead: int(lead),
+    contact: contact.value === "true" }), reload);
+}
+function penaltyForm(r, h, act, reload, staff) {
+  const wrap = el("div");
+  const rows = r.result ? r.result.rows : [];
+  const drv = select(rows.map((x) => [x.member, x.name]));
+  const kind = select([["time", "Time (+ seconds)"], ["dsq", "Disqualify"], ["result", "Set result by hand"]], "time");
+  const secs = input("number", 5, { min: 1, max: 3600 });
+  const st = select([["finished", "Finished"], ["running", "Running (laps)"], ["dnf", "DNF"], ["dns", "DNS"]], "finished");
+  const tms = input("text", "", { placeholder: "m:ss.sss" }), laps = input("number", 0, { min: 0 });
+  const why = input("text", "", { maxlength: 200 });
+  const parseTime = (t) => { const m = /^(\d+):(\d\d(?:\.\d{1,3})?)$/.exec(t); return m ? Math.round((+m[1] * 60 + +m[2]) * 1000) : NaN; };
+  wrap.append(form([["drv", "Driver", drv], ["kind", "Penalty", kind], ["secs", "Seconds (time)", secs],
+                    ["st", "Status (by hand)", st], ["t", "Race time (finished)", tms], ["laps", "Laps done (running)", laps],
+                    ["why", "Reason (shown on the round page)", why, true]], "Apply and recount", () => {
+    const member = int(drv);
+    if (kind.value === "result") {
+      return act("result_set", { champ: h.id, round: r.id, member, status: st.value, time_ms: parseTime(val(tms)),
+                                 laps: int(laps), why: val(why) });
+    }
+    return act("penalty_add", { champ: h.id, round: r.id, member, type: kind.value, ms: int(secs) * 1000, why: val(why) });
+  }, reload));
+  for (const p of r.penalties) {
+    const li = el("p", p.name + ": " + p.type + (p.ms ? " +" + p.ms / 1000 + " s" : "") + (p.why ? " (" + p.why + ")" : "") + " ", "tag");
+    li.append(btn("Remove", async () => { await act("penalty_remove", { champ: h.id, round: r.id, index: p.index }); await reload(); }));
+    wrap.append(li);
+  }
+  if (r.locked && !staff) wrap.prepend(el("p", "Locked 7 days after the last round: only staff can change it.", "tag"));
+  return wrap;
+}
+
+async function loadAdminClubs() {       // the Admin tab's clubs part (staff)
+  const box = $("adm-clubs");
+  box.replaceChildren();
+  if (!me || !me.admin) return;
+  const d = await api("admin/clubs");
+  const reload = () => loadAdminClubs();
+  box.append(el("h2", "Clubs: hosts"));
+  const hl = el("ul", null, "cl-list");
+  for (const h of d.hosts) {
+    const li = el("li", h.name + " (" + h.member + ") · owns " + h.clubs + " · since " + local(h.at) + " by " + h.by + " ");
+    li.append(btn("Remove host role", async () => { await cpost("admin/hosts", { member: h.member, grant: false }); await reload(); },
+                  "Remove " + h.name + "'s host role? They keep their clubs."));
+    hl.append(li);
+  }
+  if (!d.hosts.length) hl.append(el("li", "No host yet.", "tag"));
+  const hm = input("text", "", { inputmode: "numeric", pattern: "[0-9]+", placeholder: "Member id" });
+  box.append(hl, form([["m", "Grant the host role (member id)", hm]], "Grant",
+                      () => cpost("admin/hosts", { member: int(hm), grant: true }), reload));
+  box.append(el("h2", "Clubs: car groups"));
+  box.append(el("p", "Ready: in --omp-data; a PRR_ group also on every phone (the per-group asset download check, "
+    + "kept once passed) and either a stock PR spread of 0.5 or less or approved here; an EA group needs approval only. "
+    + "Newest asset list READY: " + (d.assets_ready ? "yes" : "no") + " (shown only; groups use their own check).", "tag"));
+  const gw = el("div", null, "wide"), gt = el("table");
+  gt.innerHTML = "<thead><tr><th>Group</th><th class=num>Cars</th><th>Stock PR</th><th>Ready</th><th></th></tr></thead>";
+  const gb = el("tbody");
+  for (const g of d.groups) {
+    const b = g.approved ? btn("Unapprove", async () => { await cpost("admin/groups", { key: g.key, approve: false }); await reload(); })
+      : btn("Approve", async () => { await cpost("admin/groups", { key: g.key, approve: true }); await reload(); },
+            "Approve " + g.key + " for club championships?");
+    gb.append(row([g.key, { v: g.cars, num: true }, g.pr_min === null ? "" : g.pr_min + "-" + g.pr_max + " (spread " + g.spread + ")",
+                   (g.ready ? "yes" : "no") + ": " + g.why + (g.on_phones ? " (on every phone since " + local(g.on_phones.at) + ")" : ""), b]));
+  }
+  gt.append(gb); gw.append(gt); box.append(gw);
+  box.append(el("h2", "Clubs: all"));
+  const cl = el("ul", null, "cl-list");
+  for (const c of d.clubs) {
+    const li = el("li");
+    li.append(link(c.name, "#club/" + c.id), " · owner " + c.owner + " · " + c.members + " members"
+      + (c.frozen ? " · frozen" : "") + (c.deleted_at ? " · deleted " + local(c.deleted_at) : "") + " ");
+    li.append(link("Club admin", "#clubadmin/" + c.id), " ",
+              btn(c.frozen ? "Unfreeze" : "Freeze", async () => { await cpost("admin/clubs/freeze", { club: c.id, frozen: !c.frozen }); await reload(); }),
+              c.deleted_at ? btn("Restore", async () => { await cpost("admin/clubs/restore", { club: c.id }); await reload(); })
+                : btn("Delete", async () => { await cpost("admin/clubs/delete", { club: c.id }); await reload(); }, "Delete " + c.name + "?"));
+    const nn = input("text", c.name, { maxlength: 40 });
+    li.append(form([["n", "Rename", nn]], "Rename", () => cpost("admin/clubs/rename", { club: c.id, name: val(nn) }), reload));
+    for (const h of c.all_champs) {
+      const hl2 = el("div", h.name + (h.deleted_at ? " (deleted)" : "") + " ", "tag");
+      hl2.append(h.deleted_at ? btn("Restore", async () => { await cpost("admin/clubs/restore", { club: c.id, champ: h.id }); await reload(); })
+        : btn("Delete", async () => { await cpost("admin/clubs/delete", { club: c.id, champ: h.id }); await reload(); }, "Delete " + h.name + "?"));
+      const hn = input("text", h.name, { maxlength: 40 });
+      hl2.append(form([["n", "Rename", hn]], "Rename", () => cpost("admin/clubs/rename", { club: c.id, champ: h.id, name: val(hn) }), reload));
+      li.append(hl2);
+    }
+    cl.append(li);
+  }
+  if (!d.clubs.length) cl.append(el("li", "No club yet.", "tag"));
+  box.append(cl);
+}
+
+// --- addresses ------------------------------------------------------------------
+async function route() {
+  showJoinOne();
+  if (roomsTimer) loadRooms(); else watchRooms();     // shown only on #rooms (alone) and #rooms/all (Rooms tab)
+  const alone = roomsOnly();
+  document.querySelector("#prr nav").hidden = alone;
+  if (alone) {
+    say("");
+    for (const s of document.querySelectorAll("#prr section")) s.hidden = true;
+    $("rooms").hidden = false;
+    return;
+  }
+  const [tab, arg] = (location.hash.slice(1) || "results").split("/");
+  if (tab === "rooms") {                                // Rooms tab: the card under the nav, no section
+    for (const s of document.querySelectorAll("#prr section")) s.hidden = true;
+    for (const a of document.querySelectorAll("#prr nav a")) a.className = a.dataset.tab === "rooms" ? "on" : "";
+    say("");
+    return;
+  }
+  const view = { results: "results", match: "match", ratings: "ratings", wtt: "wtt", players: "players", player: "player", me: "me",
+                 friends: "friends", cloud: "cloud", admin: "admin", clubs: "clubs", club: "club", champ: "champ",
+                 round: "round", clubadmin: "clubadmin" }[tab] || "results";
+  for (const s of document.querySelectorAll("#prr section")) s.hidden = s.id !== "v-" + view;
+  const navTab = { match: "results", player: "players", club: "clubs", champ: "clubs", round: "clubs",
+                   clubadmin: "clubs" }[view] || view;
+  for (const a of document.querySelectorAll("#prr nav a")) a.className = a.dataset.tab === navTab ? "on" : "";
+  say("");
+  try {
+    if (view === "results") { loadLive(); loadTop(topData === null); loadRegistered(); await showRaces(false); }
+    else if (view === "match") await showMatch(arg);
+    else if (view === "ratings") await showRatings(false);
+    else if (view === "wtt") await showWtt(arg, false);
+    else if (view === "player") await showPlayer(arg, false);
+    else if (view === "me") { await showMine(false); await loadLeague(); await loadTimes(); }
+    else if (view === "friends") await refresh();
+    else if (view === "cloud") { $("cl-next").hidden = true; await loadCloud(); }
+    else if (view === "admin") { loadAdminClubs().catch((e) => say(e.message)); await loadAdmin(); }
+    else if (view === "clubs") await showClubs();
+    else if (view === "club") await showClub(arg);
+    else if (view === "champ") await showChamp(arg);
+    else if (view === "round") await showRound(arg);
+    else if (view === "clubadmin") await showClubAdmin(arg);
+  } catch (e) {
+    say(e.message === "no such race" || e.message === "no such player" || e.message === "no such week"
+      ? "Not found." : e.message);
+  }
+}
+window.addEventListener("hashchange", route);
+
+(async () => {
+  const qs = new URLSearchParams(location.search);
+  if (qs.get("login") === "failed" && qs.get("reason") === "secret-changed") {
+    say("Login failed: your phone's login key changed (reinstall or cleared data?). A reset request "
+        + "was sent to the team; once an admin approves it, open the page again from the game.");
+  } else if (qs.get("login") === "failed" && qs.get("reason") === "no-secret") {
+    say("Login failed: your login key isn't on the server yet. Open the game, wait on the main menu "
+        + "until it connects, then open the page again from the game.");
+  } else if (qs.get("login") === "failed") {
+    say("Login failed or the link expired. Open the page again from the game.");
+  }
+  try { loggedIn(await api("me")); } catch (e) { loggedIn(null); }
+  const failed = $("msg").textContent;
+  await route();
+  if (failed && !$("msg").textContent) say(failed);
+})();
+</script>
+</body>
+</html>

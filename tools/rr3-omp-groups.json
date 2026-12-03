@@ -1,0 +1,15 @@
+{
+ "_help": "Our OMP car groups (issue #383), added to the phone's data/onlinemp.dat by `tools/rr3_onlinemp.py apply`. Keys start with PRR_; car ids from tables/car-index.csv. EA's 395 groups are kept as they are.",
+ "PRR_L3_HYPERCAR": [559, 563, 567, 570, 605],
+ "PRR_NASCAR_NEXTGEN": [524, 525, 526, 556, 557, 558],
+ "PRR_L1_MODERN_MUSCLE": [9, 273, 7],
+ "PRR_NASCAR_NEXTGEN_2023": [556, 557, 558],
+ "PRR_MC_GT4_LMP3": [603, 598, 336, 333, 334, 337, 335],
+ "PRR_LMP3": [603, 598],
+ "PRR_GT3_2018_19": [319, 320, 321, 322, 376, 377, 414],
+ "PRR_GT4_2018_19": [334, 336, 333, 337, 369, 335],
+ "PRR_GTE_2016_18": [251, 214, 215, 265, 299],
+ "PRR_LMP2": [569],
+ "PRR_LMDH": [567, 563, 559],
+ "PRR_DPI_LMP2_2017_18": [323, 324, 325, 569]
+}

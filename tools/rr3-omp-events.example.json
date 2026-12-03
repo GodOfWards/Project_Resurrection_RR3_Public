@@ -1,0 +1,17 @@
+{
+ "_help": "OMP schedule with rotating car classes for rr3_cc_server.py v5.18+ --omp (issue #227, option C). Copy to data/rr3-omp-schedule.json. Every `seconds` (604800 = 7 days, from Thursday 00:00 UTC; add \"offset\": 432000 for weeks from Tuesday 00:00 UTC, v5.75) the server answers the next entry of `events`, then starts over; the phone picks it up at its next sync. Keys outside `events` (reward, place_rewards, period, cars, races) are defaults for every event; an event may set name, week, cars, races, reward, place_rewards, period. week: the window number unless an event sets one. cars: one car-group key from onlinemp.dat (list them with --omp-groups). See rr3-omp-schedule.example.json for track ids. Leagues (v5.48, #264): an event may set leagues (3 car-group keys: league 1 road cars, 2 GT, 3 GTP/Hypercar/F1) and league_rewards (3 numbers); without leagues, cars goes to every league.",
+ "seconds": 604800,
+ "reward": 2000,
+ "league_rewards": [1000, 1500, 2000],
+ "place_rewards": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+ "races": [
+  {"name": "Bathurst (bathurst-circuit-noon-24)", "track": 24, "laps": 3},
+  {"name": "Spa (spa-circuit-noon-26)", "track": 26, "laps": 3},
+  {"name": "Nurburgring GP (nuerburgring-gp-noon-72)", "track": 72, "laps": 3}
+ ],
+ "events": [
+  {"name": "GTE", "cars": "OMP_V1010_TOURNAMENT_005"},
+  {"name": "GT3", "cars": "OMP_V1070_TOURNAMENT_005"},
+  {"name": "GT4", "cars": "OMP_V800_TOURNAMENT_003"}
+ ]
+}

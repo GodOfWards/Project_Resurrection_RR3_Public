@@ -1,0 +1,415 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<title>PRR Race Replays</title>
+<!--
+  Project Resurrection OMP race replays (issue #691, step 3).
+  Part of Project Resurrection's work on Real Racing 3. Not affiliated
+  with, endorsed or supported by Electronic Arts.
+
+  For devel's site, next to /dashboard/ (e.g. /replay/): paste this file's
+  body (from the first <h1> to the end of the script) into a Jekyll page,
+  like the dashboard. Talks to rr3_cc_server.py v5.99+ at the absolute path
+  /prr/api/ (same site, no CORS). Everything it reads is public (no login).
+  Plain HTML and JavaScript, nothing loaded from elsewhere. Names are shown
+  with textContent, never as HTML.
+
+  Addresses: ?id=<replay id> (or #<replay id>) plays one race; without an
+  id the page lists the recorded races (/prr/api/replays, newest first,
+  "More" pages on). The dashboard links here from a race whose
+  /prr/api/match/<id> has "replay": <id>.
+
+  The player: the track line is the race's own fastest lap (CC's
+  "outline"); each car is a coloured dot with its place, moving between
+  the 208 ms samples in a straight line. Play / pause, speed 1x-8x, a
+  timeline to scrub, and the keyboard (space, arrows). The side table is
+  the running order (laps and track node), the gap to the leader (the time
+  the leader passed the same point), speed and the brake / throttle lights
+  as the phones sent them. The game's map axes are mirrored, so the page
+  draws the map flipped (checked on real races, 2026-11-13: Spa,
+  Nurburgring GP, Bathurst); "Mirror" flips it back, remembered in this
+  browser. A phone that quits sends a finish and a leave together: shown
+  as left (the linked race result's status decides when there is one). Times are the phones' clocks after the start lights.
+-->
+<style>
+  body { font-family: sans-serif; margin: 0 auto; max-width: 64em; padding: 1em; line-height: 1.4; }
+  h1 { font-size: 1.4em; }
+  h2 { font-size: 1.1em; margin-top: 1.5em; }
+  table { border-collapse: collapse; width: 100%; margin: .5em 0; }
+  th, td { text-align: left; padding: .25em .5em; border-bottom: 1px solid #ddd; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .tag { font-size: .8em; color: #666; }
+  #msg { color: #a00; }
+  footer { margin-top: 3em; font-size: .8em; color: #555; }
+  #stage { display: flex; flex-wrap: wrap; gap: 1em; align-items: flex-start; }
+  #map-box { flex: 3 1 24em; min-width: 0; }
+  #side { flex: 2 1 16em; min-width: 0; }
+  #map { width: 100%; height: auto; display: block; background: #f6f7f5; border: 1px solid #ccc; border-radius: .4em;
+         touch-action: none; }
+  #controls { display: flex; flex-wrap: wrap; align-items: center; gap: .5em; margin: .5em 0; }
+  #controls input[type=range] { flex: 1 1 12em; }
+  #clock { font-variant-numeric: tabular-nums; min-width: 5.5em; }
+  .sw { display: inline-block; width: .8em; height: .8em; border-radius: 50%; vertical-align: -.05em;
+        margin-right: .35em; }
+  .ped { display: inline-block; width: .9em; height: .9em; border-radius: .15em; margin-left: .2em;
+         background: #ddd; vertical-align: -.1em; }
+  .ped.thr.on { background: #2a6; }
+  .ped.brk.on { background: #c33; }
+  tr.gone td { color: #999; }
+  .who { white-space: nowrap; }
+</style>
+</head>
+<body>
+<h1>Race replays</h1>
+<p><a href="/dashboard/">Results</a> · <a href="?" id="to-list">All replays</a></p>
+<p id="msg"></p>
+
+<section id="list" hidden>
+  <p class="tag">Online races recorded by the server, newest first (kept 14 days). Times are UTC.</p>
+  <table>
+    <thead><tr><th>Date</th><th>Track</th><th class="num">Laps</th><th>Players</th></tr></thead>
+    <tbody id="list-rows"></tbody>
+  </table>
+  <button id="list-more" hidden>More</button>
+</section>
+
+<section id="player" hidden>
+  <h2 id="head"></h2>
+  <p class="tag" id="sub"></p>
+  <div id="stage">
+    <div id="map-box">
+      <canvas id="map" width="800" height="560" aria-label="Track map"></canvas>
+      <div id="controls">
+        <button id="play">Play</button>
+        <select id="speed" aria-label="Speed">
+          <option value="1">1×</option><option value="2">2×</option>
+          <option value="4" selected>4×</option><option value="8">8×</option>
+        </select>
+        <input id="seek" type="range" min="0" max="1000" step="1" value="0" aria-label="Time">
+        <span id="clock">0:00.0</span>
+        <label class="tag"><input type="checkbox" id="mirror"> Mirror</label>
+      </div>
+    </div>
+    <div id="side">
+      <table>
+        <thead><tr><th class="num">#</th><th>Driver</th><th class="num">Lap</th><th class="num">Gap</th>
+          <th class="num">km/h</th><th>T/B</th></tr></thead>
+        <tbody id="order"></tbody>
+      </table>
+    </div>
+  </div>
+  <h2>Result</h2>
+  <table>
+    <thead><tr><th class="num">Pos</th><th>Driver</th><th>Car</th><th class="num">Time</th><th>Status</th></tr></thead>
+    <tbody id="result"></tbody>
+  </table>
+</section>
+
+<footer>Project Resurrection. Part of Project Resurrection's work on Real Racing 3.
+  Not affiliated with, endorsed or supported by Electronic Arts.</footer>
+
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const COLORS = ["#d62728", "#1f77b4", "#2ca02c", "#ff7f0e", "#9467bd", "#8c564b", "#e377c2", "#17becf",
+                "#bcbd22", "#7f7f7f"];
+
+function say(t) { $("msg").textContent = t || ""; }
+function el(tag, text, cls) {
+  const e = document.createElement(tag);
+  if (text !== undefined && text !== null) e.textContent = text;
+  if (cls) e.className = cls;
+  return e;
+}
+function row(cells) {
+  const tr = document.createElement("tr");
+  for (const c of cells) {
+    const td = el("td", null, c && c.num ? "num" : "");
+    if (c instanceof Node) td.append(c);
+    else if (c && typeof c === "object") { if (c.node) td.append(c.node); else td.textContent = c.v ?? ""; }
+    else td.textContent = c ?? "";
+    tr.append(td);
+  }
+  return tr;
+}
+function ms(t) {                              // 83456 -> "1:23.456"
+  if (t === null || t === undefined) return "";
+  const m = Math.floor(t / 60000), s = (t % 60000) / 1000;
+  return m + ":" + s.toFixed(3).padStart(6, "0");
+}
+function clock(t) {                           // "1:23.4", negative before the lights
+  const neg = t < 0, a = Math.abs(t), m = Math.floor(a / 60000), s = (a % 60000) / 1000;
+  return (neg ? "-" : "") + m + ":" + s.toFixed(1).padStart(4, "0");
+}
+async function get(path) {
+  const r = await fetch("/prr/api/" + path, { credentials: "same-origin" });
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(data.error || ("error " + r.status));
+  return data;
+}
+function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
+
+// --- the list -------------------------------------------------------------------
+let listNext = 0;
+async function showList(more) {
+  $("list").hidden = false;
+  if (!more) { $("list-rows").replaceChildren(); listNext = 0; }
+  try {
+    const r = await get("replays?offset=" + listNext + "&limit=20");
+    for (const x of r.replays) {
+      const a = el("a", x.track_name || (x.track !== null ? "Track " + x.track : "Online race"));
+      a.href = "?id=" + encodeURIComponent(x.id);
+      $("list-rows").append(row([x.date + " " + x.time, a, { v: x.laps ?? "", num: 1 }, x.players.join(", ")]));
+    }
+    if (!r.replays.length && !more) $("list-rows").append(row(["No replays yet.", "", "", ""]));
+    listNext = r.next;
+    $("list-more").hidden = r.next === null;
+    say("");
+  } catch (e) { say("Replays could not be loaded: " + e.message); }
+}
+$("list-more").onclick = () => showList(true);
+
+// --- the player -----------------------------------------------------------------
+const R = { data: null, cars: [], t: 0, t0: 0, t1: 1, playing: false, last: 0, K: 1, box: null };
+
+function prep(d) {
+  // per car: columns, colour, and a progress series (laps * K + node) for the order and gaps
+  let K = 1;
+  for (const s of Object.values(d.slots)) for (const n of s.n) K = Math.max(K, n + 1);
+  const names = {};
+  for (const p of d.players) names[p.slot] = p;
+  const cars = [];
+  let t0 = Infinity, t1 = -Infinity;
+  for (const [slot, s] of Object.entries(d.slots)) {
+    if (!s.t.length) continue;
+    const prog = [];
+    let lap = 0;
+    for (let i = 0; i < s.n.length; i++) {
+      if (i && s.n[i - 1] - s.n[i] > K / 2) lap++;
+      else if (i && s.n[i] - s.n[i - 1] > K / 2) lap--;       // rolled back over the line
+      prog.push(lap * K + s.n[i]);
+    }
+    const p = names[slot] || { name: "Driver " + (Number(slot) + 1) };
+    const fin = d.finish.find((f) => String(f.slot) === slot);
+    const left = d.left.find((f) => String(f.slot) === slot);
+    // A phone that quits sends 14 (with the time so far) and 15 together (seen 2026-11-13): that is a
+    // leave. When the race result is linked, its status decides.
+    let finT = fin ? fin.t : null, leftT = left ? left.t : null;
+    const quit = p.status ? p.status !== "finished" : (finT !== null && leftT !== null && leftT - finT < 1000);
+    if (quit) { leftT = leftT ?? finT; finT = null; }
+    cars.push({ slot: Number(slot), s, prog, p, color: COLORS[cars.length % COLORS.length],
+                fin: finT, left: leftT });
+    t0 = Math.min(t0, s.t[0]); t1 = Math.max(t1, s.t[s.t.length - 1]);
+  }
+  R.cars = cars; R.K = K; R.t0 = Math.min(0, t0); R.t1 = Math.max(t1, R.t0 + 1); R.t = R.t0;
+  // map bounds: the outline and every sample
+  let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+  const take = (x, y) => { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); };
+  for (const [x, y] of d.outline) take(x, y);
+  for (const c of cars) for (let i = 0; i < c.s.x.length; i++) take(c.s.x[i], c.s.y[i]);
+  if (!isFinite(x0)) { x0 = y0 = 0; x1 = y1 = 1; }
+  R.box = { x0, x1, y0, y1 };
+}
+
+function idx(t, ts) {                          // last i with ts[i] <= t (-1 before the first)
+  let lo = 0, hi = ts.length - 1, r = -1;
+  while (lo <= hi) { const m = (lo + hi) >> 1; if (ts[m] <= t) { r = m; lo = m + 1; } else hi = m - 1; }
+  return r;
+}
+function at(c, t) {                            // position, direction, speed, flags, progress at t
+  const s = c.s, i = idx(t, s.t);
+  if (i < 0) return { x: s.x[0], y: s.y[0], dx: s.x[1] - s.x[0] || 1, dy: s.y[1] - s.y[0] || 0, v: 0, f: 0,
+                      prog: c.prog[0], before: true };
+  const j = Math.min(i + 1, s.t.length - 1);
+  const span = s.t[j] - s.t[i], k = span > 0 && span < 2000 ? Math.min(1, (t - s.t[i]) / span) : 0;
+  const a = Math.max(0, i - 1);
+  return { x: s.x[i] + (s.x[j] - s.x[i]) * k, y: s.y[i] + (s.y[j] - s.y[i]) * k,
+           dx: (s.x[j] - s.x[a]) || 1, dy: (s.y[j] - s.y[a]), v: s.v[i], f: s.f[i],
+           prog: c.prog[i] + (c.prog[j] - c.prog[i]) * k, end: i === s.t.length - 1 };
+}
+function timeAt(c, prog) {                     // when car c reached progress prog (null if never)
+  const p = c.prog;
+  if (!p.length || p[p.length - 1] < prog) return null;
+  let lo = 0, hi = p.length - 1;
+  while (lo < hi) { const m = (lo + hi) >> 1; if (p[m] >= prog) hi = m; else lo = m + 1; }
+  if (lo === 0) return c.s.t[0];
+  const a = p[lo - 1], b = p[lo], k = b > a ? (prog - a) / (b - a) : 0;
+  return c.s.t[lo - 1] + (c.s.t[lo] - c.s.t[lo - 1]) * k;
+}
+
+function view() {
+  const cv = $("map"), w = cv.clientWidth || 800;
+  const b = R.box, bw = Math.max(1, b.x1 - b.x0), bh = Math.max(1, b.y1 - b.y0);
+  const h = Math.round(Math.min(Math.max(w * bh / bw, w * 0.45), w * 1.1));
+  const dpr = window.devicePixelRatio || 1;
+  if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) {
+    cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); cv.style.height = h + "px";
+  }
+  const pad = 22, sc = Math.min((w - 2 * pad) / bw, (h - 2 * pad) / bh);
+  // The game's map is mirrored against x right / y up: on real races Spa and the Nurburgring GP (driven
+  // clockwise) came out anticlockwise and Bathurst (anticlockwise) clockwise (#691, 2026-11-13). So the
+  // map is drawn flipped by default; the Mirror box flips it back.
+  const ox = (w - sc * bw) / 2, oy = (h - sc * bh) / 2, mir = !$("mirror").checked;
+  return { dpr, w, h, sc, X: (x) => ox + (mir ? b.x1 - x : x - b.x0) * sc, Y: (y) => oy + (b.y1 - y) * sc,
+           mir };
+}
+
+function draw() {
+  const cv = $("map"), g = cv.getContext("2d"), V = view(), d = R.data;
+  g.setTransform(V.dpr, 0, 0, V.dpr, 0, 0);
+  g.clearRect(0, 0, V.w, V.h);
+  // track: the outline as a wide grey road with a thin centre line
+  if (d.outline.length > 1) {
+    g.lineJoin = g.lineCap = "round";
+    g.beginPath();
+    d.outline.forEach(([x, y], i) => (i ? g.lineTo(V.X(x), V.Y(y)) : g.moveTo(V.X(x), V.Y(y))));
+    g.strokeStyle = "#c9ccc6"; g.lineWidth = Math.max(10, Math.min(22, V.sc * 140)); g.stroke();
+    g.strokeStyle = "#ffffff"; g.lineWidth = 1; g.stroke();
+    const [sx, sy] = d.outline[0];             // the lap line: where the fastest lap started
+    g.fillStyle = "#222"; g.fillRect(V.X(sx) - 3, V.Y(sy) - 3, 6, 6);
+  }
+  // cars, back to front by place so the leader is on top
+  const now = R.cars.map((c) => ({ c, a: at(c, R.t) }));
+  const order = order_(now);
+  for (let k = order.length - 1; k >= 0; k--) {
+    const { c, a } = order[k];
+    const gone = c.left !== null && R.t > c.left && !c.fin;
+    const x = V.X(a.x), y = V.Y(a.y);
+    let ang = Math.atan2(-a.dy, a.dx);
+    if (V.mir) ang = Math.PI - ang;
+    g.globalAlpha = gone || a.before ? 0.35 : 1;
+    g.fillStyle = c.color;
+    g.beginPath(); g.moveTo(x + 13 * Math.cos(ang), y + 13 * Math.sin(ang));
+    g.lineTo(x + 7 * Math.cos(ang + 2.4), y + 7 * Math.sin(ang + 2.4));
+    g.lineTo(x + 7 * Math.cos(ang - 2.4), y + 7 * Math.sin(ang - 2.4)); g.closePath(); g.fill();
+    g.beginPath(); g.arc(x, y, 8, 0, 2 * Math.PI); g.fill();
+    g.strokeStyle = "#fff"; g.lineWidth = 1.5; g.stroke();
+    g.fillStyle = "#fff"; g.font = "bold 10px sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
+    g.fillText(String(k + 1), x, y + 0.5);
+    g.globalAlpha = 1;
+  }
+  sideTable(order);
+  $("clock").textContent = clock(R.t);
+  $("seek").value = Math.round(1000 * (R.t - R.t0) / (R.t1 - R.t0));
+}
+
+function order_(now) {                         // finishers by finish time, then by progress
+  const fin = (c) => (c.fin !== null && R.t >= c.fin ? c.fin : Infinity);
+  return now.slice().sort((p, q) => fin(p.c) - fin(q.c) || q.a.prog - p.a.prog);
+}
+
+function sideTable(order) {
+  const body = $("order");
+  body.replaceChildren();
+  const lead = order[0];
+  order.forEach(({ c, a }, k) => {
+    const name = el("span", null, "who");
+    name.append(el("span", null, "sw")); name.firstChild.style.background = c.color;
+    name.append(document.createTextNode(c.p.name));
+    let gap = "";
+    if (k && lead) {
+      const tl = timeAt(lead.c, a.prog), tc = timeAt(c, a.prog);
+      if (tl !== null && tc !== null && tc >= tl) gap = "+" + ((tc - tl) / 1000).toFixed(1);
+    }
+    const finished = c.fin !== null && R.t >= c.fin, gone = c.left !== null && R.t > c.left && !c.fin;
+    if (finished) gap = k ? gap : "Finished";
+    if (gone) gap = "Left";
+    const ped = el("span");
+    const t = el("span", null, "ped thr" + (a.f & 2 && !finished ? " on" : "")); t.title = "Throttle";
+    const b = el("span", null, "ped brk" + (a.f & 1 && !finished ? " on" : "")); b.title = "Brake";
+    ped.append(t, b);
+    const lap = Math.max(1, Math.floor(a.prog / R.K) + 1);
+    const tr = row([{ v: k + 1, num: 1 }, { node: name }, { v: lap, num: 1 }, { v: gap, num: 1 },
+                    { v: a.before ? "" : a.v, num: 1 }, { node: ped }]);
+    if (gone) tr.className = "gone";
+    body.append(tr);
+  });
+}
+
+function resultTable(d) {
+  const body = $("result");
+  body.replaceChildren();
+  let ps = d.players.map((p) => Object.assign({}, p));
+  if (!ps.some((p) => p.status)) {             // no settled race linked: the replay's own finish messages
+    const quit = (f) => d.left.some((l) => l.slot === f.slot && l.t - f.t < 1000);
+    const fin = d.finish.filter((f) => f.race_ms && !quit(f)).sort((a, b) => a.race_ms - b.race_ms);
+    for (const p of ps) {
+      const k = fin.findIndex((f) => f.slot === p.slot);
+      if (k >= 0) Object.assign(p, { position: k + 1, status: "finished", time_ms: fin[k].race_ms });
+      else if (d.left.some((f) => f.slot === p.slot)) p.status = "left";
+    }
+  }
+  ps.sort((a, b) => (a.position ?? 99) - (b.position ?? 99) || a.slot - b.slot);
+  for (const p of ps) {
+    const c = R.cars.find((x) => x.slot === p.slot);
+    const name = el("span", null, "who");
+    if (c) { name.append(el("span", null, "sw")); name.firstChild.style.background = c.color; }
+    name.append(document.createTextNode(p.name));
+    const st = { finished: "Finished", left: "Left", dnf: "DNF", noshow: "Did not start" }[p.status] || (p.status ?? "");
+    body.append(row([{ v: p.status === "finished" ? p.position : "–", num: 1 }, { node: name },
+                     (p.car_name || (p.car !== null && p.car !== undefined ? "Car " + p.car : ""))
+                       + (p.class ? " (" + p.class + (p.class_position ? " " + p.class_position : "") + ")" : ""),   // #327
+                     { v: p.forfeit ? "Forfeit" : ms(p.time_ms), num: 1 }, st]));
+  }
+}
+
+function frame(ts) {
+  if (R.playing) {
+    const dt = R.last ? ts - R.last : 0;
+    R.t = Math.min(R.t1, R.t + dt * Number($("speed").value));
+    if (R.t >= R.t1) setPlaying(false);
+    draw();
+  }
+  R.last = ts;
+  if (R.playing) requestAnimationFrame(frame);
+}
+function setPlaying(on) {
+  if (on && R.t >= R.t1) R.t = R.t0;
+  R.playing = on; R.last = 0;
+  $("play").textContent = on ? "Pause" : "Play";
+  if (on) requestAnimationFrame(frame);
+}
+
+async function showReplay(id) {
+  $("player").hidden = false;
+  try {
+    const d = await get("replay/" + encodeURIComponent(id));
+    R.data = d;
+    prep(d);
+    $("head").textContent = (d.track_name || (d.track !== null ? "Track " + d.track : "Online race"))
+      + (d.laps ? ", " + d.laps + " laps" : "");
+    $("sub").textContent = d.date + " (UTC) · " + d.players.length + " drivers"
+      + (d.match ? " · " : "");
+    if (d.match) {
+      const a = el("a", "race result"); a.href = "/dashboard/#match/" + d.match; $("sub").append(a);
+    }
+    document.title = $("head").textContent + " · PRR replay";
+    resultTable(d);
+    draw();
+    say(R.cars.length ? "" : "This replay has no positions.");
+  } catch (e) { say("Replay could not be loaded: " + e.message); $("player").hidden = true; }
+}
+
+$("play").onclick = () => setPlaying(!R.playing);
+$("seek").oninput = () => { R.t = R.t0 + (R.t1 - R.t0) * $("seek").value / 1000; draw(); };
+$("mirror").checked = store("prr-replay-mirror2") === "1";       // v2 key: the default flipped (2026-11-13)
+$("mirror").onchange = () => { store("prr-replay-mirror2", $("mirror").checked ? "1" : "0"); if (R.data) draw(); };
+window.addEventListener("resize", () => { if (R.data) draw(); });
+document.addEventListener("keydown", (e) => {
+  if (!R.data || e.target.tagName === "INPUT" || e.target.tagName === "SELECT") return;
+  if (e.key === " ") { e.preventDefault(); setPlaying(!R.playing); }
+  else if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+    R.t = Math.max(R.t0, Math.min(R.t1, R.t + (e.key === "ArrowRight" ? 5000 : -5000))); draw();
+  }
+});
+
+const id = new URLSearchParams(location.search).get("id") || location.hash.slice(1);
+if (id && /^\d{8}-\d{6}-\d{1,9}$/.test(id)) showReplay(id);
+else showList(false);
+</script>
+</body>
+</html>

@@ -1,0 +1,8 @@
+{
+  "_comment": "rr3_cc_server.py v5.72 --cloud-save-presets FILE (#530). Each file is a character.2.dat used as-is, path relative to this JSON. ids: a-z 0-9 _ -.",
+  "presets": [
+    {"id": "fresh", "name": "Fresh start: all cars, VIP, stock", "file": "presets/vip_stock.dat"},
+    {"id": "maxed", "name": "All cars, VIP, fully upgraded", "file": "presets/vip_max.dat"},
+    {"id": "full", "name": "Everything completed", "file": "presets/full.dat"}
+  ]
+}

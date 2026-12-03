@@ -1,0 +1,10 @@
+{
+ "_about": "Example for rr3_cc_server.py --news (v5.85, issue #644): one-time popups at main-menu load, sent in the news room sync 10748. id 1..268435455, unique; a new id shows again, a reused one does not (the game keeps seen ids). title = big line, text = line below. url (optional, v6.32): http(s):// or rr3:// link that VIEW CONTENT opens on builds with rrtv-link@v1; other builds ignore it, so also put the URL in the text. start/end: ISO UTC or Unix s, optional. targets (all optional, every key given must match): build_below N (Android PRR bNN with NN < N; no label counts as below; iOS labels never), builds / not_builds (exact labels), members / not_members (member ids), platform android|ios|all. The file is re-read when it changes. Docs: docs/news-broadcast.md.",
+ "messages": [
+  {"id": 1,
+   "title": "New PRR version / Nueva version",
+   "text": "We fixed important things, please update. Arreglamos cosas importantes, actualiza: site.example.org/getting_started",
+   "start": "2026-11-11T00:00Z", "end": "2026-12-11T00:00Z",
+   "targets": {"members": [1000, 910001]}}
+ ]
+}

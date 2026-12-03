@@ -1,0 +1,541 @@
+car_id,name,state,requirement,today,android_after_600,ios
+2,2009 Chevrolet Cobalt SS,open,,buy,buy,buy
+6,2010 Ford Focus RS,open,,buy,buy,buy
+7,2013 Chevrolet Camaro ZL1,open,,buy,buy,buy
+8,2009 NISSAN 370Z (Z34),open,,buy,buy,buy
+9,2010 Ford Shelby GT500,open,,buy,buy,buy
+10,2010 BMW M3 GTS,open,,buy,buy,buy
+11,2010 BMW Z4 sDrive35is,open,,buy,buy,buy
+14,2011 NISSAN JR Motorsports GT-R GT1,open,,buy,buy,buy
+16,2013 BMW M6 Coupe,open,,buy,buy,buy
+17,2013 Chevrolet Corvette ZR1,open,,buy,buy,buy
+18,2005 Ford GT,open,,buy,buy,buy
+22,2010 BMW M3 GT2 ALMS,open,,buy,buy,buy
+28,2013 McLaren MP4-12C,open,,buy,buy,buy
+31,2011 Dodge Challenger SRT8,open,,buy,buy,buy
+32,2013 Dodge Charger RT,open,,buy,buy,buy
+33,2010 Dodge Viper SRT10 ACR-X,open,,buy,buy,buy
+34,2011 Dodge Challenger RT,open,,buy,buy,buy
+35,2013 Dodge Charger SRT8,open,,buy,buy,buy
+36,2010 Dodge Viper SRT10 Coupe,open,,buy,buy,buy
+38,2006 Bugatti Veyron 16.4,open,,buy,buy,buy
+40,2013 Koenigsegg Agera R,open,,buy,buy,buy
+41,2006 Koenigsegg CCXR,open,,buy,buy,buy
+44,2012 Audi R8 LMS ultra,open,,buy,buy,buy
+45,2013 Audi R8 V10 Coupe,open,,buy,buy,buy
+47,2006 Porsche Carrera GT,open,,buy,buy,buy
+48,2010 Porsche 918 RSR Concept,open,,buy,buy,buy
+49,2010 Porsche 911 GT3 RS,open,,buy,buy,buy
+50,2012 Porsche 911 GT3 RS 4.0,open,,buy,buy,buy
+51,2010 Porsche 911 GT3 Cup,open,,buy,buy,buy
+52,2012 Lamborghini Aventador LP 700-4,open,,buy,buy,buy
+54,2009 Lamborghini Gallardo LP560 GT3,open,,buy,buy,buy
+55,2010 Lamborghini Murcielago R-SV GT1,open,,buy,buy,buy
+57,1995 McLaren F1,open,,buy,buy,buy
+61,2012 BMW 1 Series M Coupe,open,,buy,buy,buy
+63,2013 SRT Viper GTS,open,,buy,buy,buy
+69,2008 Lamborghini Gallardo LP560-4,open,,buy,buy,buy
+73,2012 Mercedes SLS GT3,open,,buy,buy,buy
+74,2011 Mercedes SL 65 AMG,open,,buy,buy,buy
+75,2010 Mercedes SLS,open,,buy,buy,buy
+76,2011 NISSAN GT-R Premium (R35),open,,buy,buy,buy
+85,2009 Honda S2000 GT,open,LTS:SERIES_TITLE_LTS_HONDA_S2000_GT,earn: LTS,buy (#600) or earn: LTS,impossible (no asset update)
+86,2002 Honda NSX-R,open,LTS:SERIES_TITLE_LTS_HONDA_NSX_R,earn: LTS,buy (#600) or earn: LTS,impossible (no asset update)
+87,2013 Lexus IS-F,open,,buy,buy,buy
+88,2012 Lexus LFA,open,,buy,buy,buy
+101,2010 BMW Z4 GT3,open,,buy,buy,buy
+102,2012 Bentley Continental Supersports Coupe,open,,buy,buy,buy
+104,2013 Bentley Continental GT Speed,open,,buy,buy,buy
+105,2006 Ford GT FIA GT1,open,,buy,buy,buy
+106,2011 Pagani Huayra,open,,buy,buy,buy
+107,2005 Pagani Zonda F,open,,buy,buy,buy
+108,2009 Pagani Zonda R,open,,buy,buy,buy
+109,2010 BMW M3 Coupe,open,,buy,buy,buy
+110,2010 Porsche 918 Spyder Concept,open,,buy,buy,buy
+112,2012 Audi TT RS Coupe,open,,buy,buy,buy
+113,2006 NISSAN 350Z (Z33),open,,buy,buy,buy
+114,2000 NISSAN SILVIA (S15),open,,buy,buy,buy
+115,1999 NISSAN SKYLINE GT-R V-spec (R34),open,,buy,buy,buy
+116,2008 BMW Z4 M Coupe,open,,buy,buy,buy
+117,2013 Koenigsegg Agera,open,,buy,buy,buy
+118,2011 NISSAN Sumo Power GT GT-R GT1,open,,buy,buy,buy
+119,1967 Chevrolet Camaro SS,open,LTS:SERIES_TITLE_LTS_2017_CHEVROLET_CAMARO_SS,earn: LTS,buy (#600) or earn: LTS,impossible (no asset update)
+120,1969 Chevrolet Corvette Stingray 427,open,,buy,buy,buy
+121,1966 Shelby AC Cobra 427,open,,buy,buy,buy
+122,1967 Shelby Cobra GT500,open,,buy,buy,buy
+123,1969 Dodge Charger RT,open,,buy,buy,buy
+124,1971 Dodge Challenger RT,open,,buy,buy,buy
+125,1972 Porsche 911 Carrera RS 2.7,open,,buy,buy,buy
+126,1974 Porsche 911 Targa,open,,buy,buy,buy
+127,2005 Porsche 911 GT2,open,,buy,buy,buy
+128,1993 Porsche 911 Carrera 2 Speedster,open,,buy,buy,buy
+129,1995 Porsche 911 Carrera RS,open,,buy,buy,buy
+130,2012 Porsche 911 Turbo,open,,buy,buy,buy
+131,2013 Porsche 911 RSR,open,,buy,buy,buy
+132,2012 Ferrari FF,open,,buy,buy,buy
+133,2013 Ferrari F12 Berlinetta,open,,buy,buy,buy
+134,2013 Ferrari 458 Italia,open,,buy,buy,buy
+135,2014 Lexus IS F Sport,open,,buy,buy,buy
+136,2002 Ferrari Enzo,open,,buy,buy,buy
+137,2010 Ferrari 599 GTO,open,,buy,buy,buy
+138,2013 Ferrari 458 Spider,open,,buy,buy,buy
+139,2013 Hyundai i20 WRC,open,,buy,buy,buy
+140,2013 Bugatti Veyron 16.4 Grand Sport Vitesse,open,,buy,buy,buy
+141,2013 Lamborghini Veneno,open,,buy,buy,buy
+142,2014 McLaren P1,open,,buy,buy,buy
+143,2013 Hyundai Veloster,open,,buy,buy,buy
+144,2013 Aston Martin DB9,open,,buy,buy,buy
+145,2013 Aston Martin Vanquish,open,,buy,buy,buy
+146,2013 Aston Martin V12 Vantage S,open,,buy,buy,buy
+147,2013 McLaren 12C Spider,open,QUEST:Speedrush3,earn: QUEST,buy (#600) or earn: QUEST,impossible (no asset update)
+148,2014 Audi R8 Spyder,open,QUEST:Speedrush,earn: QUEST,buy (#600) or earn: QUEST,impossible (no asset update)
+149,2013 Ariel Atom 3.5,open,,buy,buy,buy
+150,2013 KTM X Bow R,open,,buy,buy,buy
+151,2013 Caterham Seven 620R,open,,buy,buy,buy
+152,2010 Ariel Atom 500 V8,open,,buy,buy,buy
+153,2014 Porsche 911 RSR,open,,buy,buy,buy
+154,2014 Porsche 919 Hybrid,open,QUEST:LeMans,earn: QUEST,buy (#600) or earn: QUEST,impossible (no asset update)
+155,2014 Audi R18 e-tron quattro,open,,buy,buy,buy
+156,2014 Toyota TS040,open,,buy,buy,buy
+157,1995 Ferrari F50,open,,buy,buy,buy
+158,1987 Ferrari F40,open,,buy,buy,buy
+159,2014 Ferrari LaFerrari,open,ROUND:2022_ROUND_08;LTS:LTS_1150_FERRARI_LAFERRARI_SERIES_TITLE,earn: ROUND,buy (#600) or earn: ROUND,impossible (no asset update)
+160,2014 Aston Martin V8 Vantage N430,open,QUEST:EnduranceBootcamp,earn: QUEST,buy (#600) or earn: QUEST,impossible (no asset update)
+161,2014 Aston Martin V12 Vantage GT3,open,,buy,buy,buy
+162,2012 Aston Martin V8 Vantage GTE,open,QUEST:EnduranceWorldCup,earn: QUEST,buy (#600) or earn: QUEST,impossible (no asset update)
+163,2015 Ford Mustang GT Premium,open,GAUNTLET:Season 2,earn: GAUNTLET,buy (#600) or earn: GAUNTLET,impossible (no asset update)
+164,1985 Lamborghini Countach,open,,buy,buy,buy
+165,1971 Lamborghini Miura,open,,buy,buy,buy
+166,2014 Maserati GranTurismo MC Stradale,open,QUEST:Maserati,earn: QUEST,buy (#600) or earn: QUEST,impossible (no asset update)
+167,2014 Maserati GranTurismo R3,open,QUEST:Maserati,earn: QUEST,buy (#600) or earn: QUEST,impossible (no asset update)
+168,1951 Ferrari F1 F375,open,QUEST:Redline,earn: QUEST,buy (#600) or earn: QUEST,impossible (no asset update)
+169,1995 Ferrari F1 412T2,open,QUEST:MotorFiesta,earn: QUEST,buy (#600) or earn: QUEST,impossible (no asset update)
+170,2014 Ferrari F1 F14T,open,ROUND:2022_ROUND_07;LTS:LTS_1140_FERRARI_F_14_T_SERIES_TITLE,earn: ROUND,buy (#600) or earn: ROUND,impossible (no asset update)
+171,2014 Chevrolet Corvette Z51,open,QUEST:StingrayEvolution,earn: QUEST,buy (#600) or earn: QUEST,impossible (no asset update)
+172,2015 Porsche Eagle,open,QUEST:Eagle,earn: QUEST,buy (#600) or earn: QUEST,impossible (no asset update)
+173,2008 Spada Codatronca TS,open,,buy,buy,buy
+174,2011 Spada Codatronca Barchetta,open,,buy,buy,buy
+177,2014 Koenigsegg One1,open,ROUND:2022_ROUND_01;QUEST:OneOn1,earn: ROUND,buy (#600) or earn: ROUND,impossible (no asset update)
+178,2010 Renault Dezir Concept,open,QUEST:ProjectImpulse,earn: QUEST,buy (#600) or earn: QUEST,impossible (no asset update)
+179,2013 Renault Clio Cup,open,,buy,buy,buy
+180,2014 Renault Sport R.S. 01,open,,buy,buy,buy
+181,2015 Porsche 919 Hybrid,open,ROUND:2023_ROUND_08;QUEST:Le_Mans_2015_Porsche,earn: ROUND,buy (#600) or earn: ROUND,impossible (no asset update)
+182,2015 Audi R18 e-tron quattro,open,ROUND:2023_ROUND_03;QUEST:Le_Mans_2015_Audi,earn: ROUND,buy (#600) or earn: ROUND,impossible (no asset update)
+184,2015 NISSAN GT-R LM,open,ROUND:2024_ROUND_04;QUEST:Le_Mans_2015_Nissan,earn: ROUND,buy (#600) or earn: ROUND,impossible (no asset update)
+185,2015 Porsche 911 RSR,open,,buy,buy,buy
+186,2015 Porsche 918 Spyder Weissach Package,open,QUEST:LionsOfLeipzig,earn: QUEST,buy (#600) or earn: QUEST,impossible (no asset update)
+187,2015 Porsche Boxster GTS,open,QUEST:Speedrush2,earn: QUEST,buy (#600) or earn: QUEST,impossible (no asset update)
+188,2015 Ford Fusion NASCAR,sale expired,,impossible,buy (#600),impossible (no asset update)
+189,2015 Chevrolet SS NASCAR,sale expired,QUEST:NASCAR_Hendrick,impossible,buy (#600) or earn: QUEST,impossible (no asset update)
+190,2015 Toyota Camry NASCAR,sale expired,QUEST:NASCAR_Gibbs,impossible,buy (#600) or earn: QUEST,impossible (no asset update)
+191,2015 Lamborghini Asterion LPI 910-4,open,QUEST:AsterionsCharge,earn: QUEST,buy (#600) or earn: QUEST,impossible (no asset update)
+192,2015 Ford Fusion NASCAR Penske,sale expired,QUEST:NASCAR_Penske,impossible,buy (#600) or earn: QUEST,impossible (no asset update)
+193,2015 Chevrolet SS NASCAR Stewart HAAS,sale expired,QUEST:NASCAR_Stewart,impossible,buy (#600) or earn: QUEST,impossible (no asset update)
+194,1995 McLaren F1 GTR,open,,buy,buy,buy
+195,2015 McLaren P1 GTR,open,QUEST:BornForVictory,earn: QUEST,buy (#600) or earn: QUEST,impossible (no asset update)
+196,2015 McLaren 650S GT3,open,,buy,buy,buy
+197,2015 Lamborghini Huracan LP610-4,open,ROUND:2022_ROUND_07;LTS:LTS_1140_LAMBORGHINI_HURACAN_SERIES_TITLE,earn: ROUND,buy (#600) or earn: ROUND,impossible (no asset update)
+198,2016 Koenigsegg Regera,open,ROUND:2022_ROUND_07;QUEST:ReignSupreme,earn: ROUND,buy (#600) or earn: ROUND,impossible (no asset update)
+199,2016 Aston Martin Vulcan,open,,buy,buy,buy
+200,2016 Ford Shelby GT350R,open,QUEST:TrackDayDomination,earn: QUEST,buy (#600) or earn: QUEST,impossible (no asset update)
+201,2010 Lamborghini Sesto Elemento,open,ROUND:2023_ROUND_02;QUEST:SixthElement,earn: ROUND,buy (#600) or earn: ROUND,impossible (no asset update)
+202,2016 Chevrolet SS NASCAR Academy,sale expired,,impossible,buy (#600),impossible (no asset update)
+203,2016 Chevrolet SS NASCAR Harvick,sale expired,QUEST:DAYTONA_Stewart,impossible,buy (#600) or earn: QUEST,impossible (no asset update)
+204,2016 Chevrolet SS NASCAR Elliot,sale expired,QUEST:DAYTONA_Hendrick,impossible,buy (#600) or earn: QUEST,impossible (no asset update)
+205,2016 Toyota Camry NASCAR Sprint,sale expired,,impossible,buy (#600),impossible (no asset update)
+206,2016 Toyota Camry NASCAR Kenseth,sale expired,QUEST:DAYTONA_Gibbs,impossible,buy (#600) or earn: QUEST,impossible (no asset update)
+207,2016 Ford Fusion NASCAR Logano,sale expired,QUEST:DAYTONA_Penske,impossible,buy (#600) or earn: QUEST,impossible (no asset update)
+208,2016 Ford Fusion NASCAR Petty,sale expired,GAUNTLET:Season 4,impossible,buy (#600) or earn: GAUNTLET,impossible (no asset update)
+209,2016 Porsche 718 Cayman S,open,GAUNTLET:Season 12,earn: GAUNTLET,buy (#600) or earn: GAUNTLET,impossible (no asset update)
+210,1975 BMW 3.0 CSL,open,QUEST:GenerationM,earn: QUEST,buy (#600) or earn: QUEST,impossible (no asset update)
+211,2015 BMW 3.0 CSL Hommage R,open,QUEST:GenerationM,earn: QUEST,buy (#600) or earn: QUEST,impossible (no asset update)
+212,2015 Hennessey Venom GT,open,QUEST:FrontRunner,earn: QUEST,buy (#600) or earn: QUEST,impossible (no asset update)
+213,2013 Jaguar CX75,open,GAUNTLET:Season 6,earn: GAUNTLET,buy (#600) or earn: GAUNTLET,impossible (no asset update)
+214,2016 Ford GT Le Mans,open,ROUND:2024_ROUND_03;QUEST:LeMans2016Ford,earn: ROUND,buy (#600) or earn: ROUND,impossible (no asset update)
+215,2016 Ferrari 488 GTE,open,ROUND:2023_ROUND_07;QUEST:LeMans2016Ferrari,earn: ROUND,buy (#600) or earn: ROUND,impossible (no asset update)
+216,2016 Porsche 911 RSR Dempsey,open,,buy,buy,buy
+217,2016 Chevrolet Corvette C7.R,open,ROUND:2024_ROUND_07;LTS:LTS_1340_2016_CHEVROLET_CORVETTE_C_7_R_SERIES_TITLE,earn: ROUND,buy (#600) or earn: ROUND,impossible (no asset update)
+218,2011 Lotus Type 125,open,QUEST:Light_Rider,earn: QUEST,buy (#600) or earn: QUEST,impossible (no asset update)
+219,2015 Lotus Exige S 360 Cup,open,LTS:SERIES_TITLE_LTS_SEASON_4,earn: LTS,buy (#600) or earn: LTS,impossible (no asset update)
+220,2015 Lotus 3-Eleven,open,GAUNTLET:Season 7,earn: GAUNTLET,buy (#600) or earn: GAUNTLET,impossible (no asset update)
+221,2015 Ferrari FXX-K,open,ROUND:2023_ROUND_03;QUEST:NoCompromise,earn: ROUND,buy (#600) or earn: ROUND,impossible (no asset update)
+222,1992 Jaguar XJ220,open,ROUND:2022_ROUND_03;QUEST:JaguarLegacy_XJ220,earn: ROUND,buy (#600) or earn: ROUND,impossible (no asset update)
+223,2017 Jaguar F-Type SVR,open,QUEST:JaguarLegacy_FType,earn: QUEST,buy (#600) or earn: QUEST,impossible (no asset update)
+224,2015 Dodge Challenger SRT Hellcat,open,LTS:SERIES_TITLE_LTS_SEASON_6,earn: LTS,buy (#600) or earn: LTS,impossible (no asset update)
+225,1963 Jaguar E-Type Lightweight,open,QUEST:JaguarLegacy_EType,earn: QUEST,buy (#600) or earn: QUEST,impossible (no asset update)
+226,2016 Porsche 911 Carrera S,open,GAUNTLET:Season 8,earn: GAUNTLET,buy (#600) or earn: GAUNTLET,impossible (no asset update)
+227,2016 Ferrari F12tdf,open,ROUND:2022_ROUND_02;QUEST:VictoryInMotion,earn: ROUND,buy (#600) or earn: ROUND,impossible (no asset update)
+228,2016 Holden Commodore VF,sale expired,QUEST:Bathurst2016Holden,impossible,buy (#600) or earn: QUEST,impossible (no asset update)
+229,2016 Ford Falcon FG X,sale expired,QUEST:Bathurst2016Ford,impossible,buy (#600) or earn: QUEST,impossible (no asset update)
+230,2016 NISSAN Altima,sale expired,GAUNTLET:Season 9,impossible,buy (#600) or earn: GAUNTLET,impossible (no asset update)
+231,2016 McLaren 570GT,open,GAUNTLET:Season 10,earn: GAUNTLET,buy (#600) or earn: GAUNTLET,impossible (no asset update)
+232,2016 McLaren 675LT,open,LTS:SERIES_TITLE_LTS_CABLETOP_675LT,earn: LTS,buy (#600) or earn: LTS,impossible (no asset update)
+233,2016 McLaren MP4-X,open,ROUND:2024_ROUND_05;QUEST:FormulaFuture,earn: ROUND,buy (#600) or earn: ROUND,impossible (no asset update)
+234,2017 Formula_E Spark-ABT Schaeffler FE02,open,LTS:SERIES_TITLE_LTS_FORMULA_E,earn: LTS,buy (#600) or earn: LTS,impossible (no asset update)
+235,2017 Formula_E Spark-NextEV TCR Formula 002,open,GAUNTLET:Season 11,earn: GAUNTLET,buy (#600) or earn: GAUNTLET,impossible (no asset update)
+236,2017 Formula_E Spark-Renault Z.E.16,open,ROUND:2024_ROUND_07;QUEST:HighVoltage,earn: ROUND,buy (#600) or earn: ROUND,impossible (no asset update)
+237,2016 Mercedes AMG GT3,open,,buy,buy,buy
+238,2015 Renault Megane Trophy R,open,LTS:SERIES_TITLE_LTS_MAPLETHORPE_MEGANE,earn: LTS,buy (#600) or earn: LTS,impossible (no asset update)
+239,2016 Mercedes AMG A45,open,LTS:SERIES_TITLE_LTS_MASTARE_A45,earn: LTS,buy (#600) or earn: LTS,impossible (no asset update)
+240,2017 Lamborghini Huracan LP610-4 R3,open,ROUND:2023_ROUND_05;LTS:LTS_1220_LAMBORGHINI_HURACAN_LP_6104_R_3_SERIES_TITLE,earn: ROUND,buy (#600) or earn: ROUND,impossible (no asset update)
+241,2017 Ford Shelby GT350R R3,open,LTS:SERIES_TITLE_LTS_R3_SPEC_SHELBY_GT350R,earn: LTS,buy (#600) or earn: LTS,impossible (no asset update)
+242,2017 Lamborghini Centenario,open,QUEST:LamborghinisLegacy,earn: QUEST,buy (#600) or earn: QUEST,impossible (no asset update)
+243,2017 Chevrolet SS NASCAR Johnson,sale expired,LTS:SERIES_TITLE_LTS_MAPLETHORPE_JIMMIE_JOHNSON_CHAMPIONSHIP,impossible,buy (#600) or earn: LTS,impossible (no asset update)
+244,2017 Toyota Camry NASCAR Busch,sale expired,,impossible,buy (#600),impossible (no asset update)
+245,2017 Ford Fusion NASCAR Patrick,sale expired,QUEST:Daytona2017,impossible,buy (#600) or earn: QUEST,impossible (no asset update)
+246,1990 NISSAN Skyline GT-R Group A (R32),open,ROUND:2023_ROUND_02;QUEST:UnleashtheBeast,earn: ROUND,buy (#600) or earn: ROUND,impossible (no asset update)
+247,1971 NISSAN Skyline Hard Top 2000 GT-R (KPGC10),open,QUEST:UnleashtheBeast,earn: QUEST,buy (#600) or earn: QUEST,impossible (no asset update)
+248,1987 Porsche 962C,open,,buy,buy,buy
+249,1988 Jaguar XJR-9,open,,buy,buy,buy
+250,1991 Mazda 787B,open,ROUND:2024_ROUND_08;QUEST:PathOfDefiance,earn: ROUND,buy (#600) or earn: ROUND,impossible (no asset update)
+251,2017 Porsche 911 RSR,open,QUEST:RennsportRedefined,earn: QUEST,buy (#600) or earn: QUEST,impossible (no asset update)
+252,2017 Jaguar CX75 R3,open,,buy,buy,buy
+253,2008 Mazda Furai,open,ROUND:2024_ROUND_03;QUEST:FuraiRising,earn: ROUND,buy (#600) or earn: ROUND,impossible (no asset update)
+254,2002 Mazda RX-7 Spirit R (FD),open,LTS:SERIES_TITLE_LTS_MAPLETHORPE_RX7,earn: LTS,buy (#600) or earn: LTS,impossible (no asset update)
+255,1972 Mazda RX-3,open,LTS:SERIES_TITLE_LTS_FLAGRACING_RX3,earn: LTS,buy (#600) or earn: LTS,impossible (no asset update)
+256,2017 Holden Commodore VF,sale expired,LTS:SERIES_TITLE_LTS_BATHURST_HOLDEN_COMMODORE_VF_2017,impossible,buy (#600) or earn: LTS,impossible (no asset update)
+257,2017 Ford Falcon FG X,sale expired,LTS:SERIES_TITLE_LTS_BATHURST_FORD_FG_X_2017,impossible,buy (#600) or earn: LTS,impossible (no asset update)
+258,2017 NISSAN Altima,sale expired,LTS:SERIES_TITLE_LTS_BATHURST_FORD_FG_X_2017,impossible,buy (#600) or earn: LTS,impossible (no asset update)
+262,2018 McLaren 720S Coupe,open,QUEST:Relentless,earn: QUEST,buy (#600) or earn: QUEST,impossible (no asset update)
+263,2017 Aston Martin Vantage AMR Pro,open,QUEST:TracktoTarmac,earn: QUEST,buy (#600) or earn: QUEST,impossible (no asset update)
+264,2009 Aston Martin One-77,open,,buy,buy,buy
+265,2017 Aston Martin Vantage GTE,open,QUEST:BalanceofPower,earn: QUEST,buy (#600) or earn: QUEST,impossible (no asset update)
+266,2018 Jaguar XE SV Project 8,open,,buy,buy,buy
+267,2018 Lamborghini Huracan Super Trofeo,open,LTS:SERIES_TITLE_LTS_LAMBORGHINI_HURACAN_SUPER_TROFEO,earn: LTS,buy (#600) or earn: LTS,impossible (no asset update)
+268,1988 McLaren MP4 4,open,QUEST:Fearless,earn: QUEST,buy (#600) or earn: QUEST,impossible (no asset update)
+269,2017 Bugatti Chiron,open,ROUND:2023_ROUND_03;LTS:LTS_1200_BUGATTI_CHIRON_SERIES_TITLE,earn: ROUND,buy (#600) or earn: ROUND,impossible (no asset update)
+270,2000 NISSAN SILVIA (S15) R3,open,LTS:SERIES_TITLE_LTS_R3_SPEC_SILVIA,earn: LTS,buy (#600) or earn: LTS,impossible (no asset update)
+271,2018 Lamborghini Huracan Performante,open,QUEST:ThePerfectStorm,earn: QUEST,buy (#600) or earn: QUEST,impossible (no asset update)
+272,2017 Ford GT,open,LTS:SERIES_TITLE_LTS_2017_FORD_GT,earn: LTS,buy (#600) or earn: LTS,impossible (no asset update)
+273,2017 Chevrolet Camaro SS,open,LTS:SERIES_TITLE_LTS_2017_CHEVROLET_CAMARO_SS,earn: LTS,buy (#600) or earn: LTS,impossible (no asset update)
+274,2018 Chevrolet Camaro ZL1 NASCAR,sale expired,LTS:SERIES_TITLE_LTS_2018_CHEVROLET_CAMARO_ZL1_NASCAR,impossible,buy (#600) or earn: LTS,impossible (no asset update)
+275,2018 Ford Fusion NASCAR,sale expired,LTS:SERIES_TITLE_LTS_2018_FORD_FUSION_NASCAR,impossible,buy (#600) or earn: LTS,impossible (no asset update)
+276,2018 Toyota Camry NASCAR,sale expired,LTS:SERIES_TITLE_LTS_2018_TOYOTA_CAMRY_NASCAR,impossible,buy (#600) or earn: LTS,impossible (no asset update)
+277,2017 Ferrari 812 Superfast,open,ROUND:2023_ROUND_06;QUEST:Inheritance,earn: ROUND,buy (#600) or earn: ROUND,impossible (no asset update)
+278,1984 Ferrari Testarossa,open,QUEST:RoadTrip,earn: QUEST,buy (#600) or earn: QUEST,impossible (no asset update)
+279,2004 Ferrari F430,open,LTS:SERIES_TITLE_LTS_FERRARI_F430,earn: LTS,buy (#600) or earn: LTS,impossible (no asset update)
+280,2017 Ferrari J50,open,ROUND:2023_ROUND_04;LTS:LTS_1210_FERRARI_J_50_SERIES_TITLE,earn: ROUND,buy (#600) or earn: ROUND,impossible (no asset update)
+281,2017 Formula_E SRT_01E,open,ROUND:2024_ROUND_06;LTS:LTS_1330_2021_AROUND_THE_WORLD_IN_FORMULA_E_SERIES_TITLE,earn: ROUND,buy (#600) or earn: ROUND,impossible (no asset update)
+283,2018 Porsche 911 RSR,open,ROUND:2023_ROUND_05;LTS:LTS_1220_PORSCHE_911_RSR_SERIES_TITLE,earn: ROUND,buy (#600) or earn: ROUND,impossible (no asset update)
+284,1970 Porsche 917K,open,ROUND:2022_ROUND_02;QUEST:VictoryInMotion,earn: ROUND,buy (#600) or earn: ROUND,impossible (no asset update)
+285,1998 Porsche 911 GT1-98,open,ROUND:2024_ROUND_07;QUEST:Perseverance,earn: ROUND,buy (#600) or earn: ROUND,impossible (no asset update)
+286,1998 NISSAN R390 GT1,open,ROUND:2024_ROUND_04;LTS:LTS_1320_1998_NISSAN_R390_GT1_SERIES_TITLE,earn: ROUND,buy (#600) or earn: ROUND,impossible (no asset update)
+287,1990 Mercedes C11,open,ROUND:2023_ROUND_01;QUEST:CarbonCopy,earn: ROUND,buy (#600) or earn: ROUND,impossible (no asset update)
+288,1998 Mercedes CLK-LM,open,ROUND:2021_ROUND_8;QUEST:SilverTourer,earn: ROUND,buy (#600) or earn: ROUND,impossible (no asset update)
+289,1990 Mercedes 190E 2.5-16 Evolution II,open,LTS:SERIES_TITLE_LTS_MERCEDES_190E_EVO_II,earn: LTS,buy (#600) or earn: LTS,impossible (no asset update)
+290,1986 Porsche 959 Sport,open,LTS:SERIES_TITLE_LTS_PORSCHE_959_SPORT,earn: LTS,buy (#600) or earn: LTS,impossible (no asset update)
+291,2018 Formula_E SRT05e,open,LTS:SERIES_TITLE_LTS_FORMULA_E_SEASON_5,earn: LTS,buy (#600) or earn: LTS,impossible (no asset update)
+292,2017 Pagani Huayra BC,open,ROUND:2021_ROUND_5;QUEST:Motorfiesta2,earn: ROUND,buy (#600) or earn: ROUND,impossible (no asset update)
+293,2018 Holden Commodore ZB,sale expired,LTS:SERIES_TITLE_LTS_HOLDEN_COMMODORE_ZB_2018,impossible,buy (#600) or earn: LTS,impossible (no asset update)
+294,2018 Ford Falcon FG X,sale expired,LTS:SERIES_TITLE_LTS_FORD_FG_X_2018,impossible,buy (#600) or earn: LTS,impossible (no asset update)
+295,2018 NISSAN Altima,sale expired,LTS:SERIES_TITLE_LTS_NISSAN_ALTIMA_2018,impossible,buy (#600) or earn: LTS,impossible (no asset update)
+296,1977 Porsche 936,open,,buy,buy,buy
+297,2019 McLaren 600LT,open,ROUND:2024_ROUND_08;LTS:LTS_1350_2019_MCLAREN_600_LT_SERIES_TITLE,earn: ROUND,buy (#600) or earn: ROUND,impossible (no asset update)
+298,2018 Porsche 911 GT2 RS,open,ROUND:2023_ROUND_03;QUEST:KingoftheRing,earn: ROUND,buy (#600) or earn: ROUND,impossible (no asset update)
+299,2018 BMW M8 GTE,open,LTS:SERIES_TITLE_LTS_BMW_M8_GTE,earn: LTS,buy (#600) or earn: LTS,impossible (no asset update)
+300,1968 Porsche 909 Bergspyder,open (date passed),,buy,buy,buy
+301,1981 BMW M1,open,LTS:SERIES_TITLE_LTS_BMW_M1,earn: LTS,buy (#600) or earn: LTS,impossible (no asset update)
+302,2017 BMW M4 DTM,open,LTS:SERIES_TITLE_LTS_BMW_M4_DTM,earn: LTS,buy (#600) or earn: LTS,impossible (no asset update)
+303,2016 Mercedes AMG C63 DTM,open,LTS:SERIES_TITLE_LTS_2016_MERCEDES_C63_DTM,earn: LTS,buy (#600) or earn: LTS,impossible (no asset update)
+304,1959 Porsche 718 RSK,open,LTS:SERIES_TITLE_LTS_PORSCHE_718_RSK,earn: LTS,buy (#600) or earn: LTS,impossible (no asset update)
+305,1969 NISSAN 240Z (S30),open,LTS:SERIES_TITLE_LTS_NISSAN_240Z_S30,earn: LTS,buy (#600) or earn: LTS,impossible (no asset update)
+306,2018 NISSAN GT-R NISMO (R35),open,LTS:SERIES_TITLE_LTS_NISSAN_GT_R_NISMO_R35,earn: LTS,buy (#600) or earn: LTS,impossible (no asset update)
+307,1992 NISSAN 300ZX (Z32),open,LTS:SERIES_TITLE_LTS_NISSAN_300ZX,earn: LTS,buy (#600) or earn: LTS,impossible (no asset update)
+308,2018 NISSAN 370Z NISMO (Z34),open,LTS:SERIES_TITLE_LTS_NISSAN_370Z_NISMO,earn: LTS,buy (#600) or earn: LTS,impossible (no asset update)
+309,1997 NISSAN Skyline GT-R V-spec (R33),open,LTS:SERIES_TITLE_LTS_NISSAN_SKYLINE_GTR_V_SPEC,earn: LTS,buy (#600) or earn: LTS,impossible (no asset update)
+310,2018 Ferrari FXX-K Evo,open,LTS:SERIES_TITLE_LTS_FERRARI_FXX_K_EVO,earn: LTS,buy (#600) or earn: LTS,impossible (no asset update)
+311,2019 NISSAN GT-R (R35) R3,open,,buy,buy,buy
+312,2019 NISSAN SKYLINE GT-R (R34) R3,open,LTS:SERIES_TITLE_LTS_NISSAN_SKYLINE_GTR_R3,earn: LTS,buy (#600) or earn: LTS,impossible (no asset update)
+313,2019 NISSAN 240Z (S30) R3,open,LTS:SERIES_TITLE_LTS_NISSAN_240Z_R3,earn: LTS,buy (#600) or earn: LTS,impossible (no asset update)
+314,2019 NISSAN 370Z (Z34) R3,open,LTS:SERIES_TITLE_LTS_NISSAN_370Z_R3,earn: LTS,buy (#600) or earn: LTS,impossible (no asset update)
+315,2019 Chevrolet Camaro ZL1 NASCAR,sale expired,LTS:SERIES_TITLE_LTS_2019_CHEVROLET_CAMARO_NASCAR,impossible,buy (#600) or earn: LTS,impossible (no asset update)
+316,2019 Ford Mustang NASCAR,sale expired,LTS:SERIES_TITLE_LTS_2019_FORD_MUSTANG_NASCAR,impossible,buy (#600) or earn: LTS,impossible (no asset update)
+317,2019 Toyota Camry NASCAR,sale expired,LTS:SERIES_TITLE_LTS_2019_TOYOTA_CAMRY_NASCAR,impossible,buy (#600) or earn: LTS,impossible (no asset update)
+319,2018 Lamborghini Huracan GT3,open,LTS:SERIES_TITLE_LTS_LAMBORGHINI_HURACAN_GT3,earn: LTS,buy (#600) or earn: LTS,impossible (no asset update)
+320,2018 Acura NSX GT3,open,ROUND:2024_ROUND_01;LTS:LTS_1260_2018_ACURA_NSX_GT3_SERIES_TITLE,earn: ROUND,buy (#600) or earn: ROUND,impossible (no asset update)
+321,2018 Ferrari 488 GT3,open,,buy,buy,buy
+322,2018 BMW M6 GT3,open,,buy,buy,buy
+323,2018 Acura ARX-05,open,LTS:SERIES_TITLE_LTS_2018_ACURA_ARX_05,earn: LTS,buy (#600) or earn: LTS,impossible (no asset update)
+324,2018 Cadillac DPi-VR,open,LTS:SERIES_TITLE_LTS_2018_CADILLAC_DPI_VR,earn: LTS,buy (#600) or earn: LTS,impossible (no asset update)
+325,2018 Mazda RT24-P,open,LTS:SERIES_TITLE_LTS_2018_MAZDA_RT24_P,earn: LTS,buy (#600) or earn: LTS,impossible (no asset update)
+326,2018 Bugatti Chiron Sport,open,ROUND:2021_ROUND_9;QUEST:Speedrush4,earn: ROUND,buy (#600) or earn: ROUND,impossible (no asset update)
+327,1992 Bugatti EB 110 Super Sport,open,,buy,buy,buy
+328,2019 Audi TT RS Coupe,open,LTS:SERIES_TITLE_LTS_2019_AUDI_TT_RS_COUPE,earn: LTS,buy (#600) or earn: LTS,impossible (no asset update)
+329,2018 Porsche 919 Hybrid Evo,open,ROUND:2024_ROUND_04;LTS:LTS_1310_2018_PORSCHE_919_HYBRID_EVO_SERIES_TITLE,earn: ROUND,buy (#600) or earn: ROUND,impossible (no asset update)
+330,1984 Lancia LC2 Coupe,open,,buy,buy,buy
+331,2019 Aston Martin Vantage 59,open,LTS:SERIES_TITLE_LTS_2019_ASTON_MARTIN_VANTAGE_59,earn: LTS,buy (#600) or earn: LTS,impossible (no asset update)
+332,2019 Porsche 911 RSR,open,QUEST:LeMans2019,earn: QUEST,buy (#600) or earn: QUEST,impossible (no asset update)
+333,2019 Porsche 718 Cayman GT4 Clubsport,open,LTS:SERIES_TITLE_LTS_PORSCHE_718_CAYMAN_GT4_CLUBSPORT,earn: LTS,buy (#600) or earn: LTS,impossible (no asset update)
+334,2019 Aston Martin Vantage GT4,open,LTS:SERIES_TITLE_LTS_2019_ASTON_MARTIN_VANTAGE_GT4,earn: LTS,buy (#600) or earn: LTS,impossible (no asset update)
+335,2018 Chevrolet Camaro GT4R,open,LTS:SERIES_TITLE_LTS_CHEVROLET_CAMARO_GT4R,earn: LTS,buy (#600) or earn: LTS,impossible (no asset update)
+336,2018 Mercedes AMG GT4,open,LTS:SERIES_TITLE_LTS_MERCEDES_AMG_GT4,earn: LTS,buy (#600) or earn: LTS,impossible (no asset update)
+337,2018 Audi R8 LMS GT4,open,LTS:SERIES_TITLE_LTS_2018_AUDI_R8_LMS_GT4,earn: LTS,buy (#600) or earn: LTS,impossible (no asset update)
+338,2018 Porsche 911 GT3 RS,open,LTS:SERIES_TITLE_LTS_2018_PORSCHE_911_GT3_RS,earn: LTS,buy (#600) or earn: LTS,impossible (no asset update)
+339,1979 Porsche 935,open,LTS:SERIES_TITLE_LTS_PORSCHE_935,earn: LTS,buy (#600) or earn: LTS,impossible (no asset update)
+340,2006 Mercedes SLR McLaren 722,open,LTS:SERIES_TITLE_LTS_2006_MERCEDES_SLR_MCLAREN_722,earn: LTS,buy (#600) or earn: LTS,impossible (no asset update)
+341,2019 Porsche 911 GT2 RS Clubsport,open,ROUND:2021_ROUND_10;QUEST:TRACKDAY_GT2RSCLUBSPORT,earn: ROUND,buy (#600) or earn: ROUND,impossible (no asset update)
+342,1957 Ferrari 500 TRC,open,LTS:SERIES_TITLE_LTS_FERRARI_500_TRC,earn: LTS,buy (#600) or earn: LTS,impossible (no asset update)
+343,1962 Ferrari 250 GTO,open,LTS:SERIES_TITLE_LTS_FERRARI_250_GTO,earn: LTS,buy (#600) or earn: LTS,impossible (no asset update)
+344,1989 Ferrari F40 LM,open,,buy,buy,buy
+345,1999 Ferrari 360 Modena,open,LTS:SERIES_TITLE_LTS_FERARRI_360_MODENA,earn: LTS,buy (#600) or earn: LTS,impossible (no asset update)
+346,2019 Ferrari F8 Tributo,open,ROUND:2024_ROUND_03;QUEST:TRACKDAY_F8TRIBUTO,earn: ROUND,buy (#600) or earn: ROUND,impossible (no asset update)
+347,1995 Lamborghini Diablo SV,open,,buy,buy,buy
+348,2019 Lamborghini Aventador SV Jota,open,LTS:SERIES_TITLE_LTS_LAMBORGHINI_AVENTADOR_SV_JOTA,earn: LTS,buy (#600) or earn: LTS,impossible (no asset update)
+349,2018 Aston Martin Vantage GTE,open,ROUND:2024_ROUND_04;LTS:LTS_1310_2018_ASTON_MARTIN_VANTAGE_GTE_SERIES_TITLE,earn: ROUND,buy (#600) or earn: ROUND,impossible (no asset update)
+350,2018 Ferrari 488 GTE Evo,open,ROUND:2024_ROUND_07;QUEST:RaceDayEnduranceGT2019,earn: ROUND,buy (#600) or earn: ROUND,impossible (no asset update)
+351,2019 Ford GT Le Mans,open,ROUND:2024_ROUND_07;QUEST:RaceDayEnduranceGT2019,earn: ROUND,buy (#600) or earn: ROUND,impossible (no asset update)
+352,2019 Formula 1 Academy Car,open,,buy,buy,buy
+353,2019 Formula 1 R.S. 19,open,NOTLOCKED:,buy,buy,buy
+354,2019 Formula 1 RB15,open,NOTLOCKED:,buy,buy,buy
+355,2019 Formula 1 STR14,open,NOTLOCKED:,buy,buy,buy
+356,2019 Formula 1 SF90,open,NOTLOCKED:,buy,buy,buy
+357,2019 Formula 1 W10 EQ Power,open,NOTLOCKED:,buy,buy,buy
+358,2019 Formula 1 VF-19,open,NOTLOCKED:,buy,buy,buy
+359,2019 Formula 1 C38,open,NOTLOCKED:,buy,buy,buy
+360,2019 Formula 1 MCL34,open,NOTLOCKED:,buy,buy,buy
+361,2019 Formula 1 RP19,open,NOTLOCKED:,buy,buy,buy
+362,2019 Formula 1 FW42,open,NOTLOCKED:,buy,buy,buy
+363,2019 Formula 1 AMG GT-R Safety Car,open,PRIZEONLY:,earn: PRIZEONLY,buy (#600) or earn: PRIZEONLY,impossible (no asset update)
+364,2016 Koenigsegg Agera RS,open,ROUND:2023_ROUND_05;QUEST:AggressiveAmbition,earn: ROUND,buy (#600) or earn: ROUND,impossible (no asset update)
+365,1995 Honda Integra DC2 Type-R,open,LTS:SERIES_TITLE_LTS_1995_HONDA_INTEGRA_TYPE_R,earn: LTS,buy (#600) or earn: LTS,impossible (no asset update)
+366,2000 Honda Civic EK9 Type-R,open,LTS:SERIES_TITLE_LTS_2000_HONDA_CIVIC_TYPE_R,earn: LTS,buy (#600) or earn: LTS,impossible (no asset update)
+367,2018 BMW M5,open,ROUND:2021_ROUND_6;LTS:SERIES_TITLE_LTS_BMW_M5,earn: ROUND,buy (#600) or earn: ROUND,impossible (no asset update)
+368,2018 BMW M2 Competition,open,LTS:SERIES_TITLE_LTS_BMW_M2_COMPETITION,earn: LTS,buy (#600) or earn: LTS,impossible (no asset update)
+369,2018 BMW M4 GT4,open,ROUND:2021_ROUND_3;QUEST:RaceDayBMWM4GT4,earn: ROUND,buy (#600) or earn: ROUND,impossible (no asset update)
+371,2018 Alfa_Romeo 4C Competizione,open,,buy,buy,buy
+372,2016 Alfa_Romeo Giulietta TCR,open,LTS:SERIES_TITLE_LTS_2016_ALFA_ROMEO_GIULIETTA_TCR,earn: LTS,buy (#600) or earn: LTS,impossible (no asset update)
+373,1993 Alfa_Romeo 155 V6 ti,open,ROUND:2021_ROUND_4;QUEST:RDVintage,earn: ROUND,buy (#600) or earn: ROUND,impossible (no asset update)
+374,2019 McLaren Senna,open,ROUND:2021_ROUND_1;QUEST:RaceDayMcLarenSenna,earn: ROUND,buy (#600) or earn: ROUND,impossible (no asset update)
+375,2020 McLaren Senna GTR,open,ROUND:2023_ROUND_07;QUEST:PinnacleOfPerformance,earn: ROUND,buy (#600) or earn: ROUND,impossible (no asset update)
+376,2019 Porsche 911 GT3 R,open,ROUND:2021_ROUND_4;QUEST:RaceDayPorsche911GT3R,earn: ROUND,buy (#600) or earn: ROUND,impossible (no asset update)
+377,2019 McLaren 720S GT3,open,ROUND:2021_ROUND_3;QUEST:Quest720Degrees,earn: ROUND,buy (#600) or earn: ROUND,impossible (no asset update)
+379,2019 Formula_E SRT05e,open,,buy,buy,buy
+380,2019 Aston Martin Vantage GTE,open,QUEST:RDLeMans2020,earn: QUEST,buy (#600) or earn: QUEST,impossible (no asset update)
+381,2020 Chevrolet C8.R,open,QUEST:RDLeMans2020,earn: QUEST,buy (#600) or earn: QUEST,impossible (no asset update)
+382,2020 Porsche 911 RSR,open,QUEST:RDLeMans2020,earn: QUEST,buy (#600) or earn: QUEST,impossible (no asset update)
+383,2019 Formula_E Envision Audi e-tron FE06,open,QUEST:FormulaEBerlinePrix2020,earn: QUEST,buy (#600) or earn: QUEST,impossible (no asset update)
+384,2019 Formula_E NIO FE-006,open,QUEST:FormulaEBerlinePrix2020,earn: QUEST,buy (#600) or earn: QUEST,impossible (no asset update)
+385,2019 Formula_E Mercedes Silver Arrow 01,open,QUEST:FormulaEBerlinePrix2020,earn: QUEST,buy (#600) or earn: QUEST,impossible (no asset update)
+386,2019 Formula_E PENSKE EV-4,open,QUEST:FormulaEBerlinePrix2020,earn: QUEST,buy (#600) or earn: QUEST,impossible (no asset update)
+387,2019 Formula_E Audi e-tron FE06,open,QUEST:FormulaEBerlinePrix2020,earn: QUEST,buy (#600) or earn: QUEST,impossible (no asset update)
+388,2019 Formula_E DS E-Tense FE.20,open,QUEST:FormulaEBerlinePrix2020,earn: QUEST,buy (#600) or earn: QUEST,impossible (no asset update)
+389,2019 Formula_E 99X Electric,open,QUEST:FormulaEBerlinePrix2020,earn: QUEST,buy (#600) or earn: QUEST,impossible (no asset update)
+390,2019 Formula_E Venturi Mercedes Silver Arrow 01,open,QUEST:FormulaEBerlinePrix2020,earn: QUEST,buy (#600) or earn: QUEST,impossible (no asset update)
+391,2019 Formula_E I-Type 4,open,QUEST:FormulaEBerlinePrix2020,earn: QUEST,buy (#600) or earn: QUEST,impossible (no asset update)
+392,2019 Formula_E IM02,open,QUEST:FormulaEBerlinePrix2020,earn: QUEST,buy (#600) or earn: QUEST,impossible (no asset update)
+393,2019 Formula_E iFE.20,open,QUEST:FormulaEBerlinePrix2020,earn: QUEST,buy (#600) or earn: QUEST,impossible (no asset update)
+394,2019 Formula_E M6Electro,open,QUEST:FormulaEBerlinePrix2020,earn: QUEST,buy (#600) or earn: QUEST,impossible (no asset update)
+395,2018 Brabham BT62,open,ROUND:2023_ROUND_04;QUEST:BrabhamRoyale,earn: ROUND,buy (#600) or earn: ROUND,impossible (no asset update)
+396,2020 Formula 1 R.S. 20,open,NOTLOCKED:,buy,buy,buy
+397,2020 Formula 1 RB16,open,NOTLOCKED:,buy,buy,buy
+398,2020 Formula 1 AT-01,open,NOTLOCKED:,buy,buy,buy
+399,2020 Formula 1 SF1000,open,NOTLOCKED:,buy,buy,buy
+400,2020 Formula 1 W11 EQ Performance,open,NOTLOCKED:,buy,buy,buy
+401,2020 Formula 1 VF-20,open,NOTLOCKED:,buy,buy,buy
+402,2020 Formula 1 C39,open,NOTLOCKED:,buy,buy,buy
+403,2020 Formula 1 MCL35,open,NOTLOCKED:,buy,buy,buy
+404,2020 Formula 1 RP20,open,NOTLOCKED:,buy,buy,buy
+405,2020 Formula 1 FW43,open,NOTLOCKED:,buy,buy,buy
+406,2019 Porsche 935,open,,buy,buy,buy
+407,2020 Toyota Camry NASCAR Joe Gibbs Racing,sale expired,QUEST:RD2020Daytona400,impossible,buy (#600) or earn: QUEST,impossible (no asset update)
+408,2020 Ford Mustang NASCAR Stewart Haas Racing,sale expired,QUEST:RD2020Daytona400,impossible,buy (#600) or earn: QUEST,impossible (no asset update)
+409,2020 Ford Mustang NASCAR Penske,sale expired,QUEST:RD2020Daytona400,impossible,buy (#600) or earn: QUEST,impossible (no asset update)
+410,2020 Chevrolet Camaro ZL1 NASCAR Hendrick Motorsports,sale expired,QUEST:RD2020Daytona400,impossible,buy (#600) or earn: QUEST,impossible (no asset update)
+411,2020 Chevrolet Camaro ZL1 NASCAR Chip Ganassi Racing,sale expired,QUEST:RD2020Daytona400,impossible,buy (#600) or earn: QUEST,impossible (no asset update)
+412,2020 Chevrolet Camaro ZL1 NASCAR Richard Childress Racing,sale expired,QUEST:RD2020Daytona400,impossible,buy (#600) or earn: QUEST,impossible (no asset update)
+413,2020 Chevrolet Camaro ZL1 NASCAR Richard Petty Motorsports,sale expired,QUEST:RD2020Daytona400,impossible,buy (#600) or earn: QUEST,impossible (no asset update)
+414,2018 Bentley Continental GT3,open,,buy,buy,buy
+415,2020 Ford Shelby GT500,open,LTS:SERIES_TITLE_LTS_2020_FORD_SHELBY_GT500,earn: LTS,buy (#600) or earn: LTS,impossible (no asset update)
+416,2010 Chevrolet Corvette C6.R,open,,buy,buy,buy
+417,2020 Aston Martin Valkyrie,open,ROUND:2023_ROUND_06;QUEST:FirstFlight,earn: ROUND,buy (#600) or earn: ROUND,impossible (no asset update)
+418,2020 Lamborghini Essenza SCV12,open,ROUND:2021_ROUND_7;LTS:LTS_910_LAMBORGHINI_ESSENZA_SCV_12_SERIES_TITLE,earn: ROUND,buy (#600) or earn: ROUND,impossible (no asset update)
+419,2020 McLaren 765LT,open,ROUND:2025_ROUND_02;QUEST:RDLongtailLegacy,earn: ROUND,buy (#600) or earn: ROUND,impossible (no asset update)
+421,2019 Volkswagen ID.R,open,ROUND:2024_ROUND_02;QUEST:CircuitBreaker,earn: ROUND,buy (#600) or earn: ROUND,impossible (no asset update)
+422,2020 Porsche Taycan Turbo S,open,,buy,buy,buy
+423,2021 Audi e-Tron GT concept,open,,buy,buy,buy
+424,2009 Audi R15 TDI,open,QUEST:RDLMPTour,earn: QUEST,buy (#600) or earn: QUEST,impossible (no asset update)
+425,2009 Aston Martin DBR 1-2,open,QUEST:RDLMPTour,earn: QUEST,buy (#600) or earn: QUEST,impossible (no asset update)
+426,2009 Porsche RSR Spyder Evo,open,ROUND:2021_ROUND_6;LTS:LTS_930_PORSCHE_RS_SPYDER_EVO_SERIES_TITLE,earn: ROUND,buy (#600) or earn: ROUND,impossible (no asset update)
+427,2021 Hennessey Venom F5,open,ROUND:2024_ROUND_04;QUEST:CDVenomF5,earn: ROUND,buy (#600) or earn: ROUND,impossible (no asset update)
+428,2017 Acura NSX,open,,buy,buy,buy
+429,2020 Bugatti Divo,open,ROUND:2023_ROUND_08;QUEST:CDDivo,earn: ROUND,buy (#600) or earn: ROUND,impossible (no asset update)
+430,2020 Chevrolet Corvette C8,open,ROUND:2021_ROUND_8;LTS:LTS_1040_CHEVROLET_C_8_SERIES_TITLE,earn: ROUND,buy (#600) or earn: ROUND,impossible (no asset update)
+431,2021 Toyota Camry NASCAR Joe Gibbs Racing,sale expired,QUEST:RD2021Richmond,impossible,buy (#600) or earn: QUEST,impossible (no asset update)
+432,2021 Toyota Camry NASCAR 23XI,sale expired,QUEST:RD2021Richmond,impossible,buy (#600) or earn: QUEST,impossible (no asset update)
+433,2021 Ford Mustang NASCAR Stewart Haas Racing,sale expired,QUEST:RD2021Richmond,impossible,buy (#600) or earn: QUEST,impossible (no asset update)
+434,2021 Ford Mustang NASCAR Penske,sale expired,QUEST:RD2021Richmond,impossible,buy (#600) or earn: QUEST,impossible (no asset update)
+435,2021 Chevrolet Camaro ZL1 NASCAR Hendrick Motorsports,sale expired,QUEST:RD2021Richmond,impossible,buy (#600) or earn: QUEST,impossible (no asset update)
+436,2021 Chevrolet Camaro ZL1 NASCAR Chip Ganassi Racing,sale expired,QUEST:RD2021Richmond,impossible,buy (#600) or earn: QUEST,impossible (no asset update)
+437,2021 Chevrolet Camaro ZL1 NASCAR Richard Childress Racing,sale expired,QUEST:RD2021Richmond,impossible,buy (#600) or earn: QUEST,impossible (no asset update)
+438,2021 Chevrolet Camaro ZL1 NASCAR Richard Petty Motorsports,sale expired,QUEST:RD2021Richmond,impossible,buy (#600) or earn: QUEST,impossible (no asset update)
+439,2020 Lotus Evija,open,ROUND:2025_ROUND_02;LTS:LTS_1370_2020_LOTUS_EVIJA_SERIES_TITLE,earn: ROUND,buy (#600) or earn: ROUND,impossible (no asset update)
+440,2020 Formula_E Envision Audi e-tron FE07,open,QUEST:RDFE2021Berlin,earn: QUEST,buy (#600) or earn: QUEST,impossible (no asset update)
+441,2020 Formula_E NIO 333 001,open,QUEST:RDFE2021Berlin,earn: QUEST,buy (#600) or earn: QUEST,impossible (no asset update)
+442,2020 Formula_E Mercedes Silver Arrow 02,open,QUEST:RDFE2021Berlin,earn: QUEST,buy (#600) or earn: QUEST,impossible (no asset update)
+443,2020 Formula_E PENSKE EV-5,open,QUEST:RDFE2021Berlin,earn: QUEST,buy (#600) or earn: QUEST,impossible (no asset update)
+444,2020 Formula_E Audi e-tron FE07,open,QUEST:RDFE2021Berlin,earn: QUEST,buy (#600) or earn: QUEST,impossible (no asset update)
+445,2020 Formula_E DS E-Tense FE20,open,QUEST:RDFE2021Berlin,earn: QUEST,buy (#600) or earn: QUEST,impossible (no asset update)
+446,2020 Formula_E Porsche 99X Electric,open,QUEST:RDFE2021Berlin,earn: QUEST,buy (#600) or earn: QUEST,impossible (no asset update)
+447,2020 Formula_E Venturi Mercedes Silver Arrow 02,open,QUEST:RDFE2021Berlin,earn: QUEST,buy (#600) or earn: QUEST,impossible (no asset update)
+448,2020 Formula_E Jaguar I-Type 5,open,QUEST:RDFE2021Berlin,earn: QUEST,buy (#600) or earn: QUEST,impossible (no asset update)
+449,2020 Formula_E NISSAN IM02,open,QUEST:RDFE2021Berlin,earn: QUEST,buy (#600) or earn: QUEST,impossible (no asset update)
+450,2020 Formula_E BMW iFE.21,open,QUEST:RDFE2021Berlin,earn: QUEST,buy (#600) or earn: QUEST,impossible (no asset update)
+451,2020 Formula_E Mahindra M7Electro,open,QUEST:RDFE2021Berlin,earn: QUEST,buy (#600) or earn: QUEST,impossible (no asset update)
+452,2021 Porsche 911 RSR,open,,buy,buy,buy
+453,2020 Formula_E SRT05e,open,,buy,buy,buy
+454,2020 Lamborghini Sian FKP 37,open,ROUND:2024_ROUND_08;QUEST:HybridHighway,earn: ROUND,buy (#600) or earn: ROUND,impossible (no asset update)
+455,2021 Formula 1 Esports Challenger,open,ROUND:2021_ROUND_1;QUEST:2021F1RealRacingEsportsGlobalChallenge,earn: ROUND,buy (#600) or earn: ROUND,impossible (no asset update)
+456,2021 Formula 1 A521,open,NOTLOCKED:,buy,buy,buy
+457,2021 Formula 1 RB16B,open,NOTLOCKED:,buy,buy,buy
+458,2021 Formula 1 AT-02,open,NOTLOCKED:,buy,buy,buy
+459,2021 Formula 1 SF21,open,NOTLOCKED:,buy,buy,buy
+460,2021 Formula 1 W12 E Performance,open,NOTLOCKED:,buy,buy,buy
+461,2021 Formula 1 VF-21,open,NOTLOCKED:,buy,buy,buy
+462,2021 Formula 1 C41,open,NOTLOCKED:,buy,buy,buy
+463,2021 Formula 1 MCL35M,open,NOTLOCKED:,buy,buy,buy
+464,2021 Formula 1 AMR21,open,NOTLOCKED:,buy,buy,buy
+465,2021 Formula 1 FW43B,open,NOTLOCKED:,buy,buy,buy
+466,2020 Audi RS 5 Coupe,open,,buy,buy,buy
+467,2020 Porsche 911 Turbo S,open,,buy,buy,buy
+468,1992 BMW M3 E30,open,PRIZEONLY:,earn: PRIZEONLY,buy (#600) or earn: PRIZEONLY,impossible (no asset update)
+469,1962 Chevrolet Grand Sport,open,PRIZEONLY:,earn: PRIZEONLY,buy (#600) or earn: PRIZEONLY,impossible (no asset update)
+470,2021 Bentley Continental GT Speed,open,ROUND:2024_ROUND_05;LTS:LTS_1320_2021_BENTLEY_CONTINENTAL_GT_SPEED_SERIES_TITLE,earn: ROUND,buy (#600) or earn: ROUND,impossible (no asset update)
+471,1968 Chevrolet Camaro Z28 (Racing),open,,buy,buy,buy
+472,2021 Bugatti La Voiture Noire,open,ROUND:2024_ROUND_05;QUEST:CDLaVoitureNoire,earn: ROUND,buy (#600) or earn: ROUND,impossible (no asset update)
+473,2021 Bugatti Bolide,open,ROUND:2024_ROUND_03;QUEST:TunedQuestBolide,earn: ROUND,buy (#600) or earn: ROUND,impossible (no asset update)
+474,2021 Volkswagen Golf GTI,open,PRIZEONLY:,earn: PRIZEONLY,buy (#600) or earn: PRIZEONLY,impossible (no asset update)
+475,2009 Porsche 997 GT3-RSR,open,,buy,buy,buy
+476,2009 Aston Martin V8 Vantage GT2,open,,buy,buy,buy
+477,2020 Lamborghini Huracan STO,open,ROUND:2024_ROUND_07;LTS:LTS_1340_2020_LAMBORGHINI_HURACAN_STO_SERIES_TITLE,earn: ROUND,buy (#600) or earn: ROUND,impossible (no asset update)
+478,2019 NISSAN LEAF NISMO RC,open,ROUND:2021_ROUND_5;LTS:LTS_1010_NISSAN_LEAF_NISMO_RC_SERIES_TITLE,earn: ROUND,buy (#600) or earn: ROUND,impossible (no asset update)
+479,2015 Volkswagen Golf XL Sport,open,PRIZEONLY:,earn: PRIZEONLY,buy (#600) or earn: PRIZEONLY,impossible (no asset update)
+480,2021 Porsche 911 GT3,open,ROUND:2024_ROUND_08;LTS:LTS_1350_2021_PORSCHE_911_GT_3_SERIES_TITLE,earn: ROUND,buy (#600) or earn: ROUND,impossible (no asset update)
+481,2019 Apollo Intensa Emozione,open,ROUND:2023_ROUND_04;QUEST:CDApolloIE,earn: ROUND,buy (#600) or earn: ROUND,impossible (no asset update)
+482,2021 BMW M4,open,ROUND:2022_ROUND_08;LTS:LTS_1150_BMW_M_4_SERIES_TITLE,earn: ROUND,buy (#600) or earn: ROUND,impossible (no asset update)
+483,2022 BMW M4 GT3,open,,buy,buy,buy
+484,2022 Cadillac CT5-V Blackwing,open,ROUND:2021_ROUND_7;QUEST:RDBlackwing,earn: ROUND,buy (#600) or earn: ROUND,impossible (no asset update)
+485,2019 Koenigsegg Jesko,open,ROUND:2025_ROUND_03;QUEST:TunedQuestJesko,earn: ROUND,buy (#600) or earn: ROUND,impossible (no asset update)
+486,2020 Mercedes C63S,open,PRIZEONLY:,earn: PRIZEONLY,buy (#600) or earn: PRIZEONLY,impossible (no asset update)
+487,2019 Chevrolet Corvette C7 ZR1 ,open,,buy,buy,buy
+488,2021 Formula_E Envision Audi e-tron FE07,open,ROUND:2021_ROUND_8;QUEST:RDFE2022Berlin,earn: ROUND,buy (#600) or earn: ROUND,impossible (no asset update)
+489,2021 Formula_E NIO 333 001,open,ROUND:2021_ROUND_8;QUEST:RDFE2022Berlin,earn: ROUND,buy (#600) or earn: ROUND,impossible (no asset update)
+490,2021 Formula_E Mercedes Silver Arrow 02,open,ROUND:2021_ROUND_8;QUEST:RDFE2022Berlin,earn: ROUND,buy (#600) or earn: ROUND,impossible (no asset update)
+491,2021 Formula_E PENSKE EV-5,open,ROUND:2021_ROUND_8;QUEST:RDFE2022Berlin,earn: ROUND,buy (#600) or earn: ROUND,impossible (no asset update)
+493,2021 Formula_E DS E-Tense FE21,open,ROUND:2021_ROUND_8;QUEST:RDFE2022Berlin,earn: ROUND,buy (#600) or earn: ROUND,impossible (no asset update)
+494,2021 Formula_E Porsche 99X Electric,open,ROUND:2021_ROUND_8;QUEST:RDFE2022Berlin,earn: ROUND,buy (#600) or earn: ROUND,impossible (no asset update)
+495,2021 Formula_E Venturi Mercedes Silver Arrow 02,open,ROUND:2021_ROUND_8;QUEST:RDFE2022Berlin,earn: ROUND,buy (#600) or earn: ROUND,impossible (no asset update)
+496,2021 Formula_E Jaguar I-Type 5,open,ROUND:2021_ROUND_8;QUEST:RDFE2022Berlin,earn: ROUND,buy (#600) or earn: ROUND,impossible (no asset update)
+497,2021 Formula_E NISSAN IM03,open,ROUND:2021_ROUND_8;QUEST:RDFE2022Berlin,earn: ROUND,buy (#600) or earn: ROUND,impossible (no asset update)
+498,2021 Formula_E BMW iFE.21,open,ROUND:2021_ROUND_8;QUEST:RDFE2022Berlin,earn: ROUND,buy (#600) or earn: ROUND,impossible (no asset update)
+499,2021 Formula_E Mahindra M7Electro,open,ROUND:2021_ROUND_8;QUEST:RDFE2022Berlin,earn: ROUND,buy (#600) or earn: ROUND,impossible (no asset update)
+500,2021 Audi RS 3,open,PRIZEONLY:,earn: PRIZEONLY,buy (#600) or earn: PRIZEONLY,impossible (no asset update)
+501,2021 Lamborghini Countach LPI 800-4,open,ROUND:2021_ROUND_8;LTS:LTS_1040_LAMBORGHINI_COUNTACH_2022_SERIES_TITLE,earn: ROUND,buy (#600) or earn: ROUND,impossible (no asset update)
+502,2022 Porsche 718 Cayman GT4 RS,open,,buy,buy,buy
+503,2022 Aston Martin Valhalla,open,ROUND:2021_ROUND_9;QUEST:TunedQuestValhalla,earn: ROUND,buy (#600) or earn: ROUND,impossible (no asset update)
+504,2022 Chevrolet C8 Z06,open,,buy,buy,buy
+505,2018 Chevrolet Camaro ZL1 1LE,open,PRIZEONLY:,earn: PRIZEONLY,buy (#600) or earn: PRIZEONLY,impossible (no asset update)
+506,2020 Mercedes AMG GT Black Series,open,ROUND:2024_ROUND_02;QUEST:TDBlackSeries,earn: ROUND,buy (#600) or earn: ROUND,impossible (no asset update)
+507,2021 Audi R8,open,,buy,buy,buy
+508,1980 Audi quattro B2,open,ROUND:2024_ROUND_06;LTS:LTS_1330_1980_AUDI_QUATTRO_B_2_SERIES_TITLE,earn: ROUND,buy (#600) or earn: ROUND,impossible (no asset update)
+509,2020 Porsche 911 GT2 RS Clubsport Manthey 25,open,,buy,buy,buy
+510,2022 Ferrari SF90 Stradale,open,ROUND:2024_ROUND_02;QUEST:TunedQuestStradale,earn: ROUND,buy (#600) or earn: ROUND,impossible (no asset update)
+511,2022 Formula 1 A522,open,NOTLOCKED:,buy,buy,buy
+512,2022 Formula 1 RB18,open,NOTLOCKED:,buy,buy,buy
+513,2022 Formula 1 AT03,open,NOTLOCKED:,buy,buy,buy
+514,2022 Formula 1 F1-75,open,NOTLOCKED:,buy,buy,buy
+515,2022 Formula 1 F1 W13,open,NOTLOCKED:,buy,buy,buy
+516,2022 Formula 1 VF-22,open,NOTLOCKED:,buy,buy,buy
+517,2022 Formula 1 C42,open,NOTLOCKED:,buy,buy,buy
+518,2022 Formula 1 MCL36,open,NOTLOCKED:,buy,buy,buy
+519,2022 Formula 1 AMR22,open,NOTLOCKED:,buy,buy,buy
+520,2022 Formula 1 FW44,open,NOTLOCKED:,buy,buy,buy
+521,1999 Mitsubishi Lancer Evolution VI,open,,buy,buy,buy
+522,1998 Subaru Impreza 22B STI,open,ROUND:2024_ROUND_04;LTS:LTS_1310_1998_SUBARU_IMPREZA_22_B_STI_SERIES_TITLE,earn: ROUND,buy (#600) or earn: ROUND,impossible (no asset update)
+523,2023 NISSAN Z,open,,buy,buy,buy
+524,2022 Ford Mustang NASCAR,sale expired,ROUND:2022_ROUND_02;QUEST:RD2022Daytona500,impossible,buy (#600) or earn: ROUND,impossible (no asset update)
+525,2022 Toyota Camry NASCAR,sale expired,ROUND:2022_ROUND_02;QUEST:RD2022Daytona500,impossible,buy (#600) or earn: ROUND,impossible (no asset update)
+526,2022 Chevrolet Camaro ZL1 NASCAR,sale expired,ROUND:2022_ROUND_02;QUEST:RD2022Daytona500,impossible,buy (#600) or earn: ROUND,impossible (no asset update)
+527,1998 Mercedes CLK GTR StraBenversion,open,ROUND:2024_ROUND_05;LTS:LTS_1320_STRABENVERSION_DUO_SERIES_TITLE,earn: ROUND,buy (#600) or earn: ROUND,impossible (no asset update)
+528,1996 Porsche 911 GT1 StraBenbersion,open,ROUND:2025_ROUND_02;LTS:LTS_1370_PORCHE_911_GT_1_STRABENVERSION_SERIES_TITLE,earn: ROUND,buy (#600) or earn: ROUND,impossible (no asset update)
+529,2023 Ferrari Daytona SP3,open,ROUND:2024_ROUND_06;QUEST:TunedQuestDaytonaSP3,earn: ROUND,buy (#600) or earn: ROUND,impossible (no asset update)
+530,2007 Lamborghini Reventon,open,PRIZEONLY:,earn: PRIZEONLY,buy (#600) or earn: PRIZEONLY,impossible (no asset update)
+531,1995 NISSAN GT-R LM (R33),open,ROUND:2025_ROUND_02;QUEST:TDNismoR33,earn: ROUND,buy (#600) or earn: ROUND,impossible (no asset update)
+532,1989 Mazda MX-5,open,,buy,buy,buy
+533,2020 Mazda MX-5,open,,buy,buy,buy
+534,2022 Aston Martin V12 Vantage,open,ROUND:2024_ROUND_02;LTS:LTS_1270_ASTON_MARTIN_VANTAGE_V_12_SERIES_TITLE,earn: ROUND,buy (#600) or earn: ROUND,impossible (no asset update)
+535,2021 Pagani Huayra R,open,ROUND:2024_ROUND_01;QUEST:TunedQuestHuayraR,earn: ROUND,buy (#600) or earn: ROUND,impossible (no asset update)
+536,2021 Aston Martin V12 Speedster,open,ROUND:2024_ROUND_06;QUEST:TDV12Speedster,earn: ROUND,buy (#600) or earn: ROUND,impossible (no asset update)
+537,2022 Formula_E Gen3 Show Car,open,,buy,buy,buy
+538,2001 BMW M3 GTR STREET,open,ROUND:2024_ROUND_08;LTS:LTS_1350_2001_BMW_M_3_GTR_STREET_SERIES_TITLE,earn: ROUND,buy (#600) or earn: ROUND,impossible (no asset update)
+539,2021 Ferrari 296 GTB,open,,buy,buy,buy
+540,2021 Ferrari Monza SP1,open,ROUND:2024_ROUND_01;QUEST:TDMonzaSP1,earn: ROUND,buy (#600) or earn: ROUND,impossible (no asset update)
+541,2022 Radical SR10 XXR,open,ROUND:2024_ROUND_08;QUEST:TDRadicalSR10,earn: ROUND,buy (#600) or earn: ROUND,impossible (no asset update)
+542,2022 Formula_E Gen3 Championship car,open,ROUND:2022_ROUND_07;LTS:LTS_1140_FORMULA_E_SEASON_9_SERIES_TITLE,earn: ROUND,buy (#600) or earn: ROUND,impossible (no asset update)
+543,2021 Lotus Emira,open,ROUND:2022_ROUND_07;LTS:LTS_1140_LOTUS_EMIRA_SERIES_TITLE,earn: ROUND,buy (#600) or earn: ROUND,impossible (no asset update)
+544,2021 Porsche Mission R,open,ROUND:2025_ROUND_03;LTS:LTS_1400_PORSCHE_MISSION_R_SERIES_TITLE,earn: ROUND,buy (#600) or earn: ROUND,impossible (no asset update)
+545,2019 Morgan Plus Six,open,ROUND:2022_ROUND_08;LTS:LTS_1150_MORGAN_PLUS_SIX_SERIES_TITLE,earn: ROUND,buy (#600) or earn: ROUND,impossible (no asset update)
+546,2023 Formula 1 A523,open,NOTLOCKED:,buy,buy,buy
+547,2023 Formula 1 RB19,open,NOTLOCKED:,buy,buy,buy
+548,2023 Formula 1 AT04,open,NOTLOCKED:,buy,buy,buy
+549,2023 Formula 1 SF-23,open,NOTLOCKED:,buy,buy,buy
+550,2023 Formula 1 F1 W14,open,NOTLOCKED:,buy,buy,buy
+551,2023 Formula 1 VF-23,open,NOTLOCKED:,buy,buy,buy
+552,2023 Formula 1 C43,open,NOTLOCKED:,buy,buy,buy
+553,2023 Formula 1 MCL60,open,NOTLOCKED:,buy,buy,buy
+554,2023 Formula 1 AMR23,open,NOTLOCKED:,buy,buy,buy
+555,2023 Formula 1 FW45,open,NOTLOCKED:,buy,buy,buy
+556,2023 Ford Mustang NASCAR,sale expired,ROUND:2023_ROUND_03;QUEST:RD2023Daytona,impossible,buy (#600) or earn: ROUND,impossible (no asset update)
+557,2023 Toyota Camry NASCAR,sale expired,ROUND:2023_ROUND_03;QUEST:RD2023Daytona,impossible,buy (#600) or earn: ROUND,impossible (no asset update)
+558,2023 Chevrolet Camaro ZL1 NASCAR,sale expired,ROUND:2023_ROUND_03;QUEST:RD2023Daytona,impossible,buy (#600) or earn: ROUND,impossible (no asset update)
+559,2023 Porsche 963 LMDh,open,ROUND:2023_ROUND_02;LTS:LTS_1170_PORSCHE_963_LM_DH_SERIES_TITLE,earn: ROUND,buy (#600) or earn: ROUND,impossible (no asset update)
+560,2023 Pagani Utopia,open,ROUND:2025_ROUND_02;QUEST:TunedQuestPaganiUtopia,earn: ROUND,buy (#600) or earn: ROUND,impossible (no asset update)
+561,2022 McLaren Artura,open,ROUND:2025_ROUND_01;QUEST:TDMcLarenArtura,earn: ROUND,buy (#600) or earn: ROUND,impossible (no asset update)
+562,2022 Koenigsegg Jesko Absolut,open,ROUND:2025_ROUND_01;QUEST:TunedQuestJeskoAbsolut,earn: ROUND,buy (#600) or earn: ROUND,impossible (no asset update)
+563,2023 BMW M HYBRID V8,open,ROUND:2025_ROUND_02;LTS:LTS_1370_2023_BMW_M_HYBRID_SERIES_TITLE,earn: ROUND,buy (#600) or earn: ROUND,impossible (no asset update)
+564,2022 Acura NSX Type S,open,ROUND:2023_ROUND_05;LTS:LTS_1220_HONDA_NSX_TYPE_S_SERIES_TITLE,earn: ROUND,buy (#600) or earn: ROUND,impossible (no asset update)
+565,2019 BMW Z4 M40i,open,,buy,buy,buy
+566,2023 KTM X Bow GT XR,open,,buy,buy,buy
+567,2023 Acura ARX-06,open,ROUND:2025_ROUND_01;QUEST:RDAcuraARX06,earn: ROUND,buy (#600) or earn: ROUND,impossible (no asset update)
+568,2023 Rimac Nevera,open,ROUND:2023_ROUND_06;QUEST:TunedQuestRimacNevera,earn: ROUND,buy (#600) or earn: ROUND,impossible (no asset update)
+569,2017 Oreca 07 LMP2,open,ROUND:2023_ROUND_07;LTS:LTS_1240_2017_ORECA_07_LMP_2_SERIES_TITLE,earn: ROUND,buy (#600) or earn: ROUND,impossible (no asset update)
+570,2023 Ferrari 499P,open,ROUND:2023_ROUND_07;QUEST:RDFerrari499P,earn: ROUND,buy (#600) or earn: ROUND,impossible (no asset update)
+571,2022 Koenigsegg Gemera,open,ROUND:2023_ROUND_08;QUEST:TunedQuestGemera,earn: ROUND,buy (#600) or earn: ROUND,impossible (no asset update)
+572,2024 Toyota Yaris WRC,not revealed yet,,impossible,buy (#600),impossible (no asset update)
+573,2024 Ford Mustang Dark Horse,open,,buy,buy,buy
+574,2022 Koenigsegg CC850,open,ROUND:2024_ROUND_02;QUEST:TunedQuestKoenigseggcc850,earn: ROUND,buy (#600) or earn: ROUND,impossible (no asset update)
+575,2017 Aston Martin Vulcan AMR Pro,open,ROUND:2025_ROUND_01;LTS:LTS_1360_2017_ASTON_MARTIN_VULCAN_AMR_PRO_SERIES_TITLE,earn: ROUND,buy (#600) or earn: ROUND,impossible (no asset update)
+576,2024 Formula 1 A524,open,NOTLOCKED:,buy,buy,buy
+577,2024 Formula 1 RB20,open,NOTLOCKED:,buy,buy,buy
+578,2024 Formula 1 VCARB01,open,NOTLOCKED:,buy,buy,buy
+579,2024 Formula 1 SF-24,open,NOTLOCKED:,buy,buy,buy
+580,2024 Formula 1 F1 W15,open,NOTLOCKED:,buy,buy,buy
+581,2024 Formula 1 VF-24,open,NOTLOCKED:,buy,buy,buy
+582,2024 Formula 1 C44,open,NOTLOCKED:,buy,buy,buy
+583,2024 Formula 1 MCL38,open,NOTLOCKED:,buy,buy,buy
+584,2024 Formula 1 AMR24,open,NOTLOCKED:,buy,buy,buy
+585,2024 Formula 1 FW46,open,NOTLOCKED:,buy,buy,buy
+586,2024 Formula 1 Valente,open (date passed),,buy,buy,buy
+587,2024 Ford Puma Rally1 WRC,not revealed yet,ROUND:2025_ROUND_01;LTS:LTS_1360_FORD_PUMA_RALLY_1_WRC_SERIES_TITLE,impossible,buy (#600) or earn: ROUND,impossible (no asset update)
+588,2024 Ferrari SF90 XX Stradale,open,ROUND:2024_ROUND_03;QUEST:TunedQuestFerrariSF90XXStradale,earn: ROUND,buy (#600) or earn: ROUND,impossible (no asset update)
+589,2024 Hyundai i20 N Rally1 HYBRID,not revealed yet,,impossible,buy (#600),impossible (no asset update)
+590,2020 McLaren Speedtail 2020,open,ROUND:2024_ROUND_04;QUEST:TunedQuestMcLarenSpeedtail,earn: ROUND,buy (#600) or earn: ROUND,impossible (no asset update)
+591,2022 NISSAN Z GT4,open,ROUND:2024_ROUND_04;QUEST:TDNissanZGT4,earn: ROUND,buy (#600) or earn: ROUND,impossible (no asset update)
+592,2022 Bugatti Centodieci,open,ROUND:2025_ROUND_01;LTS:LTS_1360_BUGATTI_CENTODIECI_SERIES_TITLE,earn: ROUND,buy (#600) or earn: ROUND,impossible (no asset update)
+593,2023 Ford Focus ST,open,PRIZEONLY:,earn: PRIZEONLY,buy (#600) or earn: PRIZEONLY,impossible (no asset update)
+594,2023 Aston Martin Valour,open,ROUND:2024_ROUND_05;QUEST:RDAstonMartinValour,earn: ROUND,buy (#600) or earn: ROUND,impossible (no asset update)
+595,2026 Zenvo Aurora Tur,open,ROUND:2024_ROUND_05;QUEST:TunedQuestZenvoAurora,earn: ROUND,buy (#600) or earn: ROUND,impossible (no asset update)
+596,2008 Mitsubishi Lancer Evolution X,open,,buy,buy,buy
+597,2025 Porsche Taycan Turbo GT,open,ROUND:2024_ROUND_05;LTS:LTS_1320_2025_PORSCHE_TAYCAN_TURBO_GT_SERIES_TITLE,earn: ROUND,buy (#600) or earn: ROUND,impossible (no asset update)
+598,2020 Duqueine D08 LMP3,open,ROUND:2024_ROUND_06;QUEST:RDDuqueineD08LMP3,earn: ROUND,buy (#600) or earn: ROUND,impossible (no asset update)
+599,2024 Lotus Evija X,open,ROUND:2024_ROUND_06;QUEST:TDLotusEvijaX,earn: ROUND,buy (#600) or earn: ROUND,impossible (no asset update)
+600,2023 Honda Civic Type R,open,PRIZEONLY:,earn: PRIZEONLY,buy (#600) or earn: PRIZEONLY,impossible (no asset update)
+601,2022 Automobili Pininfarina Battista with Furiosa,open,ROUND:2024_ROUND_06;QUEST:TunedQuestAutomobiliPininfarinaBattistaFuriosaPackage,earn: ROUND,buy (#600) or earn: ROUND,impossible (no asset update)
+602,2023 Automobili Pininfarina Battista Edizione Nino Farina,open,ROUND:2024_ROUND_06;LTS:LTS_1330_2023_AUTOMOBILI_PININFARINA_BATTISTA_NINO_FARINA_SERIES_TITLE,earn: ROUND,buy (#600) or earn: ROUND,impossible (no asset update)
+603,2020 Ligier JS P320,open,ROUND:2024_ROUND_07;QUEST:TunedQuestLigierJsP320,earn: ROUND,buy (#600) or earn: ROUND,impossible (no asset update)
+604,2022 McLaren Artura GT4,open,ROUND:2025_ROUND_01;QUEST:RD2022MclarenArturaGT4,earn: ROUND,buy (#600) or earn: ROUND,impossible (no asset update)
+605,2024 Peugeot 9X8 Hypercar,open,ROUND:2024_ROUND_08;QUEST:RDPeugeot9X8Hypercar,earn: ROUND,buy (#600) or earn: ROUND,impossible (no asset update)
+606,2012 Audi A5 DTM,open,ROUND:2024_ROUND_07;LTS:LTS_1340_2012_AUDI_A_5_TOURING_CAR_SERIES_TITLE,earn: ROUND,buy (#600) or earn: ROUND,impossible (no asset update)
+607,2022 Lotus Emira GT4,open,ROUND:2024_ROUND_08;LTS:LTS_1350_2022_LOTUS_EMIRA_GT_4_SERIES_TITLE,earn: ROUND,buy (#600) or earn: ROUND,impossible (no asset update)
+608,2023 McLaren Solus GT,open,ROUND:2025_ROUND_01;LTS:LTS_1360_2023_MCLAREN_SOLUS_GT_SERIES_TITLE,earn: ROUND,buy (#600) or earn: ROUND,impossible (no asset update)
+609,2021 Audi S1 e-tron quattro,open,ROUND:2025_ROUND_02;QUEST:TDAudiS1Etron,earn: ROUND,buy (#600) or earn: ROUND,impossible (no asset update)
+610,2024 Radical RXC,open,ROUND:2025_ROUND_02;LTS:LTS_1370_RADICAL_RXC_SERIES_TITLE,earn: ROUND,buy (#600) or earn: ROUND,impossible (no asset update)

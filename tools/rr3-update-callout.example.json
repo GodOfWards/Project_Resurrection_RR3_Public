@@ -1,0 +1,9 @@
+{
+ "_about": "Example for rr3_cc_server.py --update-callout (v6.12, issue #783): the game's own \"NEW UPDATE AVAILABLE\" popup (subsync 10715) with this text as its body and Update Now / Later. Shown once per version: either button stores it and the phone sends it back, so CC stops answering; raise version to show it again. text is shown as is (put the URL in it; Update Now opens the Play Store page, not our site; site.example.org/update redirects to the download section of Getting Started (Caddy, #783) and is what Update Now opens on builds with rr3_update_link.py). start/end: ISO UTC or Unix s, optional. targets: same keys as --news (build_below N = Android PRR bNN with NN < N, and requests with no PRR label; iOS labels never; builds, not_builds, members, not_members, platform). The file is re-read when it changes. Docs: docs/news-broadcast.md.",
+ "version": 57,
+ "text": "PRR b57 is out, please update: site.example.org/update / PRR b57 ya salio, actualiza: site.example.org/update",
+ "targets": {
+  "build_below": 57,
+  "platform": "android"
+ }
+}

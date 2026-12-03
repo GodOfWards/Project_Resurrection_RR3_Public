@@ -1,0 +1,13 @@
+{
+ "_help": "OMP schedule for rr3_cc_server.py --omp (issue #86). Copy to data/rr3-omp-schedule.json and change what you like. cars: ONE car-group key from onlinemp.dat for the whole event, all three races (list them with --omp-groups; since server v5.15: the game uses one car list for every race). races: three tracks the game rotates in order; track: id from Tracks/ttk.dat (file names in .depot/Tracks/data end in it, e.g. bathurst-circuit-noon-24.bin.nct). period (optional): seconds per race, 300 when left out (untested in game). seconds: event length (at least 900; events start at multiples of it in Unix time and every phone gets the same window; 604800 = 7 days, from Thursday 00:00 UTC; add \"offset\": 432000 for weeks from Tuesday 00:00 UTC, v5.75).",
+ "week": 1,
+ "seconds": 604800,
+ "reward": 2000,
+ "place_rewards": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+ "cars": "OMP_V1070_TOURNAMENT_005",
+ "races": [
+  {"name": "Bathurst (bathurst-circuit-noon-24)", "track": 24, "laps": 3},
+  {"name": "Spa (spa-circuit-noon-26)", "track": 26, "laps": 3},
+  {"name": "Nurburgring GP (nuerburgring-gp-noon-72)", "track": 72, "laps": 3}
+ ]
+}

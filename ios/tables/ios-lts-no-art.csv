@@ -1,0 +1,176 @@
+# Part of Project Resurrection's work on Real Racing 3. Not affiliated with,
+# endorsed or supported by Electronic Arts.
+# LTS series with no iOS art (Simon, iOS dev team, 2026-11-12, #544): kept closed in the iOS
+# events.dat (rr3_wtt_dates.py close). lts_index = the record key in events.dat.
+lts_index,series_id,type,start_utc,series_key,ui_folder,name
+114,135,LTS,2016-03-10 00:00,SERIES_TITLE_LIMITED_TIME_SERIES_SEASON_1,limited_time_series,Limited-Time Series Season 1 (Porsche 911 GT2 (2003))
+129,153,LTS,2016-05-16 20:00,SERIES_TITLE_LTS_SEASON_2,season_2,Dempsey Racing Championship (Porsche 911 RSR (2016))
+130,154,LTS,2016-06-04 00:00,SERIES_TITLE_LTS_SEASON_3,season_3,Corvette Racing Championship (Chevrolet Corvette C7.R)
+140,164,LTS,2016-07-13 00:00,SERIES_TITLE_LTS_SEASON_4,season_4,Aston Martin Vulcan Championship
+141,165,LTS,2016-08-27 00:00,SERIES_TITLE_LTS_SEASON_5,season_5,Mercedes-Benz SLS AMG GT3 Championship
+155,179,LTS,2016-08-14 00:00,SERIES_TITLE_LTS_SEASON_6,season_6,Ford GT FIA GT1 Championship
+164,191,LTS,2016-10-19 00:00,SERIES_TITLE_LTS_KOENIGSEGG,koenigsegg,Koenigsegg One:1 Championship
+165,192,LTS,2016-10-28 00:00,SERIES_TITLE_LTS_SAMSUNG_2,samsung_2,Samsung Championship (Ferrari 458 Spider)
+174,201,LTS,2016-11-28 00:00,SERIES_TITLE_LTS_FLAGRACING_LAFERRARI,flag_laferrari,Ferrari LaFerrari Championship
+175,202,LTS,2016-11-22 00:00,SERIES_TITLE_LTS_FLAGRACING_599GTO,flag_599gto,Ferrari 599 GTO Championship
+176,203,LTS,2016-11-01 19:00,SERIES_TITLE_LTS_CABLETOP_675LT,cabletop_675LT,McLaren 675LT Championship
+184,211,LTS,2017-01-16 00:00,SERIES_TITLE_LTS_FORMULA_E,turboburst_formulae,Formula E Renault e.dams (Z.E.16) Championship
+188,215,LTS,2017-01-02 00:00,SERIES_TITLE_LTS_RERUN_CORVETTE_C7R,corvette_cr7,Chevrolet Corvette C7.R Championship (Rerun)
+189,218,LTS,2017-02-15 00:00,SERIES_TITLE_LTS_RERUN_PORSCHE_911_RSR_DEMPSEY,dempsey_911rsr,Porsche 911 RSR (2016) Dempsey Championship (Rerun)
+190,219,LTS,2017-01-30 00:00,SERIES_TITLE_LTS_MAPLETHORPE_MEGANE,maplethorpe_megane,Renault Mégane R.S. 275 Trophy-R Championship
+191,220,LTS,2017-02-11 00:00,SERIES_TITLE_LTS_MASTARE_A45,mastare_amg_a45,Mercedes-AMG A 45 Championship
+192,221,LTS,2017-01-24 00:00,SERIES_TITLE_LTS_R3_SPEC_HURACAN,r3spec_huracan,Lamborghini Huracán R3 Spec Championship
+193,222,LTS,2017-02-04 00:00,SERIES_TITLE_LTS_R3_SPEC_SHELBY_GT350R,r3_spec_shelby_gt350r,Ford Shelby GT350R R3 Spec Championship
+199,228,LTS,2017-03-05 00:00,SERIES_TITLE_LTS_FLAG_RACING_F1_GTR,flag_mclaren_f1,McLaren F1 GTR Championship
+200,229,LTS,2017-04-09 00:00,SERIES_TITLE_LTS_QUANTICFIRE_BUGATTI_VEYRON_GSV,quanticfire_bugatti,Bugatti Veyron 16.4 Grand Sport Vitesse Championship
+205,236,LTS,2017-03-26 00:00,SERIES_TITLE_LTS_MAPLETHORPE_JIMMIE_JOHNSON_CHAMPIONSHIP,,Jimmie Johnson Championship (Hendrick Motorsports Chevrolet SS)
+211,242,LTS,2017-04-30 00:00,SERIES_TITLE_LTS_MASTARE_HOMMAGE_R,mastare_hommage_r,BMW 3.0 CSL Hommage R Championship
+212,243,LTS,2017-05-22 00:00,SERIES_TITLE_LTS_QUANTICFIRE_GTR_LM,quanticfire_gtr_lm,Nissan GT-R LM Nismo (2015) Championship
+216,247,LTS,2017-06-25 00:00,SERIES_TITLE_LTS_CABLETOP_SEVEN_620R,cabletop_caterham_7,Caterham Seven 620R Championship
+217,248,LTS,2017-07-09 00:00,SERIES_TITLE_LTS_FLAGRACING_962C,flag_porsche_962c,Porsche 962C Championship
+221,256,CLTS,2017-10-14 00:00,SERIES_TITLE_CLTS_MAPLETHORPE_VEYRON,maplethorpe_veyron,Bugatti Veyron 16.4 Community Championship (CLTS)
+223,258,LTS,2017-08-19 00:00,SERIES_TITLE_LTS_FLAGRACING_RX3,flag_rx-3,Mazda RX-3 Championship
+225,260,LTS,2017-08-12 00:00,SERIES_TITLE_LTS_MAPLETHORPE_RX7,maplethorpe_rx-7,Mazda RX-7 Spirit R (FD) Championship
+226,261,LTS,2017-07-17 19:00,SERIES_TITLE_LTS_R3_SPEC_CX75,r3spec_c-x75,Jaguar C-X75 R3 Spec Championship
+231,266,LTS,2017-08-27 00:00,SERIES_TITLE_LTS_QUANTICFIRE_VENENO,quanticfire_veneno,Lamborghini Veneno Championship
+232,267,LTS,2017-09-30 00:00,SERIES_TITLE_LTS_BATHURST_FORD_FG_X_2017,supercheap_ford2017,Ford Falcon FG X (2017) Supercars Championship
+233,268,LTS,2017-10-07 00:00,SERIES_TITLE_LTS_BATHURST_HOLDEN_COMMODORE_VF_2017,supercheap_holden2017,Holden Commodore VF (2017) Supercars Championship
+234,269,LTS,2017-09-22 00:00,SERIES_TITLE_LTS_MASTARE_P1_GTR,mastare_mclaren_p1_gtr,McLaren P1 GTR Championship
+238,276,LTS,2017-11-20 00:00,SERIES_TITLE_LTS_LOTUS_TYPE_125,gameonix_lotus_type_125,Lotus Type 125 Championship
+241,279,LTS,2017-11-27 00:00,SERIES_TITLE_LTS_JAGUAR_PROJECT_8,mastare_project_8,Jaguar XE SV Project 8 Championship
+255,293,LTS,2017-11-14 00:00,SERIES_TITLE_LTS_LAMBORGHINI_HURACAN_SUPER_TROFEO,super_trofeo_2017,Lamborghini Huracán Super Trofeo EVO Championship
+258,296,LTS,2017-12-04 18:00,SERIES_TITLE_LTS_R3_SPEC_SILVIA,r3spec_silvia,Nissan Silvia (S15) R3 Spec Championship
+264,305,LTS,2018-01-06 00:00,SERIES_TITLE_LTS_2017_FORD_GT,gameonix_ford_gt_2017,2017 Ford Gt Limited Series
+270,311,LTS,2018-02-06 00:00,SERIES_TITLE_LTS_LAMBORGHINI_MIURA,maplethorpe_miura,Lamborghini Miura Limited Series
+271,312,LTS,2018-01-22 18:00,SERIES_TITLE_LTS_JAGUAR_CX75,mastare_cx75,Jaguar C-X75 Limited Series
+272,313,LTS,2018-01-30 00:00,SERIES_TITLE_LTS_MCLAREN_570GT,mastare_570GT,McLaren 570GT Limited Series
+284,325,LTS,2018-02-12 18:00,SERIES_TITLE_LTS_2018_CHEVROLET_CAMARO_ZL1_NASCAR,nascar_camaro_zl1,2018 Chevrolet Camaro Zl1 NASCAR Limited Series
+285,326,LTS,2018-02-20 00:00,SERIES_TITLE_LTS_2018_FORD_FUSION_NASCAR,nascar_ford_fusion_2018,2018 Ford Fusion NASCAR Limited Series
+286,327,LTS,2018-02-20 00:00,SERIES_TITLE_LTS_2018_TOYOTA_CAMRY_NASCAR,nascar_toyota_camry_2018,2018 Toyota Camry NASCAR Limited Series
+287,328,LTS,2018-03-18 00:00,SERIES_TITLE_LTS_SPADA_CODATRONCA_BARCHETTA,gameonix_spada_codatronca_barchetta,Spada Codatronca Barchetta Limited Series
+288,329,LTS,2018-02-28 00:00,SERIES_TITLE_LTS_2017_CHEVROLET_CAMARO_SS,camaro_ss_2017,2017 Chevrolet Camaro Ss Limited Series
+291,333,LTS,2018-05-07 00:00,SERIES_TITLE_LTS_FERRARI_F430,quanticfire_f430,Ferrari F430 Limited Series
+292,334,LTS,2018-04-07 00:00,SERIES_TITLE_LTS_FERRARI_J50,flag_j50,Ferrari J50 Limited Series
+297,339,LTS,2018-04-30 00:00,SERIES_TITLE_LTS_FERRARI_F12BERLINETTA,mastare_F12berlinetta,Ferrari F12berlinetta Limited Series
+304,346,LTS,2018-06-16 00:00,SERIES_TITLE_LTS_PORSCHE_911_RSR_2018,mastare_911_rsr_2018,Porsche 911 RSR 2018 Limited Series
+305,347,LTS,2018-05-14 18:00,SERIES_TITLE_LTS_NISSAN_R390_GT1,quanticfire_nissan_r390,Nissan R390 GT1 Limited Series
+306,348,LTS,2018-06-23 00:00,SERIES_TITLE_LTS_LAMBORGHINI_HURACAN,turboburst_huracan_lp610-4,Lamborghini Huracan Limited Series
+307,349,LTS,2018-06-02 00:00,SERIES_TITLE_LTS_FLAG_RACING_F1_GTR,flag_mclaren_f1,McLaren F1 GTR Championship
+318,363,LTS,2018-07-07 00:00,SERIES_TITLE_LTS_FORMULA_E_SEASON_4,formula_e_season_4,Formula E Season 4 (Spark SRT_01E) Championship
+319,364,LTS,2018-07-13 00:00,SERIES_TITLE_LTS_FORMULA_E_SEASON_5,formula_e_season_5,Formula E Gen2 Showcar (Season 5) Championship
+324,369,LTS,2018-08-11 00:00,SERIES_TITLE_LTS_MERCEDES_190E_EVO_II,flag_mercedes_evo,Mercedes 190E Evo II Limited Series
+325,370,LTS,2018-08-04 00:00,SERIES_TITLE_LTS_MERCEDES_SLS_AMG_GT3,mastare_sls_amg,Mercedes SLS AMG GT3 Limited Series
+326,371,LTS,2018-07-28 00:00,SERIES_TITLE_LTS_PORSCHE_959_SPORT,gameonix_porsche_959_s,Porsche 959 Sport Limited Series
+348,393,LTS,2018-08-25 00:00,SERIES_TITLE_LTS_PORSCHE_936,gameonix_porsche_936,Porsche 936 Limited Series
+349,394,LTS,2018-08-20 18:00,SERIES_TITLE_LTS_MCLAREN_600LT,mclaren_p13r,McLaren 600LT Limited Series
+350,395,LTS,2018-09-08 00:00,SERIES_TITLE_LTS_2012_ASTON_MARTIN_VANTAGE_GTE,pvp_astonmartin_gte,2012 Aston Martin Vantage GTE Limited Series
+351,396,LTS,2018-09-15 00:00,SERIES_TITLE_LTS_JAGUAR_PROJECT_8,mastare_project_8,Jaguar XE SV Project 8 Championship
+352,397,LTS,2018-09-29 00:00,SERIES_TITLE_LTS_HOLDEN_COMMODORE_ZB_2018,bathurst_holden,Holden Commodore Zb 2018 Limited Series
+353,398,LTS,2018-09-29 00:00,SERIES_TITLE_LTS_FORD_FG_X_2018,bathurst_ford,Ford Fg X 2018 Limited Series
+354,399,LTS,2018-09-22 00:00,SERIES_TITLE_LTS_NISSAN_ALTIMA_2018,bathurst_nissan,Nissan Altima 2018 Limited Series
+364,409,LTS,2018-11-17 00:00,SERIES_TITLE_LTS_PORSCHE_911_CARRERA_S,maplethorpe_911_carrera_s,Porsche 911 Carrera S Limited Series
+371,416,LTS,2018-10-27 00:00,SERIES_TITLE_LTS_2016_MERCEDES_C63_DTM,maplethorpe_amg_c63,2016 Mercedes C63 DTM Limited Series
+372,417,LTS,2018-10-13 00:00,SERIES_TITLE_LTS_PORSCHE_909_BERGSPYDER,mastare_porsche_909,Porsche 909 Bergspyder Limited Series
+373,418,LTS,2018-11-03 00:00,SERIES_TITLE_LTS_BMW_M4_DTM,mpower_m4,BMW M4 DTM Limited Series
+374,419,LTS,2018-11-10 00:00,SERIES_TITLE_LTS_BMW_M1,mastare_bmw_m1,BMW M1 Limited Series
+375,420,LTS,2018-10-08 18:00,SERIES_TITLE_LTS_BMW_M8_GTE,mastare_bmw_m8,BMW M8 GTE Limited Series
+386,431,LTS,2019-01-05 00:00,SERIES_TITLE_LTS_MCLAREN_MP4_X,mastare_mp4-x,McLaren MP4-X Limited Series
+387,432,LTS,2018-12-08 00:00,SERIES_TITLE_LTS_MCLAREN_MP4_4,maplethorpe_mp4_4,McLaren MP4/4 Limited Series
+389,434,LTS,2018-12-22 00:00,SERIES_TITLE_LTS_KOENIGSEGG_AGERA_R,quanticfire_agera_r,Koenigsegg Agera R Limited Series
+392,437,LTS,2019-01-05 00:00,SERIES_TITLE_LTS_NISSAN_240Z_S30,flag_240z_s30,Nissan 240Z (S30) Limited Series
+393,438,LTS,2018-12-08 00:00,SERIES_TITLE_LTS_NISSAN_300ZX,quanticfire_300zx_z32,Nissan 300ZX Limited Series
+394,439,LTS,2018-11-26 18:00,SERIES_TITLE_LTS_NISSAN_SKYLINE_GTR_V_SPEC,quanticfire_gtr33,Nissan Skyline GTR V Spec Limited Series
+395,440,LTS,2018-12-01 00:00,SERIES_TITLE_LTS_PORSCHE_718_RSK,gameonix_porsche_718,Porsche 718 RSK Limited Series
+396,441,LTS,2018-12-15 00:00,SERIES_TITLE_LTS_NISSAN_GT_R_NISMO_R35,nismo_r35,Nissan GT-R NISMO (R35) Limited Series
+397,442,LTS,2018-12-29 00:00,SERIES_TITLE_LTS_NISSAN_370Z_NISMO,gameonix_370z_nismo_z34,Nissan 370Z NISMO Limited Series
+399,444,LTS,2018-12-22 00:00,SERIES_TITLE_LTS_FERRARI_FXX_K_EVO,flag_fxx-k_evo,Ferrari FXX K Evo Limited Series
+413,459,LTS,2019-01-19 00:00,SERIES_TITLE_LTS_NISSAN_240Z_R3,r3spec_240z,Nissan 240Z R3 Limited Series
+414,460,LTS,2019-02-02 00:00,SERIES_TITLE_LTS_NISSAN_370Z_R3,r3spec_370z,Nissan 370Z R3 Limited Series
+415,461,LTS,2019-01-14 18:00,SERIES_TITLE_LTS_NISSAN_SKYLINE_GTR_R3,r3spec_gtr_r34,Nissan Skyline GTR R3 Limited Series
+416,462,LTS,2019-01-26 00:00,SERIES_TITLE_LTS_NISSAN_GTR_R35_R3,r3spec_gtr_r35,Nissan GTR (R35) R3 Limited Series
+417,463,LTS,2019-02-04 00:00,SERIES_TITLE_LTS_FORD_SHELBY_GT350R_R3,r3_spec_shelby_gt350r,Ford Shelby GT350R R3 Limited Series
+418,464,LTS,2019-01-14 18:00,SERIES_TITLE_LTS_NISSAN_SILVIA_R3,r3spec_silvia,Nissan Silvia R3 Limited Series
+419,465,LTS,2019-01-22 00:00,SERIES_TITLE_LTS_JAGUAR_CX75_R3,r3spec_c-x75,Jaguar C-X75 R3 Limited Series
+420,466,LTS,2019-01-26 00:00,SERIES_TITLE_LTS_LAMBORGHINI_HURACAN_R3,r3spec_huracan,Lamborghini Huracan R3 Limited Series
+431,478,LTS,2019-02-26 00:00,SERIES_TITLE_LTS_FERRARI_812_SUPERFAST,flag_812_superfast,Ferrari 812 Superfast Limited Series
+433,480,LTS,2019-03-04 18:00,SERIES_TITLE_LTS_ACURA_NSX_GT3,imsa_acura_nsx_gt3,Acura NSX GT3 Limited Series
+434,481,LTS,2019-03-09 00:00,SERIES_TITLE_LTS_BMW_M6_GT3,gameonix_bmw_m6_gt3,BMW M6 GT3 Limited Series
+435,482,LTS,2019-03-16 00:00,SERIES_TITLE_LTS_FERRARI_488_GT3,maplethorpe_ferrari_488_gt3,Ferrari 488 GT3 Limited Series
+436,483,LTS,2019-03-23 00:00,SERIES_TITLE_LTS_LAMBORGHINI_HURACAN_GT3,mastare_huracan_gt3,Lamborghini Huracan GT3 Limited Series
+440,487,LTS,2019-02-11 18:00,SERIES_TITLE_LTS_2019_CHEVROLET_CAMARO_NASCAR,daytona_chevy_2019,2019 Chevrolet Camaro NASCAR Limited Series
+441,488,LTS,2019-02-11 18:00,SERIES_TITLE_LTS_2019_FORD_MUSTANG_NASCAR,daytona_mustang_2019,2019 Ford Mustang NASCAR Limited Series
+442,489,LTS,2019-02-11 18:00,SERIES_TITLE_LTS_2019_TOYOTA_CAMRY_NASCAR,daytona_camry_2019,2019 Toyota Camry NASCAR Limited Series
+451,498,LTS,2019-04-20 00:00,SERIES_TITLE_LTS_HONDA_S2000_GT,quanticfire_honda_s2000,Honda S2000 Gt Limited Series
+452,499,LTS,2019-04-06 00:00,SERIES_TITLE_LTS_HONDA_NSX_R,gameonix_honda_nsxr,Honda NSX R Limited Series
+453,500,LTS,2019-04-27 00:00,SERIES_TITLE_LTS_LAMBORGHINI_CENTENARIO,maplethorpe_lamborghini_centenario,Lamborghini Centenario Limited Series
+456,503,LTS,2019-04-20 00:00,SERIES_TITLE_LTS_2018_ACURA_ARX_05,imsa_acura_arx_05_dpi,2018 Acura ARX-05 Limited Series
+459,506,LTS,2019-04-01 18:00,SERIES_TITLE_LTS_2018_CADILLAC_DPI_VR,imsa_cadillac_dpi,2018 Cadillac DPi V.R Limited Series
+467,514,LTS,2019-04-13 00:00,SERIES_TITLE_LTS_2018_MAZDA_RT24_P,imsa_mazda_rt24_p_dpi,2018 Mazda RT24-P Limited Series
+472,519,LTS,2019-05-14 00:00,SERIES_TITLE_LTS_FERRARI_F50,flag_ferrari_f50,Ferrari F50 Limited Series
+473,520,LTS,2019-05-25 00:00,SERIES_TITLE_LTS_LAMBORGHINI_HURACAN_PERFORMANTE,mastare_huracan_performante,Lamborghini Huracan Performante Limited Series
+474,521,LTS,2019-05-18 00:00,SERIES_TITLE_LTS_BUGATTI_CHIRON,maplethorpe_bugatti_chiron,Bugatti Chiron Limited Series
+475,522,LTS,2019-05-27 00:00,SERIES_TITLE_LTS_BUGATTI_EB_110_SUPER_SPORT,flag_bugatti_eb110_ss,Bugatti EB 110 Super Sport Limited Series
+476,523,LTS,2019-05-06 18:00,SERIES_TITLE_LTS_2019_AUDI_TT_RS_COUPE,gameonix_audi_tt_rs,2019 Audi TT RS Coupe Limited Series
+486,533,LTS,2019-06-24 00:00,SERIES_TITLE_LTS_LAMBORGHINI_VENENO,quanticfire_veneno,Lamborghini Veneno Limited Series
+490,537,LTS,2019-06-17 00:00,SERIES_TITLE_LTS_PORSCHE_919_HYBRID_EVO,porsche_919_hybrid_evo,Porsche 919 Hybrid Evo Limited Series
+491,538,LTS,2019-06-03 18:00,SERIES_TITLE_LTS_LANCIA_LC2_COUPE,lancia_lc2,Lancia LC2 Coupe Limited Series
+494,541,LTS,2019-06-08 00:00,SERIES_TITLE_LTS_2019_ASTON_MARTIN_VANTAGE_59,quanticfire_vantage_59,2019 Aston Martin Vantage 59 Limited Series
+502,549,LTS,2019-07-29 00:00,SERIES_TITLE_LTS_LAMBORGHINI_SESTO_ELEMENTO_740,mastare_sesto_elemento,Lamborghini Sesto Elemento Limited Series (v7.4.0)
+506,553,LTS,2019-07-18 00:00,SERIES_TITLE_LTS_MERCEDES_AMG_GT4,mercedes_amg_gt4,Mercedes AMG GT4 Limited Series
+509,556,LTS,2019-07-01 18:00,SERIES_TITLE_LTS_2018_AUDI_R8_LMS_GT4,audi_r8_gt4,2018 Audi R8 LMs GT4 Limited Series
+510,557,LTS,2019-07-07 00:00,SERIES_TITLE_LTS_PORSCHE_718_CAYMAN_GT4_CLUBSPORT,cabletop_porsche_cayman_gt4,Porsche 718 Cayman GT4 Clubsport Limited Series
+511,558,LTS,2019-07-23 00:00,SERIES_TITLE_LTS_2019_ASTON_MARTIN_VANTAGE_GT4,aston_martin_gt4,2019 Aston Martin Vantage GT4 Limited Series
+512,559,LTS,2019-07-13 00:00,SERIES_TITLE_LTS_CHEVROLET_CAMARO_GT4R,maplethorpe_chevrolet_gt4r,Chevrolet Camaro GT4R Limited Series
+518,565,LTS,2019-08-24 00:00,SERIES_TITLE_LTS_LAMBORGHINI_MIURA_745,maplethorpe_miura,Lamborghini Miura Limited Series (v7.4.5)
+519,566,LTS,2019-08-12 00:00,SERIES_TITLE_LTS_LOTUS_3_ELEVEN,lotus_3eleven,Lotus 3-Eleven Limited Series
+520,567,LTS,2019-08-05 18:00,SERIES_TITLE_LTS_PORSCHE_935,mastare_porsche_935,Porsche 935 Limited Series
+523,570,LTS,2019-08-22 00:00,SERIES_TITLE_LTS_2018_PORSCHE_911_GT3_RS,gameonix_porsche_911_gt3_rs,2018 Porsche 911 GT3 RS Limited Series
+524,571,LTS,2019-08-15 00:00,SERIES_TITLE_LTS_2006_MERCEDES_SLR_MCLAREN_722,mastare_merc_slr,2006 Mercedes SLR McLaren 722 Limited Series
+534,582,LTS,2019-10-05 00:00,SERIES_TITLE_LTS_LAMBORGHINI_AVENTADOR,maplethorpe_lambo_aventador,Lamborghini Aventador Limited Series
+537,585,LTS,2019-09-07 00:00,SERIES_TITLE_LTS_FERRARI_500_TRC,quanticfire_trc500,Ferrari 500 TRC Limited Series
+538,586,LTS,2019-09-21 00:00,SERIES_TITLE_LTS_FERRARI_250_GTO,flag_250gto,Ferrari 250 GTO Limited Series
+540,588,LTS,2019-09-28 00:00,SERIES_TITLE_LTS_FERARRI_F40_LM,maplethorpe_f40LM,Ferrari F40 LM Limited Series
+543,591,LTS,2019-09-14 00:00,SERIES_TITLE_LTS_FERARRI_360_MODENA,cabletop_modena_360,Ferrari 360 Modena Limited Series
+556,605,LTS,2019-11-02 00:00,SERIES_TITLE_LTS_2018_ASTON_MARTIN_VANTAGE_GTE,gameonix_2018_vantage_gte,2018 Aston Martin Vantage GTE Limited Series
+557,606,LTS,2019-11-16 00:00,SERIES_TITLE_LTS_2018_FERRARI_488_GTE_EVO,,2018 Ferrari 488 GTE Evo Limited Series
+558,607,LTS,2019-11-09 00:00,SERIES_TITLE_LTS_LAMBORGHINI_COUNTACH,flag_lamborghini_countach,Lamborghini Countach Limited Series
+560,609,LTS,2019-10-19 00:00,SERIES_TITLE_LTS_LAMBORGHINI_AVENTADOR_SV_JOTA,maplethorpe_svj,Lamborghini Aventador SV Jota Limited Series
+561,610,LTS,2019-11-16 00:00,SERIES_TITLE_LTS_2019_FORD_GT_LE_MANS,maplethorpe_ford_gt_lm,2019 Ford Gt Le Mans Limited Series
+599,649,LTS,2019-12-14 00:00,SERIES_TITLE_LTS_2000_HONDA_CIVIC_TYPE_R,maplethorpe_civic_typer,2000 Honda Civic Type R Limited Series
+600,650,LTS,2019-12-30 00:00,SERIES_TITLE_LTS_800_PORSCHE_919_HYBRID_EVO,porsche_919_hybrid_evo,Porsche 919 Hybrid Evo Limited Series (v8.0)
+601,651,LTS,2019-12-02 00:00,SERIES_TITLE_LTS_800_BUGATTI_CHIRON,maplethorpe_bugatti_chiron,Bugatti Chiron Limited Series (v8.0)
+603,653,LTS,2019-12-14 00:00,SERIES_TITLE_LTS_1995_HONDA_INTEGRA_TYPE_R,flag_intergra_dc2_typer,1995 Honda Integra Type R Limited Series
+606,656,LTS,2020-02-08 00:00,SERIES_TITLE_LTS_ASTON_MARTIN_VANTAGE_AMR_PRO,quanticfire_vantage_amr_pro,Aston Martin Vantage Amr Pro Limited Series
+608,658,LTS,2020-02-01 00:00,SERIES_TITLE_LTS_JAGUAR_F_TYPE_SVR,maplethorpe_jaguar_ftype_svr,Jaguar F-Type SVR Limited Series
+609,659,LTS,2020-01-18 00:00,SERIES_TITLE_LTS_BMW_M5,flag_bmw_m5_f90,BMW M5 Limited Series
+610,660,LTS,2020-01-06 18:00,SERIES_TITLE_LTS_BMW_M2_COMPETITION,mastare_bmw_m2,BMW M2 Competition Limited Series
+621,671,LTS,2020-03-21 00:00,SERIES_TITLE_LTS_820_FERRARI_LAFERRARI,flag_laferrari,Ferrari Laferrari Limited Series (v8.2)
+622,672,LTS,2020-03-03 00:00,SERIES_TITLE_LTS_820_FERRARI_F12TDF,mastare_f12_tdf,Ferrari F12tdf Limited Series (v8.2)
+624,674,LTS,2020-03-12 00:00,SERIES_TITLE_LTS_2016_ALFA_ROMEO_GIULIETTA_TCR,gameonix_alfa_giulietta,2016 Alfa Romeo Giulietta TCR Limited Series
+640,690,LTS,2020-04-17 00:00,SERIES_TITLE_LTS_830_MERCEDES_SLR_MCLAREN_722,mastare_merc_slr,Mercedes SLR McLaren 722 Limited Series (v8.3)
+641,691,LTS,2020-05-03 00:00,SERIES_TITLE_LTS_830_MCLAREN_570GT,mastare_570GT,McLaren 570GT Limited Series (v8.3)
+642,692,LTS,2020-04-09 00:00,SERIES_TITLE_LTS_830_MCLAREN_F1_GTR,flag_mclaren_f1,McLaren F1 GTR Limited Series (v8.3)
+658,708,LTS,2020-06-03 00:00,SERIES_TITLE_LTS_840_ASTON_MARTIN_VANTAGE_GT4,aston_martin_gt4,Aston Martin Vantage GT4 Limited Series (v8.4)
+661,711,LTS,2020-05-22 00:00,SERIES_TITLE_LTS_840_CHEVROLET_CAMARO_GT4R,maplethorpe_chevrolet_gt4r,Chevrolet Camaro GT4R Limited Series (v8.4)
+671,721,LTS,2020-06-29 00:00,SERIES_TITLE_LTS_850_2019_FORD_GT_LE_MANS,maplethorpe_ford_gt_lm,2019 Ford Gt Le Mans Limited Series (v8.5)
+672,722,LTS,2020-07-06 00:00,SERIES_TITLE_LTS_850_2018_FERRARI_488_GTE_EVO,flag_ferrari_488_gte,2018 Ferrari 488 GTE Evo Limited Series (v8.5)
+690,743,LTS,2020-07-24 00:00,SERIES_TITLE_LTS_860_FERRARI_F40_LM,flag_f40_lm,Ferrari F40 LM Limited Series (v8.6)
+712,771,LTS,2020-08-25 00:00,SERIES_TITLE_LTS_870_PORSCHE_911_GT2_RS_CLUBSPORT,gameonix_2019_porsche_911_GT2_rs_clubsport,Porsche 911 GT2 RS Clubsport Limited Series (v8.7)
+715,774,LTS,2020-09-01 00:00,SERIES_TITLE_LTS_860_TOYOTA_TS040,maplethorpe_2014_toyota_ts040,Toyota TS040 Hybrid Limited Series (v8.6)
+716,775,LTS,2020-09-28 00:00,SERIES_TITLE_LTS_870_KOENIGSEGG_AGERA_RS,maplethorpe_2016_koeniggsegg_agera_rs,Koenigsegg Agera RS Limited Series (v8.7)
+744,804,LTS,2020-10-26 00:00,SERIES_TITLE_LTS_2020_FORD_SHELBY_GT500,gameonix_2020_ford_shelby_gt500,2020 Ford Shelby Gt500 Limited Series
+762,831,LTS,2021-01-05 00:00,LTS_900_BUGATTI_VEYRON_GSV_SERIES_TITLE,gameonix_bugatti_veyron_gsv,Bugatti Veyron GSV Limited Series (v9.0)
+784,854,LTS,2021-02-09 00:00,LTS_910_LAMBORGHINI_VENENO_SERIES_TITLE,gameonix_2013_lamborghini_veneno,Lamborghini Veneno Limited Series (v9.1)
+785,855,LTS,2021-02-04 00:00,LTS_910_LAMBORGHINI_HURACAN_SUPER_TROFEO_SERIES_TITLE,flags_2018_lamboorghini_huracan_super_trofeo,Lamborghini Huracan Super Trofeo Limited Series (v9.1)
+788,858,LTS,2021-02-24 00:00,LTS_920_MCLAREN_720_S_GT_3_SERIES_TITLE,flags_2019_mclaren_720s_gt3,McLaren 720S GT3 Limited Series (v9.2)
+789,859,LTS,2021-03-09 00:00,LTS_920_MCLAREN_SENNA_GTR_SERIES_TITLE,maplethorpe_2020_mclaren_senna_gtr,McLaren Senna GTR Limited Series (v9.2)
+812,882,LTS,2021-03-29 00:00,LTS_930_PORSCHE_RS_SPYDER_EVO_SERIES_TITLE,maplethorpe_2009_porche_evo_spyder,Porsche RS Spyder Evo Limited Series (v9.3)
+813,883,LTS,2021-04-27 00:00,LTS_930_HENNESSEY_VENOM_GT_SERIES_TITLE,flags_2015_hennessey_venom_gt,Hennessey Venom Gt Limited Series (v9.3)
+829,902,LTS,2021-05-10 00:00,LTS_940_BUGATTI_CHIRON_SPORT_SERIES_TITLE,maplethorpe_2018_bugatti_chiron_sport,Bugatti Chiron Sport Limited Series (v9.4)
+830,903,LTS,2021-05-24 00:00,LTS_940_BUGATTI_CHIRON_SERIES_TITLE,gameonix_2017_bugatti_chiron,Bugatti Chiron Limited Series (v9.4)
+831,904,LTS,2021-06-04 00:00,LTS_940_BUGATTI_EB_110_SUPER_SPORT_SERIES_TITLE,flags_1992_bugatti_eb110_super_sport,Bugatti EB 110 Super Sport Limited Series (v9.4)
+844,917,LTS,2021-07-09 00:00,LTS_950_BRABHAM_BT_62_SERIES_TITLE,maplethorpe_2018_brabham_bt62,Brabham BT62 Limited Series (v9.5)
+846,919,LTS,2021-07-23 00:00,LTS_950_PORSCHE_911_GT_3_R_SERIES_TITLE,gameonix_2019_porsche-911_gt3_r,Porsche 911 GT3 R Limited Series (v9.5)
+847,920,LTS,2021-06-25 00:00,LTS_950_ASTON_MARTIN_VALKYRIE_SERIES_TITLE,gameonix_2020_aston_martin_valkyrie,Aston Martin Valkyrie Limited Series (v9.5)
+1508,1658,LTS,2025-01-30 00:00,ROOKIECHAMPIONSHIP_SERIES_ROADCOLLECTION_SERIES_TITLE,rookie_rc_mini_series,Rookie Championship: Road Collection Mini-Series (Porsche 911 GT3 RS 4.0)
+1509,1659,LTS,2025-01-30 00:00,ROOKIECHAMPIONSHIP_SERIES_MOTORSPORTS_SERIES_TITLE,rookie_ms_mini_series,Rookie Championship: Motorsports Mini-Series (Mercedes-AMG C 63 Touring Car)

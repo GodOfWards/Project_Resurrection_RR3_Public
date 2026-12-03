@@ -1,0 +1,7 @@
+# Trusted APK signing keys for rr3_cc_server.py --trusted-sigs (v5.29).
+# One key per line: a name (A-Z a-z 0-9 _ . -, not "unknown" or "other...")
+# then the certificate's SHA-256 (apksigner verify --print-certs; colons ok).
+# Requests from a key are logged "apk <name>". The server re-reads this file
+# when it changes. Digests are public (in every APK signed with the key).
+devel 0000000000000000000000000000000000000000000000000000000000000000
+tom   0000000000000000000000000000000000000000000000000000000000000000

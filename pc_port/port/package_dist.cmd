@@ -1,0 +1,89 @@
+@echo off
+setlocal enabledelayedexpansion
+
+rem PRR: changed by Project Resurrection (2026-11-30, issue #1223): paths come
+rem PRR: from this script's folder, no longer hard-coded on drive D:.
+rem PRR: dist\ stays next to port\, as before.
+set "PORT_DIR=%~dp0"
+set "PORT_DIR=%PORT_DIR:~0,-1%"
+set "BUILD_DIR=%PORT_DIR%\build"
+for %%d in ("%PORT_DIR%\..") do set "DIST_ROOT=%%~fd\dist"
+set "STAGE_DIR=%DIST_ROOT%\RealRacing3PC"
+set "ZIP_PATH=%DIST_ROOT%\RealRacing3-PC-Port-Win64.zip"
+
+if not exist "%BUILD_DIR%\rr3_pc.exe" (
+    echo [ERROR] Missing %BUILD_DIR%\rr3_pc.exe - build first with port\build.cmd
+    exit /b 1
+)
+
+if exist "%STAGE_DIR%" rmdir /s /q "%STAGE_DIR%"
+if exist "%ZIP_PATH%" del /f /q "%ZIP_PATH%"
+mkdir "%STAGE_DIR%"
+
+copy /y "%BUILD_DIR%\rr3_pc.exe" "%STAGE_DIR%\" >nul
+copy /y "%BUILD_DIR%\SDL2.dll" "%STAGE_DIR%\" >nul
+copy /y "%BUILD_DIR%\libEGL.dll" "%STAGE_DIR%\" >nul
+copy /y "%BUILD_DIR%\libGLESv2.dll" "%STAGE_DIR%\" >nul
+copy /y "%BUILD_DIR%\d3dcompiler_47.dll" "%STAGE_DIR%\" >nul
+copy /y "%PORT_DIR%\README_DIST.txt" "%STAGE_DIR%\README.txt" >nul
+
+> "%STAGE_DIR%\rr3_pc.ini" (
+    echo [display]
+    echo # window_mode: windowed ^| borderless ^| fullscreen
+    echo window_mode=windowed
+    echo # 0 = auto-detect best size fitting your monitor without overflowing
+    echo width=0
+    echo height=0
+    echo vsync=true
+    echo fps_cap=0
+    echo unlock_menu_fps=true
+    echo.
+    echo [graphics]
+    echo # quality_preset: low ^| medium ^| high ^| ultra
+    echo quality_preset=ultra
+    echo render_scale=1.0
+    echo anisotropy=16
+    echo msaa_samples=0
+    echo.
+    echo [logging]
+    echo # verbose_logs: true opens a live console window with detailed engine/JNI/GLES logs
+    echo verbose_logs=false
+    echo.
+    echo [input]
+    echo android_tv_mode=false
+    echo steer_ramp_rate=4.5
+    echo steer_return_rate=7.0
+    echo key_throttle=W
+    echo key_throttle_2=Up
+    echo key_brake=S
+    echo key_brake_2=Space
+    echo key_left=A
+    echo key_left_2=Left
+    echo key_right=D
+    echo key_right_2=Right
+    echo key_camera=C
+    echo key_camera_2=None
+    echo key_rear_view=V
+    echo key_rear_view_2=None
+    echo key_confirm=Return
+    echo key_back=Escape
+    echo key_pause=Escape
+    echo key_pause_2=P
+    echo.
+    echo [updates]
+    echo auto_check_updates=true
+    echo auto_install_updates=false
+    echo.
+    echo [network]
+    echo online_mode=false
+    echo.
+    echo [discord]
+    echo discord_rpc=true
+)
+
+powershell -NoProfile -Command "Compress-Archive -Path '%STAGE_DIR%\*' -DestinationPath '%ZIP_PATH%' -Force"
+if errorlevel 1 exit /b 1
+
+echo [OK] Created clean portable release: %ZIP_PATH%
+powershell -NoProfile -Command "Add-Type -AssemblyName System.IO.Compression.FileSystem; [System.IO.Compression.ZipFile]::OpenRead('%ZIP_PATH%').Entries | Select-Object FullName, Length | Format-Table -AutoSize"
+exit /b 0
