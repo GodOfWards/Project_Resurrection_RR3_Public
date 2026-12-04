@@ -271,3 +271,32 @@ md5 after the change: `bionic_libc.cpp` `59fc6daa24ddd70311235a6b23d93f0a`,
   `FormatAapcs64`.
 - `__read_chk` and `read` pass `count` to `_read` as 32 bits
   (`GetW(2)`). That is upstream's, outside this fix.
+
+## 7. Since upstream v1.4.0, 32-bit (merged 2026-12-03)
+
+Upstream `cc69c45` adds an ARMv7 guest. Every shim reads its arguments
+with `GetX`, which on ARM32 returns R0–R3 or a 32-bit stack word,
+zero-extended; pointers are guest addresses in a low-4GB arena that is
+identity-mapped, so they are host pointers. What that meant for S6
+(merge items 8–10 in
+[pc-upstream-merges-details.md](pc-upstream-merges-details.md)):
+
+| Where | Upstream on ARM32 | Now |
+|---|---|---|
+| `__memcpy_chk`, `__memmove_chk`, `__memset_chk` (`bionic_libc.cpp:1853`) | the plain `do_memcpy`/`do_memmove`/`do_memset` | `mem_chk32`: `PrrCheckBufferAccess(name, "write into", n, dst_len)` first; on failure returns with nothing written (R0 still `dst`) |
+| `__strlen_chk` (`:1874`) | plain `strlen` | `len >= s_len` is fatal, same message as ARM64 |
+| `%n` in `FormatAapcs64` (`:786`) | wrote `out.size()` through the pointer (int or long long by `lcount`) | refused; argument consumed with `NextPtr` (4 bytes on ARM32; `NextU64` would align to an even register and take 8) |
+| `__fwrite_chk` (`:2734`) | (ours) overflow vs host `SIZE_MAX` | vs `UINT32_MAX` on ARM32 |
+| `__read_chk` (`:2819`) | (ours) `count > INT64_MAX` | `count > INT32_MAX` on ARM32 |
+| `EOVERFLOW` in `PrrPutFormatted` (`:804`) | (ours) `tls_bionic_errno` | `SetBionicErrno`, which writes the ARM32 guest's TLS errno |
+
+Shared by both ABIs and unchanged: the string `_chk` shims, `__vsnprintf_chk`
+(now reads the `va_list` with upstream's `FromVaList(c, GetX(5))`; on
+ARM32 a `va_list` is a pointer passed by value), `__vsprintf_chk`, the
+`FD_*_chk` shims (`fd` read with `GetW` as an `int`).
+
+"Size unknown" on ARM32 is `(size_t)-1` = `0xFFFFFFFF`, zero-extended to
+4294967295: no 32-bit claim exceeds it, as on ARM64.
+
+Test: `TestArm32PrrChecks` in `tests/test_bionic_vfs.cpp` (Windows, not
+run here); list in the merge details. **Untested until Tom builds it.**

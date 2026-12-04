@@ -6,7 +6,7 @@ bytes / `Permission denied`** after a reinstall, and to **save a crash log**
 when the game closes. Detailed version (why, every step explained,
 troubleshooting): [details/rish-guide-details.md](details/rish-guide-details.md)
 (every detailed doc is in [`details/`](details/)). Issue
-[#59](https://github.com/GodOfWards/Project-Real-Resurrection-RR3/issues/59).
+[#59](https://github.com/GodOfWards/Project-Resurrection-RR3/issues/59).
 
 > **One APK for every GPU.** Based on the latest `develified.apk` from the
 > [Project Resurrection Discord](https://discord.com/invite/project-resurrection-official-server-1482888689854971997).

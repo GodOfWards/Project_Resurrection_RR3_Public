@@ -72,6 +72,44 @@ int main() {
     CHECK(PortWorkBinsRoot(wb) == (v / "work_bins").lexically_normal());
     CHECK(PortFolderHoldsOnlyPortEntries(v / "work_bins", PortFolderKind::WorkBins, wb));
 
+    // --- PRR (issue #1223, upstream cc69c45): a 32-bit version's lib\armeabi-v7a ---
+    // Same root (two levels up), same content rule (only *.so), marked the same way.
+    const fs::path v32 = tmp / "versions" / "RR3-v4.0.0-armv7";
+    const fs::path wb32 = v32 / "work_bins" / "lib" / "armeabi-v7a";
+    Touch(wb32 / "libRealRacing3.so");
+    Touch(wb32 / "libfmodex.so");
+    CHECK(PortWorkBinsRoot(wb32) == (v32 / "work_bins").lexically_normal());
+    CHECK(PortWorkBinsIsNested(wb32));
+    CHECK(PortWorkBinsRoot(v32 / "work_bins" / "lib" / "ARMEABI-V7A") == (v32 / "work_bins").lexically_normal());
+    CHECK(PortFolderHoldsOnlyPortEntries(v32 / "work_bins", PortFolderKind::WorkBins, wb32));
+    MarkPortFolderIfOurs(PortWorkBinsRoot(wb32), PortFolderKind::WorkBins, wb32);
+    CHECK(HasPortFolderMarker(v32 / "work_bins"));
+    CHECK(!HasPortFolderMarker(wb32));  // the root is marked, not the ABI folder
+    // Both ABI folders at once (a version re-extracted from an older build): still the port's.
+    Touch(v32 / "work_bins" / "lib" / "arm64-v8a" / "libRealRacing3.so");
+    CHECK(PortFolderHoldsOnlyPortEntries(v32 / "work_bins", PortFolderKind::WorkBins, wb32));
+    // An empty ABI folder (what New makes) is fine too.
+    fs::remove_all(v32 / "work_bins" / "lib" / "arm64-v8a", ec);
+    fs::create_directories(v32 / "work_bins" / "lib" / "arm64-v8a", ec);
+    CHECK(PortFolderHoldsOnlyPortEntries(v32 / "work_bins", PortFolderKind::WorkBins, wb32));
+    // Not an ABI name, a non-.so file, a subfolder, a file named lib\armeabi-v7a: refused.
+    fs::create_directories(v32 / "work_bins" / "lib" / "x86", ec);
+    CHECK(!PortFolderHoldsOnlyPortEntries(v32 / "work_bins", PortFolderKind::WorkBins, wb32));
+    fs::remove_all(v32 / "work_bins" / "lib" / "x86", ec);
+    Touch(wb32 / "notes.txt");
+    CHECK(!PortFolderHoldsOnlyPortEntries(v32 / "work_bins", PortFolderKind::WorkBins, wb32));
+    fs::remove(wb32 / "notes.txt", ec);
+    fs::create_directories(wb32 / "sub", ec);
+    CHECK(!PortFolderHoldsOnlyPortEntries(v32 / "work_bins", PortFolderKind::WorkBins, wb32));
+    fs::remove_all(wb32 / "sub", ec);
+    Touch(v32 / "work_bins" / "lib" / "armeabi");  // a file where an ABI folder could be
+    CHECK(!PortFolderHoldsOnlyPortEntries(v32 / "work_bins", PortFolderKind::WorkBins, wb32));
+    fs::remove(v32 / "work_bins" / "lib" / "armeabi", ec);
+    CHECK(PortFolderHoldsOnlyPortEntries(v32 / "work_bins", PortFolderKind::WorkBins, wb32));
+    // Look-alike leaf names are not nested roots: the folder itself is the root.
+    CHECK(PortWorkBinsRoot(tmp / "x" / "lib" / "armeabi") == (tmp / "x" / "lib" / "armeabi").lexically_normal());
+    CHECK(PortWorkBinsRoot(tmp / "x" / "libs" / "armeabi-v7a") == (tmp / "x" / "libs" / "armeabi-v7a").lexically_normal());
+
     // --- Anything else in the version folder: not the port's ---
     const fs::path w = tmp / "versions" / "Other";
     fs::create_directories(w / "userdata", ec);

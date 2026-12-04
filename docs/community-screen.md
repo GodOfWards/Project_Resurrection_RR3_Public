@@ -4,7 +4,7 @@ The Community screen (main menu, the group-of-people icon) has seven
 buttons that all pointed at EA. `tools/rr3_community.py` turns them into
 Project Resurrection links. Detailed version:
 [details/community-screen-details.md](details/community-screen-details.md) (every detailed doc is in [`details/`](details/)).
-Issue: [#145](https://github.com/GodOfWards/Project-Real-Resurrection-RR3/issues/145).
+Issue: [#145](https://github.com/GodOfWards/Project-Resurrection-RR3/issues/145).
 Research note: [analysis/community-screen.md](../analysis/community-screen.md).
 
 **Status:** `rr3_community.py` **v2** written 2026-11-09 (Tom: the second

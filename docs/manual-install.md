@@ -3,7 +3,8 @@
 For when the game's own download doesn't work: put the game data for your
 phone's GPU into `Android/data` by hand, from a data zip, while keeping
 your save and login key. Normally you don't need this: our APK downloads
-its data by itself. Detailed version (why, what's in the zips, more
+its data by itself. Coming from EA's Play Store game with its data
+already downloaded: [migrate.md](migrate.md) keeps that data. Detailed version (why, what's in the zips, more
 failures): [details/manual-install-details.md](details/manual-install-details.md)
 (every detailed doc is in [`details/`](details/)). For the PRR site at
 `/manual-install` (source: [website/manual-install.markdown](website/manual-install.markdown)).

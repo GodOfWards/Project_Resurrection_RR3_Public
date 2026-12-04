@@ -109,6 +109,8 @@ Now, you need to have one of these to be able to back up your saves or repair yo
 
 *note: if your phone is Android 10 or lower, you dont need Shizuku or a PC: a normal file manager can open `Android/data`*
 
+Project Resurrection is open source: our docs and tools are in the [public repository](https://github.com/GodOfWards/Project_Resurrection_RR3_Public).
+
 # 1) {{ page.1-name }}
 
 <h3 class="leftpadonce" id="{{ page.11-handle }}"> 1.1) {{ page.11-name }} </h3>
@@ -117,9 +119,11 @@ First of all, you will need to download our custom APK from <a href="https://rr3
 
 In case you dont have any installed assets already, you should be good to go with just waiting for the game to grab the assets from our custom CDN server.
 
-If you have already installed a Project Resurrection APK before, you can just install it by updating with no additional setup needed. **Don't uninstall first, and never use "Clear data"**: that makes a new login key and the server won't recognise your phone (Player ID shows `CCDI0`).
+If you have already installed a Project Resurrection APK before, or `develified.apk`, you can just install it by updating with no additional setup needed. **Don't uninstall first, and never use "Clear data"**: that makes a new login key and the server won't recognise your phone (Player ID shows `CCDI0`).
 
-However, if you have a vanilla copy of the game installed (for example the original `develified.apk`), our custom APK cannot be installed on top of it due to signature conflicts. Then:
+Coming from **EA's Play Store game (14.0.1)** with its game data already downloaded? [Move from EA's game](/migrate/) keeps that data, so you don't download it again.
+
+However, if you have a copy of the game signed by someone else installed (for example EA's Play Store game), our custom APK cannot be installed on top of it due to signature conflicts. Then:
 
 1. Back up your whole `files/doc` folder <a href="#{{ page.12-handle }}"> (1.2) </a>.
 2. Uninstall the game and install our APK.

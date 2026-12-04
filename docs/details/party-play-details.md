@@ -5,7 +5,7 @@ changes, and the debug menu entries that already exist. Research only: no
 patch yet, and nothing here is tested in game (static reading of the lib).
 Summary: [party-play.md](../party-play.md). This is also the research note
 (no separate `analysis/` copy).
-Issue: [#126](https://github.com/GodOfWards/Project-Real-Resurrection-RR3/issues/126).
+Issue: [#126](https://github.com/GodOfWards/Project-Resurrection-RR3/issues/126).
 
 Based on the latest `develified.apk` from the
 [Project Resurrection Discord](https://discord.com/invite/project-resurrection-official-server-1482888689854971997)
@@ -22,7 +22,7 @@ Stay true to what Party Play does: **one device, one screen split 2–4 ways,
 each player on their own game controller**, AI opponents optional. Two phones
 racing each other on their own screens is not Party Play. That is online
 multiplayer, tracked separately in
-[#86](https://github.com/GodOfWards/Project-Real-Resurrection-RR3/issues/86).
+[#86](https://github.com/GodOfWards/Project-Resurrection-RR3/issues/86).
 
 ## What the game text says
 

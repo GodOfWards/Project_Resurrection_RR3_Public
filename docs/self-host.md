@@ -5,7 +5,9 @@
 
 How to run your own Cloudcell server (CC, `rr3_cc_server.py`) and
 multiplayer server (MP, `rr3_mp_server.py`), and point your own copy of
-the game at them with `rr3_repoint.py`. For a private server among
+the game at them with `rr3_repoint.py`. The tools are in the public
+repository, [GodOfWards/Project_Resurrection_RR3_Public](https://github.com/GodOfWards/Project_Resurrection_RR3_Public)
+(made from this repo by public-export.md). For a private server among
 friends, this guide recommends **Tailscale**. Every step and command is
 in [details/self-host-details.md](details/self-host-details.md). For the
 PRR site at `/server` (source:
@@ -19,6 +21,113 @@ multiplayer lobby tests over Tailscale (b34,
 your own CA on your own server, Tailscale machine sharing, and MagicDNS
 name resolution in game have not been tested (the b24 and b34 tests used
 the server's Tailscale IP address, not a name).
+
+## Quick start
+
+A server for you and your friends over Tailscale, from one Linux PC
+(Ubuntu or Debian), in eight steps (the same text as the site's `/server` quick start).
+Windows isn't covered yet. **Not
+tested end to end yet:** if a step fails, tell us where.
+
+**1. Install what you need** (once):
+
+```sh
+sudo apt install git python3 python3-cryptography unzip zip openssl zipalign apksigner
+```
+
+**2. Get the tools** from the [public repository](https://github.com/GodOfWards/Project_Resurrection_RR3_Public):
+
+```sh
+git clone https://github.com/GodOfWards/Project_Resurrection_RR3_Public prr
+cd prr
+mkdir -p my
+```
+
+**3. Set up Tailscale** on the PC
+([download](https://tailscale.com/download)) and sign in. In the
+admin console, on the Machines page, give the PC a short name (for
+example `rr3`) and check that MagicDNS is on (DNS page). Copy the PC's
+full name, `MACHINE.TAILNET.ts.net`. It must be **at most 19
+characters**, so that `https://` plus the name fits the game's site
+address. Then, in every terminal you use below:
+
+```sh
+NAME=rr3.tail1234.ts.net     # your PC's full name
+```
+
+**4. Make your own certificate authority (CA)** and the server's
+certificate. `ca` and `server` ask for a passphrase: pick one and keep
+it. Keep `my/ca/` private and backed up: anyone with its key can make
+certificates your build trusts.
+
+```sh
+cd my
+python3 ../tools/rr3_ca.py ca ca/ --name "My RR3 server CA"
+python3 ../tools/rr3_ca.py server ca/ server/ --host $NAME
+python3 ../tools/rr3_ca.py bundle ca-bundle.pem ca/prr-ca.pem
+python3 ../tools/rr3_cleartext.py make apk-res/ --ca ca-bundle.pem --host $NAME
+```
+
+**5. Point the game at your PC.** Download our latest APK from
+[Getting started](website/getting_started.markdown) on the PRR site into `my/` as `game.apk`, then:
+
+```sh
+unzip -o game.apk lib/arm64-v8a/libRealRacing3.so -d orig/
+mkdir -p apk-res/lib/arm64-v8a
+python3 ../tools/rr3_repoint.py patch orig/lib/arm64-v8a/libRealRacing3.so \
+    apk-res/lib/arm64-v8a/libRealRacing3.so \
+    --cc-host $NAME --cdn-host $NAME --mp-host $NAME \
+    --site-url https://$NAME --update-url https://$NAME/u
+python3 ../tools/rr3_repoint.py check apk-res/lib/arm64-v8a/libRealRacing3.so
+```
+
+**6. Build and sign your APK.** The first time, this also makes your
+signing key (`key.pk8`, `cert.pem`). Keep it and always sign with it:
+a build signed with another key is a different player.
+
+```sh
+cd apk-res
+zip -d ../game.apk 'META-INF/MANIFEST.MF' 'META-INF/*.SF' 'META-INF/*.RSA' 'META-INF/*.EC'
+zip -0 ../game.apk lib/arm64-v8a/libRealRacing3.so
+zip ../game.apk res/raw/keep_arcore.xml res/xml/network_security_config.xml res/xml/network_security_config_ad_tech.xml
+cd ..
+python3 ../tools/rr3_cleartext.py check game.apk
+[ -f key.pk8 ] || { openssl req -x509 -newkey rsa:2048 -nodes -keyout key.pem -out cert.pem -days 10000 -subj /CN=rr3 && openssl pkcs8 -topk8 -nocrypt -in key.pem -outform DER -out key.pk8; }
+zipalign -p -f 4 game.apk aligned.apk
+apksigner sign --key key.pk8 --cert cert.pem --out rr3-myserver.apk aligned.apk
+```
+
+**7. Start the servers.** CC in one terminal, MP in a second one, both
+from `tools/`:
+
+```sh
+cd ../tools
+python3 rr3_cc_server.py --answer --bind "$(tailscale ip -4)" \
+    --tls-cert ../my/server/server-chain.pem --tls-key ../my/server/server.key \
+    --site-host $NAME --save-key-lib ../my/orig/lib/arm64-v8a/libRealRacing3.so \
+    --admin-key data/prr-admin.key
+```
+```sh
+cd prr/tools
+python3 rr3_mp_server.py --bind "$(tailscale ip -4)"
+```
+
+On its first start CC makes `tools/server.key`, your players' key. Back
+it up: with a new one, every player starts over. Online Multiplayer also
+needs `--omp` on CC ([Steps](#steps), step 2).
+
+**8. Invite your friends.** Share the PC with each friend from the
+Machines page. Each friend installs Tailscale on the phone, signs in with
+their own account, accepts the share and keeps Tailscale on while
+playing. Send them `my/rr3-myserver.apk`. It can't update over a build
+signed by someone else (ours included): back up the game first, then
+uninstall it and install yours. Everyone starts with a new player on
+your server.
+
+The rest of this doc, and
+[details/self-host-details.md](details/self-host-details.md), explain each choice: other routes (a public
+server, home Wi-Fi), host name limits, certificates, and what your own
+server won't have.
 
 ## What you need
 

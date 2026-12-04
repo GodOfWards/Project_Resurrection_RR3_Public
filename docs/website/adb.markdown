@@ -109,7 +109,7 @@ your phone's serial number.
    ```
    `Success` means done. The phone may show Play Protect: allow it.
 4. `INSTALL_FAILED_UPDATE_INCOMPATIBLE`: the installed game has another
-   signature (for example the original `develified.apk`). **Don't
+   signature (for example EA's Play Store game). **Don't
    uninstall yet.** Back up first (Part 4), then:
    ```powershell
    adb uninstall com.ea.games.r3_row

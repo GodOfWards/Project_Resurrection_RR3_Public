@@ -747,7 +747,11 @@ Steps:
    hex characters, one use, dropped after 1 hour (`SAVE_SLOT_TTL`); a
    member holds at most 2 open keys (`SAVE_SLOTS_PER_MEMBER`, a new one
    drops the oldest), all members 64 (`SAVE_SLOTS_MAX`). Keys are kept in
-   `<dir>/slots.json`, so they survive a restart. The sync has passed every
+   `<dir>/slots.json`, so they survive a restart. Since CC v7.12 (#1413
+   F2), a change only marks `slots.json` and the data writer writes it
+   (every ~5 s and at stop), outside the server lock and the saves lock.
+   A crash loses at most those seconds of keys; the phone then gets 404
+   and asks again. The sync has passed every
    gate before `answer_for()` runs (blocklist, build allowlist,
    attestation when enforced). A player without a player key (no Android
    or Synergy id, member 1) gets no slot: the 10660 is left unanswered and
@@ -771,7 +775,16 @@ Steps:
      week to go back. Files of days older than that go at the member's
      next upload or pin, not on a timer.
    The file is written outside the server's lock (the store has its own),
-   so a 9 MB upload doesn't hold other requests. `--save` never records a
+   so a 9 MB upload doesn't hold other requests. Since CC v7.12 (#1413
+   F2), it is also written outside the store's own lock (`store_upload()`):
+   - The write, the fsync and a `save_check` of the new version run
+     before the saves lock is taken.
+   - Under the lock run only the rename, the iPhone mark, the check
+     result into the cache (so the next 47 doesn't unpack the file under
+     both locks) and `trim()`.
+   - The folder's fsync comes after.
+   - Before, a slow disk kept the saves lock busy, and syncs with 10660,
+     10661, 47 or 22 (and link) wait for it inside the server lock. `--save` never records a
    save PUT's body. Answer 200 (the phone takes 200..204 as done).
 3. **10661/5639, upload done.** The payload starts with the slot key (str);
    the rest is only measured. Reply `u32 1`; the key is dropped. The log

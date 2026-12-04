@@ -3,7 +3,7 @@
 How the Community screen's seven buttons work, where each link comes from,
 the server reply that changes them, and the patch that turns a button into
 Party Play. Summary: [community-screen.md](../community-screen.md). Issue:
-[#145](https://github.com/GodOfWards/Project-Real-Resurrection-RR3/issues/145).
+[#145](https://github.com/GodOfWards/Project-Resurrection-RR3/issues/145).
 Research note: [analysis/community-screen.md](../../analysis/community-screen.md).
 
 Real Racing 3 v14.0.1, Android arm64 (`com.ea.games.r3_row`, Project Resurrection).

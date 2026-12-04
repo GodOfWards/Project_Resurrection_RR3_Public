@@ -209,3 +209,23 @@ never read. **New version** sets `userdata_dir` to the new
 `versions\<id>\userdata` and no data folder, so the allowed folders
 follow it with no change
 ([pc-upstream-merges-details.md](pc-upstream-merges-details.md), item 19).
+
+## 8. Since upstream v1.4.0, 32-bit (merged 2026-12-03)
+
+- **Shims:** every path-taking shim is shared by both ABIs and still
+  resolves through `ResolveRead`/`ResolveWrite`/`ResolveReadDirs`:
+  `fopen`, `open`/`__open_2`, `stat`/`lstat` (ARM32 fills
+  `BionicStat32`), `access`, `opendir`, `mkdir`, `rmdir`, `unlink`,
+  `remove`, `rename`, `truncate`, `realpath`, `gzopen`. New shims:
+  `chown`, `utime` return 0 and touch nothing; `writev`, `lseek`, `ftime`
+  take no path. `statfs`/`statvfs` fill fixed numbers (no host call).
+- **errno:** on ARM32 errno is a word in the guest thread's TLS block
+  (`CpuRuntime::CurrentThreadErrnoPtr`), written by upstream's
+  `SetBionicErrno`. Our refused-path lines wrote `tls_bionic_errno` (the
+  ARM64 variable): changed to `SetBionicErrno` in `fopen`, `open`,
+  `stat`, `opendir`, `gzopen` (merge item 10).
+- **`vfs.cpp`:** merged clean. `Initialize(ro, ud, is_arm32)` writes an
+  ARMv7 `/proc/cpuinfo`; the confinement is untouched.
+- **Tests:** `TestArm32PrrChecks` (Windows): refused `fopen` read/write,
+  `open`, `stat`, `access`, `opendir`, `gzopen` with errno read through
+  the guest's `__errno`; an allowed read opens. Not run here.

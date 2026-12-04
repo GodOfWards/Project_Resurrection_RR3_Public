@@ -12,7 +12,8 @@ show_in_topbar: false
 For when the game's own download doesn't work: put the game data for your
 phone's GPU into `Android/data` by hand, from a data zip, while keeping
 your save and login key. Normally you don't need this: our APK downloads
-its data by itself.
+its data by itself. Coming from EA's Play Store game with its data
+already downloaded: [Move from EA's game](/migrate/) keeps that data.
 
 Problems? See [Known issues](/known-issues/) and the
 [troubleshooting guide](/troubleshoot/).

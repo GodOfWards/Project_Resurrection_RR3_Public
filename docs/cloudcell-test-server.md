@@ -291,6 +291,12 @@ game's own update check. **Works in game** with v5.32 (Tom, b48,
 - Put the files under DIR with their game path: `DIR/data/events.dat.nct`
   is offered as `/data/events.dat.nct`. They are read again when they
   change (the next phone start picks up the new md5).
+  - Since CC v7.11 (#1413), CC builds the sets once at start. After that,
+    an `asset-scan` thread looks at the folders once a second and
+    rebuilds a changed set outside the server lock.
+  - Before, the asset GETs and update checks did this while holding the
+    lock, so a rebuild (zlib level 9 of every file) kept every phone
+    waiting.
 - The server answers the update check (subsync 10449) with
   `asset_list_updates.txt` and the list's md5. A phone whose copy differs
   downloads the list and a pack from **its CDN host**, so that host must

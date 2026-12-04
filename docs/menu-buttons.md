@@ -4,9 +4,9 @@ What every button on three menu screens does, which ones still work now
 that EA's services are gone, and which can be reused for Project
 Resurrection features. Detailed version (every id and address):
 [details/menu-buttons-details.md](details/menu-buttons-details.md).
-Issues: [#145](https://github.com/GodOfWards/Project-Real-Resurrection-RR3/issues/145)
-(button map, Community), [#348](https://github.com/GodOfWards/Project-Real-Resurrection-RR3/issues/348)
-(Google Play removal), [#126](https://github.com/GodOfWards/Project-Real-Resurrection-RR3/issues/126)
+Issues: [#145](https://github.com/GodOfWards/Project-Resurrection-RR3/issues/145)
+(button map, Community), [#348](https://github.com/GodOfWards/Project-Resurrection-RR3/issues/348)
+(Google Play removal), [#126](https://github.com/GodOfWards/Project-Resurrection-RR3/issues/126)
 (Party Play).
 
 **Status: research only.** Static reading of the lib and `classes2.dex`

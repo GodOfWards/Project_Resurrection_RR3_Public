@@ -96,7 +96,7 @@ to expect, and more failures. Windows 10/11 and PowerShell only for now.
   devel with the same key, so later builds update normally
   ([installing.md](../installing.md)).
 - **`INSTALL_FAILED_UPDATE_INCOMPATIBLE`:** the installed game is signed
-  with another key (the original `develified.apk`, or an own-key build).
+  with another key (EA's Play Store game, or an own-key build).
   Uninstalling deletes `Android/data/com.ea.games.r3_row`, so back up
   first. Never re-sign our APK to get around this: other keys are refused
   by our server and make you a new player

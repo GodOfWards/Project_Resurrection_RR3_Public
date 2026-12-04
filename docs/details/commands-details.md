@@ -105,9 +105,9 @@ Devel builds (public and test) are all signed with devel's key, so each
 installs as an update over the last.
 
 If Android says "App not installed" or "package conflict", the installed
-game was signed with another key (the original `develified.apk`, your own
+game was signed with another key (EA's Play Store game, your own
 build, or someone else's). That needs the one-time back up, uninstall, install, restore
-from [installing-details.md](installing-details.md#2-first-install-coming-from-the-original-develifiedapk),
+from [installing-details.md](installing-details.md#2-first-install-coming-from-a-game-signed-with-another-key),
 using template 5 for the backup and restore. A `versionCode` lower than the
 installed one is refused as a downgrade.
 

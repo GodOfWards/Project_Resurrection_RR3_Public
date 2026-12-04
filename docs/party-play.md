@@ -7,7 +7,7 @@ menu and b52 the limited one (`trim` v5). Party Play is RR3's local multiplayer:
 split 2 to 4 ways, each player on their own game controller, with optional
 AI opponents. Detailed version:
 [details/party-play-details.md](details/party-play-details.md) (every detailed doc is in [`details/`](details/)).
-Issue: [#126](https://github.com/GodOfWards/Project-Real-Resurrection-RR3/issues/126).
+Issue: [#126](https://github.com/GodOfWards/Project-Resurrection-RR3/issues/126).
 
 Based on the latest `develified.apk` from the
 [Project Resurrection Discord](https://discord.com/invite/project-resurrection-official-server-1482888689854971997)
@@ -21,7 +21,7 @@ Based on the latest `develified.apk` from the
 We keep Party Play as the game made it: one screen, game controllers. Two
 phones racing each other on their own screens is not Party Play; that is
 online multiplayer
-([#86](https://github.com/GodOfWards/Project-Real-Resurrection-RR3/issues/86)).
+([#86](https://github.com/GodOfWards/Project-Resurrection-RR3/issues/86)).
 The Apple TV "Party Play (Wi-Fi)" let iPhones join, but only as controllers.
 The race still ran on the TV.
 
@@ -58,7 +58,7 @@ Party Play category). Not b50: it can no longer sync.
    controls which car.
 
 Report the result on
-[#126](https://github.com/GodOfWards/Project-Real-Resurrection-RR3/issues/126).
+[#126](https://github.com/GodOfWards/Project-Resurrection-RR3/issues/126).
 **Pick Force Zero Players** to go back to normal (the forced number is
 probably also lost when the game restarts).
 

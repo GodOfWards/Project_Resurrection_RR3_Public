@@ -920,6 +920,43 @@ void TestConfigQualityVerboseAndDistTools() {
             CHECK(!cleared);
             CHECK(fs::is_regular_file(ud_ov / ".depot" / "downloaded.dat", ec));
         }
+
+        // Verify 32-bit ARMv7 APK extraction + status detection when v3.6.0 APK is present locally
+        const fs::path apk360(R"(D:\Real Racing 3\com.ea.games.r3_row. 3.6.0 .apk)");
+        const fs::path data360(R"(D:\Real Racing 3\com.ea.games.r3_row)");
+        if (fs::is_regular_file(apk360, ec) && fs::is_directory(data360 / ".depot", ec)) {
+            const fs::path base32 = tmp / "port_arm32";
+            fs::create_directories(base32, ec);
+            PcConfig c32;
+            c32.readonly_files_dir = data360.string();
+            std::string prof_id, emsg;
+            CHECK(ExtractApkToVersionProfile(apk360, base32, c32, prof_id, emsg));
+            CHECK(fs::is_regular_file(base32 / "versions" / prof_id / "work_bins" / "lib" / "armeabi-v7a" / "libRealRacing3.so", ec));
+            GuestArch detected = GuestArch::Arm64;
+            CHECK(ElfLoader::DetectElfArch(base32 / "versions" / prof_id / "work_bins" / "lib" / "armeabi-v7a" / "libRealRacing3.so", detected));
+            CHECK(detected == GuestArch::Arm32);
+
+            GameDataStatus st32 = CheckGameDataStatus(c32);
+            CHECK(st32.CanLaunch() && st32.is_arm32);
+            CHECK(st32.summary.find("32-bit") != std::string::npos);
+
+            // PRR (issue #1223, V4): the work_bins root is marked (not lib\armeabi-v7a), and
+            // Extract's deletes of the ABI folders are refused when a folder holds a file of
+            // the player's: nothing is deleted.
+            const fs::path v32 = base32 / "versions" / prof_id;
+            CHECK(fs::is_regular_file(v32 / "work_bins" / ".prr-port-folder", ec));
+            CHECK(!fs::exists(v32 / "work_bins" / "lib" / "armeabi-v7a" / ".prr-port-folder", ec));
+            { std::ofstream mine(v32 / "work_bins" / "lib" / "armeabi-v7a" / "notes.txt"); mine << "mine"; }
+            PcConfig c32b = c32;
+            std::string prof_b, emsg_b;
+            CHECK(!ExtractApkToVersionProfile(apk360, base32, c32b, prof_b, emsg_b));
+            CHECK(emsg_b.find("Refused") != std::string::npos);
+            CHECK(fs::is_regular_file(v32 / "work_bins" / "lib" / "armeabi-v7a" / "notes.txt", ec));
+            CHECK(fs::is_regular_file(v32 / "work_bins" / "lib" / "armeabi-v7a" / "libRealRacing3.so", ec));
+            fs::remove(v32 / "work_bins" / "lib" / "armeabi-v7a" / "notes.txt", ec);
+            // Clean again: the same extraction goes through.
+            CHECK(ExtractApkToVersionProfile(apk360, base32, c32b, prof_b, emsg_b));
+        }
     }
 
     fs::remove_all(tmp, ec);

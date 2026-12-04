@@ -4,9 +4,9 @@ Every button's widget id, click case and action on the Community, Help &
 About and Settings screens, the setup code that hides buttons, and where
 the Google Play sign-in comes from. Summary:
 [menu-buttons.md](../menu-buttons.md). Issues:
-[#145](https://github.com/GodOfWards/Project-Real-Resurrection-RR3/issues/145),
-[#348](https://github.com/GodOfWards/Project-Real-Resurrection-RR3/issues/348),
-[#126](https://github.com/GodOfWards/Project-Real-Resurrection-RR3/issues/126).
+[#145](https://github.com/GodOfWards/Project-Resurrection-RR3/issues/145),
+[#348](https://github.com/GodOfWards/Project-Resurrection-RR3/issues/348),
+[#126](https://github.com/GodOfWards/Project-Resurrection-RR3/issues/126).
 
 Real Racing 3 v14.0.1, Android arm64 (`com.ea.games.r3_row`, Project Resurrection).
 

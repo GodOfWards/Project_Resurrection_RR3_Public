@@ -14,8 +14,8 @@ set(BOOST_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/third_party/boost" CACHE PATH "" FOR
 set(Boost_INCLUDE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/third_party/boost" CACHE PATH "" FORCE)
 set(Boost_NO_SYSTEM_PATHS ON CACHE BOOL "" FORCE)
 
-# ---- Dynarmic (A64 only, bundled externals) ----
-set(DYNARMIC_FRONTENDS "A64" CACHE STRING "" FORCE)
+# ---- Dynarmic (A32 + A64, bundled externals) ----
+set(DYNARMIC_FRONTENDS "A32;A64" CACHE STRING "" FORCE)
 set(DYNARMIC_TESTS OFF CACHE BOOL "" FORCE)
 set(DYNARMIC_USE_BUNDLED_EXTERNALS ON CACHE BOOL "" FORCE)
 set(DYNARMIC_WARNINGS_AS_ERRORS OFF CACHE BOOL "" FORCE)
@@ -238,3 +238,15 @@ target_link_libraries(test_clear_data PRIVATE rr3_config_lib)
 # ---- PRR: version folders (upstream 1.3.1, issue #1223): plain C++, no dependencies ----
 add_executable(test_version_profiles tests/test_version_profiles.cpp)
 target_include_directories(test_version_profiles PRIVATE src)
+
+# ---- PRR: stack canary values (X5, pc_port/docs/pc-stack-canary.md): plain C++, no dependencies ----
+add_executable(test_stack_canary tests/test_stack_canary.cpp)
+target_include_directories(test_stack_canary PRIVATE src)
+
+# ---- PRR: Extract's lib folder, copy before delete (X2, pc_port/docs/pc-extract-copy-first.md): plain C++ ----
+add_executable(test_abi_swap tests/test_abi_swap.cpp)
+target_include_directories(test_abi_swap PRIVATE src)
+
+# ---- PRR: bionic-sized libc shims, scanf %p and localeconv (X7, X8; pc_port/docs/pc-libc-sizes.md): plain C++ ----
+add_executable(test_libc_compat tests/test_libc_compat.cpp)
+target_include_directories(test_libc_compat PRIVATE src)

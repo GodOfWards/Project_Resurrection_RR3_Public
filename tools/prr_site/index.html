@@ -1967,6 +1967,7 @@ $("cl-optout").onclick = async () => {
 // --- Clubs (#1269, CC v6.89) ----------------------------------------------------------
 let clOpts = null;                      // clubs/options (groups, tracks, limits), loaded once
 let clMe = null;                        // me/clubs while logged in
+let clLoaded = null;                    // clubs v1.3: the admin dashboard's group_loaded (per club), else null
 async function cget(path) {             // public GET with the server's own error text
   const r = await fetch("/prr/api/" + path, { credentials: "same-origin" });
   const data = await r.json().catch(() => ({}));
@@ -2136,10 +2137,13 @@ function trackSelect(cur) {
 }
 const groupText = (g) => g.key + " · " + g.cars.length + (g.cars.length === 1 ? " car" : " cars") + " · stock PR "
   + (g.pr_min === null ? "?" : g.pr_min + "-" + g.pr_max);
+// clubs v1.3 (#1269 decision 19): "loaded by X of Y club members" (club admin pages only)
+const loadedText = (g) => (clLoaded && clLoaded[g.key]) ? " · loaded by " + clLoaded[g.key].loaded + " of "
+  + clLoaded[g.key].members + " club members" : "";
 const groupHay = (g) => [g.key, g.key.replace(/_/g, " ")].concat(g.cars.map((c) => c.name)).join(" ");
 // ready groups first; groups not ready yet greyed out (disabled) with the reason; search by key or car name
 function groupSelect(cur) {
-  const ready = (clOpts ? clOpts.groups : []).map((g) => [g.key, groupText(g), false, null, groupHay(g)]);
+  const ready = (clOpts ? clOpts.groups : []).map((g) => [g.key, groupText(g) + loadedText(g), false, null, groupHay(g)]);
   const wait = (clOpts && clOpts.waiting ? clOpts.waiting : []).map((g) => [g.key, groupText(g) + " · not ready", true, g.why,
                                                                            groupHay(g) + " not ready"]);
   if (cur && !ready.some((o) => o[0] === cur)) ready.unshift([cur, cur]);
@@ -2148,15 +2152,17 @@ function groupSelect(cur) {
 // the cars of each group and why the waiting ones aren't ready (under the championship form)
 function groupNotes() {
   const box = el("details", null, "full");
-  box.append(el("summary", "Car groups: cars, stock PR, why some aren't ready"));
+  box.append(el("summary", "Car groups: cars, stock PR, who has them, why some aren't ready"));
   const ul = el("ul", null, "cl-list");
   for (const g of [...(clOpts ? clOpts.groups : []), ...(clOpts && clOpts.waiting ? clOpts.waiting : [])]) {
     const li = el("li", null, g.ready ? "" : "cl-off");
     li.append(el("b", g.key), " · " + g.cars.map((c) => c.name + (c.pr === null ? "" : " " + c.pr)).join(", "));
-    li.append(el("div", g.ready ? "Ready: " + g.why : "Not ready: " + g.why, "tag"));
+    li.append(el("div", (g.ready ? "Ready: " + g.why : "Not ready: " + g.why) + loadedText(g), "tag"));
     ul.append(li);
   }
   if (!ul.children.length) ul.append(el("li", "No car group yet.", "tag"));
+  ul.append(el("li", "A PRR_ group is checked per driver: each one needs the data update with it on their phone "
+    + "(accept the download when RR3 starts, then restart RR3) to register or be added. EA groups are on every phone.", "tag"));
   box.append(ul);
   return box;
 }
@@ -2389,7 +2395,8 @@ async function showChamp(key) {
   if (!h.calendar.length) cal.append(el("li", "No round yet.", "tag"));
   right.append(cal);
   right.append(el("h3", "Entry list"));
-  right.append(el("p", h.entrants.map((x) => x.name).join(", ") || "Nobody yet.", "tag"));
+  right.append(el("p", h.entrants.map((x) => x.name + (x.needs_update ? " (needs the data update)" : "")).join(", ")
+    || "Nobody yet.", "tag"));
   right.append(el("h3", "Changes by admins"));
   const ch = el("ul");
   for (const x of h.changes.slice(0, 30)) ch.append(el("li", local(x.t) + " · " + x.by + ": " + x.action.replace(/_/g, " ")));
@@ -2455,6 +2462,7 @@ async function showClubAdmin(id) {
   if (!me) { box.append(el("p", "Log in from the game first.", "tag")); return; }
   await options();
   const d = await api("clubs/" + id + "/admin");
+  clLoaded = d.group_loaded || null;
   const reload = () => showClubAdmin(id);
   const act = (what, body) => cpost("clubs/" + id + "/admin/" + what, body);
   const owner = d.role === "owner" || d.staff;
@@ -2538,7 +2546,7 @@ async function showClubAdmin(id) {
     // entrants
     const el2 = el("ul", null, "cl-list");
     for (const e of h.entrant_ids) {
-      const li = el("li", e.name + " · since " + local(e.at) + " ");
+      const li = el("li", e.name + " · since " + local(e.at) + (e.needs_update ? " · needs the data update" : "") + " ");
       li.append(btn("Take off", async () => { await act("entrant_remove", { champ: h.id, member: e.member }); await reload(); }));
       el2.append(li);
     }
@@ -2552,7 +2560,7 @@ async function showClubAdmin(id) {
       const li = el("li");
       li.append(el("b", "R" + r.n + " · " + r.track_name + " · " + r.laps + " laps"), " · " + utc(r.start) + " ("
         + local(r.start) + ") · " + (STATE[r.state] || r.state) + (r.moved ? " · rescheduled once" : ""));
-      if (r.left_out && Object.keys(r.left_out).length) li.append(el("div", Object.keys(r.left_out).length + " left out (old build or blocked)", "tag"));
+      if (r.left_out && Object.keys(r.left_out).length) li.append(el("div", Object.keys(r.left_out).length + " left out (old build, blocked or no data update)", "tag"));
       const ra = el("div");
       if (["scheduled", "listed"].includes(r.state)) ra.append(roundForm(r, h, act, reload, "Save changes"));
       if (["scheduled", "listed", "open"].includes(r.state)) {
@@ -2661,9 +2669,11 @@ async function loadAdminClubs() {       // the Admin tab's clubs part (staff)
   box.append(hl, form([["m", "Grant the host role (member id)", hm]], "Grant",
                       () => cpost("admin/hosts", { member: int(hm), grant: true }), reload));
   box.append(el("h2", "Clubs: car groups"));
-  box.append(el("p", "Ready: in --omp-data; a PRR_ group also on every phone (the per-group asset download check, "
-    + "kept once passed) and either a stock PR spread of 0.5 or less or approved here; an EA group needs approval only. "
-    + "Newest asset list READY: " + (d.assets_ready ? "yes" : "no") + " (shown only; groups use their own check).", "tag"));
+  box.append(el("p", "Ready (usable by championships): in --omp-data; a PRR_ group also shipped (a date in "
+    + "omp-group-shipped.csv and an asset list offered since) and either a stock PR spread of 0.5 or less or approved "
+    + "here; an EA group needs approval only. Each entrant's phone is checked when they register (clubs v1.3). "
+    + "On every phone (the global check, kept once passed) is shown for public rooms only. "
+    + "Newest asset list READY: " + (d.assets_ready ? "yes" : "no") + " (shown only).", "tag"));
   const gw = el("div", null, "wide"), gt = el("table");
   gt.innerHTML = "<thead><tr><th>Group</th><th class=num>Cars</th><th>Stock PR</th><th>Ready</th><th></th></tr></thead>";
   const gb = el("tbody");
@@ -2672,7 +2682,8 @@ async function loadAdminClubs() {       // the Admin tab's clubs part (staff)
       : btn("Approve", async () => { await cpost("admin/groups", { key: g.key, approve: true }); await reload(); },
             "Approve " + g.key + " for club championships?");
     gb.append(row([g.key, { v: g.cars, num: true }, g.pr_min === null ? "" : g.pr_min + "-" + g.pr_max + " (spread " + g.spread + ")",
-                   (g.ready ? "yes" : "no") + ": " + g.why + (g.on_phones ? " (on every phone since " + local(g.on_phones.at) + ")" : ""), b]));
+                   (g.ready ? "yes" : "no") + ": " + g.why + (g.on_phones ? " (on every phone since " + local(g.on_phones.at) + ")"
+                     : g.on_phones_why ? " (every phone: " + g.on_phones_why + ")" : ""), b]));
   }
   gt.append(gb); gw.append(gt); box.append(gw);
   box.append(el("h2", "Clubs: all"));

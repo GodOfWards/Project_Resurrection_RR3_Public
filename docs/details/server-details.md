@@ -216,6 +216,7 @@ mode); `--ghosts off` and `--omp-results off` refuse a normal start.
 | 17476 | `--mp-status` | D/mp-status.json | MP status file (read; stale > 60 s ignored) | v5.71 #542 #374 |
 | 17480 | `--mp-laps` | D/mp-laps.jsonl | MP lap lines (read, tail); `off` | v5.95 #638 S1 |
 | 17484 | `--replays` | D/replays | MP replay folder (read); `off` | v5.99 #691 |
+| - | `--replays-cache` | D/replays-index.json | replay summaries kept across restarts; `off` | v7.05 #1413 |
 | 17541 | `--omp-speed-report` | off | print OMP speed report from replays, exit | v6.31 #914 |
 | 17545 | `--omp-speed-flag` | 1.25 | ratio flagged by --omp-speed-report | v6.31 |
 
@@ -523,7 +524,8 @@ changes (checked per request or per timer). Defaults are next to the script (`<t
 | 9399-9474 | `data/rr3-omp-ratings.json`, `rr3-omp-ratings-shadow.json`, `rr3-omp-ratings-shadow.jsonl` | --ratings-file, --ratings-shadow-file | R/W/A | start; at rated settle |
 | 14002 | `data/mp-status.json` | --mp-status | R | per use (stale > 60 s ignored) |
 | 10715 | `data/mp-laps.jsonl` | --mp-laps | R (tail) | poll |
-| 10865 | `data/replays/YYYY-MM-DD/<id>.rpl.gz` | --replays | R | rescanned at most every REPLAY_SCAN_S |
+| 10865 | `data/replays/YYYY-MM-DD/<id>.rpl.gz` | --replays | R | rescanned every REPLAY_SCAN_S (10 s); v7.05: in the `replay-scan` thread, outside the server lock |
+| - | `data/replays-index.json` | --replays-cache | RW | v7.05 (#1413): each replay file's path, mtime, size and summary; read at start, written by the `replay-scan` thread at most every 60 s; `off` = none |
 | 14238-14306 | `data/metrics/5m-YYYY-MM.jsonl`, `daily.jsonl`, `day.json`, `backfill.jsonl` (R) | --metrics | R/A/W | start; 5-min tick; day roll |
 | 12530-12593 | --prize-events CSV (R, change); `prize-sent.json` next to --times | --prize-events, --prize-sent | R/W | change / on send |
 | 11504, 11646, 11780, 11991-12008, 12234, 12403, 11337 | --news, --server-vars, --race-teams-test, --race-teams (W too), --update-callout, --update-rules, --news-test | (same) | R (RaceTeams R/W) | change (news-test: every request) |

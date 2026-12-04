@@ -61,7 +61,7 @@ second). The report modes (`--held-report`, `--lb-banned-report`,
 | omp ratings | `OmpRatings` | |
 | omp leagues, invites, rooms | `OmpLeagues`, `OmpInvites`, `OmpSelectorRooms` | |
 | mp laps | `OmpLaps` (`--mp-laps`) | |
-| replays | `ReplayIndex` (`--replays`) | |
+| replays | `ReplayIndex` (`--replays`) | v7.05 (#1413): only loads `--replays-cache`; the folder is scanned after the start, in the `replay-scan` thread |
 | metrics | `Metrics` (`--metrics`) | |
 
 ## 3. Ghost check cache (`ghosts/checked.json`)

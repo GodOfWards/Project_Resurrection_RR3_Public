@@ -233,3 +233,31 @@ Tests: `tests/test_clear_data.cpp` new block (Windows, not run here);
 
 Tests: new cases in `tests/test_clear_data.cpp` (Windows, not run).
 **Untested until Tom builds it.**
+
+## Since upstream `cc69c45` (merged 2026-12-03): 32-bit versions
+
+- **`port_folder_marker.h`:** `PortIsAbiDirName` (`arm64-v8a`,
+  `armeabi-v7a`, any case). `PortWorkBinsRoot` takes either as the leaf
+  of a nested `lib\<abi>` root. The `WorkBins` content rule for a nested
+  root: `work_bins` holds only `lib` (and the marker); `lib` holds only
+  ABI folders, each with only regular `*.so` files
+  (`OnlyAbiDirsOfSoFiles`). Before, `lib` had to hold exactly
+  `arm64-v8a`.
+- **`ExtractApkToVersionProfile`:** marks `PortWorkBinsRoot(dst_abi)`
+  (upstream renamed `dst_arm64`). Before upstream's two `remove_all`
+  calls, `PrrCheckAbiDirRemovable(versions_root, abi_dir)`
+  (`dist_tools.cpp:2531`) checks each: the path lies under
+  `versions\`; no component from `versions` down to the ABI folder is a
+  link or reparse point (`PrrIsLinkOrJunction`: `is_symlink` or
+  `FILE_ATTRIBUTE_REPARSE_POINT`; checking stops at the first folder that
+  doesn't exist); the ABI folder is a folder holding only regular `*.so`
+  files. Both are checked before either is deleted; a refusal removes
+  `versions\.staging`, deletes nothing else and returns "Refused: <path>
+  … Nothing was deleted."
+- **Delete version and the legacy Delete:** unchanged; they still pass
+  `…\work_bins\lib\arm64-v8a`, whose root is `work_bins` either way,
+  and the content rule above accepts a 32-bit `work_bins`.
+- **Tests:** `test_version_profiles.cpp` (portable, **run here: passes**)
+  and `test_input_resize.cpp` (Windows, needs the 3.6.0 APK); cases in
+  [pc-upstream-merges-details.md](pc-upstream-merges-details.md).
+**Untested until Tom builds it.**

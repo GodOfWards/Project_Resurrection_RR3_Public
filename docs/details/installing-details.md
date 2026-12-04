@@ -30,8 +30,9 @@ phone, the Android user and the APK's signing key. So:
 - an APK signed with any other key (your own, or a re-signed devel build)
   sends a different Android id, and the server sees a new player, with no
   times, ghosts or name;
-- moving from the original `develified.apk` to the first devel build
-  changes the id once.
+- moving to a devel build from `develified.apk` keeps the id (devel signs
+  both); from a game signed with another key (EA's Play Store game) it
+  changes once.
 
 Section 1 (build and sign it yourself) and section 4 (re-sign) are kept for
 your own experiments. Builds made that way can't be used to keep your
@@ -39,16 +40,17 @@ player on our servers.
 
 ## Can it install as an update?
 
-**Not the first time.** Android only installs an APK as an update when it is
-signed with the **same key** as the installed app. A devel build is signed
-with devel's key, not the key `develified.apk` was signed with, so installing
-it over the original fails with "App not installed".
+**Yes, over `develified.apk` and over any devel build.** Android only
+installs an APK as an update when it is signed with the **same key** as the
+installed app. Devel builds install over `develified.apk` with **Update**
+because devel signs `develified.apk` too (Tom, 2026-12-03). Earlier
+versions of this doc wrongly said it had another key.
 
 | You currently have | What to do |
 |---|---|
-| Original `develified.apk` | Back up, uninstall, install the devel build, restore (below). One time only. |
+| `develified.apk` | Install the devel build over it with **Update**. Data is kept. |
 | A devel build | Install the new one over it with **Update**. Data is kept. |
-| An APK signed with **a different key** (your own build, someone else's) | Same as the first row: back up, uninstall, install, restore. |
+| EA's Play Store game, or an APK signed with **a different key** (your own build, someone else's) | Back up, uninstall, install, restore (below). From EA's game, [../migrate.md](../migrate.md) also keeps the game data. |
 
 For your own experiments: keep your signing key (`key.pk8` and `cert.pem`).
 As long as every later build of yours is signed with it, they install over
@@ -104,7 +106,7 @@ Check that the md5 matches the build you meant to install (see
 [patched-library.md](../patched-library.md); the current combined build is
 `08a93af7fac3497a3a2a5c457d2e5ab5`).
 
-## 2. First install (coming from the original `develified.apk`)
+## 2. First install (coming from a game signed with another key)
 
 Uninstalling deletes the game's data folder, so back it up first.
 

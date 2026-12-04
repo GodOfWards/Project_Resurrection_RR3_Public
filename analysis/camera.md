@@ -7,7 +7,7 @@ from the Project Resurrection Discord, one APK for every GPU (develified md5
 
 Goal: custom camera FOV and position for the player views (cockpit, bonnet,
 bumper, chase) beyond the in-game presets. Research only, no patch yet.
-Issue: [#120](https://github.com/GodOfWards/Project-Real-Resurrection-RR3/issues/120). Sub-issues: #121 (HUD drift at low FOV), #122
+Issue: [#120](https://github.com/GodOfWards/Project-Resurrection-RR3/issues/120). Sub-issues: #121 (HUD drift at low FOV), #122
 (Camera window: no typing, save stub), #123 (unused views), #124 (player
 tool, design).
 

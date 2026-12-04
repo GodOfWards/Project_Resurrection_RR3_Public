@@ -19,6 +19,10 @@ analysis/asset-download.md section 4.1) with a made-up file (no game):
   10449 gets the test list ("asset update test"), others the normal one;
   both sets are served; the testers file is read again when it changes;
   with only a test set, unlisted members get no answer.
+- v7.11 (#1413 F3): AssetSets.start() builds the sets at once and then
+  rebuilds them in its own thread: a request scans nothing, a scan runs
+  without the server lock, only putting the result in place runs with it,
+  and a changed file is picked up.
 - v5.66: an iPhone's 10449 (IDFV header, or a PRR iNN build label) is
   not answered ("no asset update (ios)"), test set or not; an Android
   phone's still is; with --asset-update-ios (ASSET_UPDATE_IOS) iPhones get
@@ -272,7 +276,49 @@ def main():
     build_labels(times, check, root, troot, testers, test_md5, member)
     slow_reader(d, times)
     r2_packs(d, times)
+    background(d)
     print("all checks passed")
+
+
+def background(d):
+    """v7.11 (#1413 F3): AssetSets.start() builds every set at once, then
+    rebuilds in its own thread: requests no longer scan (refresh() does
+    nothing), a scan runs without the server lock, only install() runs with
+    it, and a changed file is picked up within a few seconds."""
+    import threading
+    import time
+    root = os.path.join(d, "bg")
+    os.makedirs(os.path.join(root, "data"))
+    path = os.path.join(root, "data", "events.dat.nct")
+    open(path, "wb").write(b"one" * 1000)
+    sets = server.AssetSets(root)
+    lk = server.TimedLock()
+    scans, installs = [], []
+    real_scan, real_install = sets.main.scan, sets.main.install
+    sets.main.scan = lambda: (scans.append(lk.locked()), real_scan())[1]
+    sets.main.install = lambda new: (installs.append(lk.locked()), real_install(new))[0]
+    out = io.StringIO()
+    with contextlib.redirect_stdout(out):
+        t = sets.start(lk, every=0.2)
+        assert t is not None and t.name == "asset-scan" and sets.main.background
+        first = sets.main.list_md5
+        assert first and installs == [True] and not any(scans), (first, installs, scans)
+        n = len(scans)
+        sets.main.refresh()                             # a request: no scan
+        sets.main.get("/rr3/live/asset_list_updates/" + first + ".bin")
+        assert len(scans) == n or len(scans) == n + 1   # (the thread may have run once meanwhile)
+        st = os.stat(path)
+        open(path, "wb").write(b"two" * 1000)
+        os.utime(path, ns=(st.st_atime_ns, st.st_mtime_ns + 10 ** 9))
+        for _ in range(50):
+            if sets.main.list_md5 != first:
+                break
+            time.sleep(0.1)
+    assert sets.main.list_md5 != first, "the change was not picked up"
+    assert installs == [True, True] and not any(scans), (installs, scans)
+    assert "asset update: 1 file(s)" in out.getvalue()
+    assert server.AssetSets(None, None).start(lk) is None
+    assert threading.active_count() >= 2
 
 
 def build_labels(times, check, root, troot, testers, test_md5, member):

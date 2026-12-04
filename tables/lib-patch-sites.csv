@@ -597,6 +597,16 @@ rr3_news_poll.py,news-poll-v1,0x987e38,0x987ec0,136
 rr3_news_poll.py,news-poll-v1,0x14c43c4,0x14c43c8,4
 rr3_omp_slipstream.py,omp-slipstream-v1,0xfee430,0xfee444,20
 rr3_omp_slipstream.py,omp-slipstream-v1,0x1005e90,0x1005e94,4
+rr3_ai_bench.py,ai-bench-v1,0xb0896c,0xb08974,8
+rr3_ai_bench.py,ai-bench-v1,0xb157e0,0xb157e4,4
+rr3_ai_bench.py,ai-bench-v1,0xfec034,0xfec038,4
+rr3_ai_bench.py,ai-bench-v1,0xfec214,0xfec218,4
+rr3_ai_bench.py,ai-bench-v1,0xfec398,0xfec39c,4
+rr3_ai_bench.py,ai-bench-v1,0xfec458,0xfec45c,4
+rr3_ai_bench.py,ai-bench-v1,0xfec638,0xfec63c,4
+rr3_ai_bench.py,ai-bench-v1,0xfec894,0xfec898,4
+rr3_ai_bench.py,ai-bench-v1,0xfee444,0xfee514,208
+rr3_ai_bench.py,ai-bench-v1,0x14c10c8,0x14c10cc,4
 rr3_vp_listener.py,vp-listener,0x9b494c,0x9b4950,4
 rr3_vip_always.py,vip-always,0xd66214,0xd66218,4
 rr3_gearbox.py,gearbox-v1-switch,0xd9de84,0xd9de88,4

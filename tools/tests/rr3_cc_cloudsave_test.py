@@ -35,6 +35,11 @@ requests (no game; HTTP only on 127.0.0.1):
   opts the member in (47 row without the tester file), keeps their last own
   upload as the base through 4 uploads, allows 2 picks per 24 h, goes back
   with "own", and optout empties the row;
+- v7.08 (#1413 F1): a PUT or GET /save waiting for the saves lock
+  doesn't hold the server lock;
+- v7.12 (#1413 F2): with defer_slots() slots.json is only marked and the
+  data writer's saver writes it; an upload is written and save_check'd
+  outside the saves lock and the next 47 finds the check in the cache;
 - v5.73: --cloud-save-restore-all gives a member neither listed nor opted
   in the row, not to a sync from an iOS build; without it nothing changes;
 - v6.55 (#979 D7): retention is the 3 newest + the newest of each of the
@@ -199,6 +204,19 @@ assert len(files) == 1 and files[0].endswith(hashlib.md5(S1).hexdigest() + ".bin
 assert open(os.path.join(mdir, files[0]), "rb").read() == S1
 assert not [n for n in os.listdir(mdir) if n.endswith(".tmp")]
 assert A not in "".join(os.listdir(saves.dir))          # never by phone id
+
+# v7.08 (#1413 F1): a PUT and a GET waiting for the saves lock (another
+# upload writing) don't hold the server lock meanwhile
+for method in ("PUT", "GET"):
+    got = []
+    with saves.lock:
+        th = threading.Thread(target=lambda: got.append(http_req(method, "/save/unknown",
+                                                                 b"x" if method == "PUT" else None)))
+        th.start()
+        time.sleep(0.5)
+        assert th.is_alive() and not server.lock.locked(), f"{method} held the server lock while waiting"
+    th.join(10)
+    assert got and got[0][0] == 404, (method, got)
 
 # 10661: u32 1, the key is dropped
 status, reply = http_req("POST", "/CC_Sync.php", request(A, done(k1)))
@@ -817,5 +835,45 @@ with contextlib.redirect_stdout(out):
     assert server.load_presets(cfg) == []
 assert "need the save key" in out.getvalue() and "none offered" in out.getvalue(), out.getvalue()
 server.SAVE_DAT_KEY = made_up
+
+# v7.12 (#1413 F2): slots.json by the data writer; the upload written and
+# checked outside the saves lock; the next 47 finds the check cached
+d2 = os.path.join(os.path.dirname(saves.dir), "f2")
+sv2 = server.CloudSaves(d2, "http://h")
+sv2.defer_slots()
+k_f2, _url = sv2.new_slot(4242, "h")
+assert k_f2 and not os.path.exists(sv2.slots_path)                  # marked, not written
+r_f2 = sv2.save_slots_file()
+assert r_f2[:2] == (1, 0) and k_f2 in json.load(open(sv2.slots_path))["slots"], r_f2
+assert sv2.save_slots_file() is None                                 # nothing changed since
+checks = []
+real_check = server.save_check
+
+
+def check_spy(body, name):
+    checks.append(sv2.lock.locked())
+    return real_check(body, name)
+
+
+server.save_check = check_spy
+try:
+    body_f2 = save_blob(5000, b"f2")
+    assert sv2.put(k_f2, body_f2)[0] == 200
+    assert checks == [False], checks                                 # checked outside the saves lock
+    folder_f2 = sv2.member_dir(4242)
+    name_f2 = sv2.stored(folder_f2)[-1]
+    with sv2.lock:
+        sv2.checked(folder_f2, name_f2)
+    assert checks == [False], checks                                 # the 47's check: from the cache
+    assert sv2.put(k_f2, body_f2)[0] == 404                          # one use, as before
+    assert not [n for n in os.listdir(folder_f2) if n.endswith(".tmp")]
+    sv2.save_slots_file()
+    assert json.load(open(sv2.slots_path))["slots"][k_f2]["put"] is True
+    assert server.CloudSaves(d2, "http://h").slots[k_f2]["put"] is True     # survives a restart
+finally:
+    server.save_check = real_check
+savers_f2 = server.data_savers(None, None, [], sv2)
+assert [x[0] for x in savers_f2] == ["cloud save keys"]
+assert server.data_savers(None, None, [], saves) == []               # not deferred: written at once, as before
 
 print("rr3_cc_cloudsave_test: all checks passed")

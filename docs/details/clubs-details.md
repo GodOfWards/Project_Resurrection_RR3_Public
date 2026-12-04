@@ -3,10 +3,11 @@
 > **Project Resurrection.** Part of Project Resurrection's work on Real
 > Racing 3. Not affiliated with, endorsed or supported by Electronic Arts.
 
-Summary: [../clubs.md](../clubs.md). Spec: issue #1269 ("Decided" 1-18,
-"System design" 1-9). Code: `tools/rr3_clubs.py` v1.1 (the rules; v1.0
-plus track names and per-group readiness, section 5),
-`tools/rr3_cc_server.py` v6.93 (wiring; clubs since v6.89), `tools/rr3_mp_server.py` v0.52,
+Summary: [../clubs.md](../clubs.md). Spec: issue #1269 ("Decided" 1-19,
+"System design" 1-9). Code: `tools/rr3_clubs.py` v1.3 (the rules; v1.1
+added track names and per-group readiness, v1.3 checks car groups per
+entrant, section 5), `tools/rr3_cc_server.py` v7.10 (wiring; clubs since
+v6.89, per-entrant groups since v7.10), `tools/rr3_mp_server.py` v0.52,
 `tools/rr3_custom_rooms.py` v1.5, `tools/prr_site/index.html`. Tests:
 `tools/tests/rr3_cc_clubs_test.py`, `tools/tests/rr3_mp_server_test.py`
 (`check_club_rooms`), `tools/tests/rr3_cc_custom_rooms_test.py` ("club
@@ -198,24 +199,88 @@ CC v6.89 also:
 
 ## 5. Car groups and the car-list window (spec point 3)
 
-`group_ready(key)` (v1.1) needs all of:
+**v1.3 (decision 19, Tom 2026-12-03): car groups are checked per entrant,
+not on every phone.** On 2026-12-03 live `clubs/options` listed 0 groups
+and 12 waiting: each failed the global check ("not on every phone yet:
+4077 recent racer(s) haven't loaded the asset update with it (399 have)"),
+so no championship could be created. A club round's group is served only
+to its entrants, so only their phones need it.
+
+`group_ready(key)` (v1.3: "usable by a championship") needs all of:
 
 1. **In the asset set:** the key is in `--omp-data`'s groups.
-2. **On every phone** (a `PRR_` group only; EA's groups are in every
-   phone's own `onlinemp.dat`): the group's own asset download check has
-   passed once (`uptake_ready` in the file), or passes now.
+2. **Shipped** (a `PRR_` group only; EA's groups are in every phone's own
+   `onlinemp.dat`): a ship date in `--clubs-groups-shipped` (or the group
+   is in `uptake_ready`, then any tracked list counts), **and** at least
+   one asset list first offered since then (`shipped_lists()`). Why
+   otherwise: "no ship date in omp-group-shipped.csv: not in an asset
+   update yet" or "shipped, but no asset update with it has been offered
+   to phones yet".
 3. **Balanced or approved:** a `PRR_` group with stock PR spread <= 0.5
    (`--clubs-car-pr`), or approved by staff (`groups` in the file). An EA
    group always needs approval. `PRR_LMDH` (spread 1.18) needs approval.
 
-`why` lists every missing part, e.g. "not on every phone yet: 3 recent
-racer(s) haven't loaded the asset update with it (40 have); stock PR
-spread 1.18 over 0.5: needs staff approval". In v1.0 an approval also
+`why` lists every missing part, e.g. "shipped, but no asset update with it
+has been offered to phones yet; stock PR spread 1.18 over 0.5: needs staff
+approval". v1.1 and v1.2 also needed the global check (2. was "on every
+phone": `uptake_ready` or `group_uptake()` passing), which blocked every
+`PRR_` group (v1.3 above). In v1.0 an approval also
 skipped the phone check, and a `PRR_` group passed it only while the
 **newest** asset list was READY: every asset update (a WTT `events.dat`, a
 new group) set it back to no for days, so groups phones had had for weeks
 dropped out. That is why `clubs/options` served `"groups": []` on
 2026-12-02 (the 2026-12-01 list with the #1270 groups is the newest).
+
+### 5a. Per entrant (v1.3)
+
+`member_group(key, member, phone=None)`: for a `PRR_` group, one of the
+member's phones (`Ctx.phones`, CC: `link_group`, lowest id first) must
+have **loaded** a list carrying the group, in the live `--asset-uptake`
+record (`Ctx.uptake`, CC: `ASSET_UPTAKE[0].data`, read under the lock):
+
+| A phone's record (`phone_state()`) | State |
+|---|---|
+| pack and restart of a list first offered at or after the ship date (and after `since`) | `loaded` |
+| offered such a list, not pack + restart yet | `offered` |
+| no row in such a list | `none` |
+
+EA groups: always ok. No ship date, or uptake tracking off (`--asset-uptake
+off` or no asset update): nobody passes. With `phone` (the phone syncing
+at the window), that phone itself must be `loaded`, so a linked phone that
+never loaded the update doesn't get the group even when another of the
+member's phones did.
+
+Where it is used:
+
+| Where | What happens when the member doesn't pass |
+|---|---|
+| `register` (me/championships/…/register) | 409: "Your game hasn't loaded the data update with this championship's cars yet. Accept the download when RR3 starts, restart RR3, then register again." |
+| `entrant_add` (admin picks the entry list) | 409: "<name>'s game hasn't loaded the data update with this championship's cars yet: they accept the download when RR3 starts and restart RR3, then you add them again" |
+| `window()` (10536, from 10 min before the room opens) | no group: the normal schedule (member level, then the syncing phone) |
+| `freeze()` (room open) | left out, DNS, note "left out: needs the data update", popup "… Load the data update to race this round: accept the download when RR3 starts, then restart RR3." |
+| `champ_view` (public championship page) | the entrant shows "needs the data update" (`needs_update`; names only, no ids) |
+| `dashboard` (club admin) | `entrant_ids[].needs_update`; `group_loaded` = `{key: {"loaded": X, "members": Y}}` per `PRR_` group: "loaded by X of Y club members" in the championship form |
+
+`entry_problem()` checks it after the blocklist and the build. The
+public `clubs/options` answer carries no per-member data.
+
+**Can the record show a phone that lost the update?** (Spec point 3: a
+phone that had the group and lost it, e.g. a reinstall, would keep the
+normal schedule, get a popup and count as DNS.) **No.** `AssetUptake`
+keeps the first time of each step per list and member (`setdefault` for
+`offered`, `list` and `pack`; `restart` only once), and the phone is
+offered a list at every game start whether or not it has it, so a
+reinstalled phone that downloads the same list again leaves no new mark.
+An offer of a **newer** list without a load is the normal wait for the
+next update (the phone keeps the older list, which carries the group), so
+it is not a loss either. A phone that lost the group therefore still
+passes until it loads a list again; it stays an untested assumption in
+#1269 that a phone keeps the group until it is offered a list again. What
+the window and the room open do re-check is everything the record can
+show: an entrant whose rows are gone (record reset) or whose only phones
+never loaded the list is left out as in the table above.
+
+### 5b. The global check (staff and public rooms)
 
 **Per-group check** (`group_uptake(uptake, racers, shipped)`): `shipped` =
 when the group reached every asset set (`--clubs-groups-shipped`, one row
@@ -237,9 +302,11 @@ group shipped instead of one list. CC works it out at start and every hour
 in its timer thread outside the lock (`clubs_group_verdicts()`), then
 `Clubs.set_uptake()` under the lock. A group that passes is written to
 `uptake_ready` (log `clubs: car group K is on every phone (...)`, a
-`group_on_phones` line in `--clubs-log`) and stays ready: a new player who
-downloads the update later doesn't take it away from championships already
-running. `ASSETS_READY` (the newest list) is still worked out, logged when
+`group_on_phones` line in `--clubs-log`) and stays there. v1.3: clubs no
+longer need it; it is shown to staff (Admin tab: "on every phone since",
+or the current verdict as `on_phones_why`) for public rooms.
+`set_uptake(verdicts, now, shipped)` also hands Clubs the ship dates
+(CC: `clubs_shipped(a)`, read in the timer thread outside the lock). `ASSETS_READY` (the newest list) is still worked out, logged when
 it changes and shown on the Admin tab; it no longer decides anything.
 
 **Ship dates** (`tables/omp-group-shipped.csv`, from `docs/server-box.md`):
@@ -262,11 +329,15 @@ safe (fewer lists count); an earlier one is not.
 the newest list's READY line (the ship dates from `--clubs-groups-shipped`
 or the repo's table).
 
-**Site:** `clubs/options` lists `groups` (ready) and `waiting` (each with
+**Site:** `clubs/options` lists `groups` (usable) and `waiting` (each with
 `why`); the championship form shows the waiting ones greyed out (disabled,
 the reason as the option's tooltip) and a "Car groups" list under it with
-every group's cars, stock PR and the reason. The Admin tab lists every
-group with its verdict, "on every phone since" and Approve.
+every group's cars, stock PR and the reason. v1.3: on the club admin page
+each `PRR_` group also shows "loaded by X of Y club members" (the
+dashboard's `group_loaded`), the entry list marks "needs the data update",
+and the championship page's entry list too. The Admin tab lists every
+group with its verdict, the ship date, "on every phone since" (or the
+global verdict) and Approve.
 
 **Search** (site only): the track and car group lists each have a search
 box above them that narrows the list as you type (every word must match).

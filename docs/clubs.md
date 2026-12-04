@@ -53,8 +53,9 @@ Hosts apply in our Discord; staff grant the role from the Admin tab.
   grid spots than the championship's entrants is refused.
 - **24 hours before:** the round shows in its entrants' ROOMS tab.
 - **Room open:** the entry list freezes. Drivers on a build older than
-  b62 (or an iPhone build without our groups and contact) and blocked
-  members are left out and get a popup saying why. The round needs half
+  b62 (or an iPhone build without our groups and contact), drivers whose
+  phone hasn't loaded the data update with a `PRR_` car group, and
+  blocked members are left out and get a popup saying why. The round needs half
   the entry list + 1 drivers at the start, else it is "not held".
 - **The start:** the room starts at its time with the drivers who have a
   car. No overflow room: a full room refuses the next join.
@@ -64,12 +65,27 @@ Hosts apply in our Discord; staff grant the role from the Admin tab.
 
 ## Car groups
 
-A championship races one car group, chosen from the **ready groups**:
-groups in the current asset set (`--omp-data`) that are on every phone
-and balanced. "On every phone" is checked **per group**: every recent
-racer who was offered an asset update made since the group shipped has
-loaded one (`tables/omp-group-shipped.csv` holds the ship dates; once a
-group passes, it stays ready). EA's groups are on every phone already.
+A championship races one car group, chosen from the **usable groups**:
+groups in the current asset set (`--omp-data`) that have **shipped** and
+are balanced. "Shipped": a `PRR_` group has a ship date in
+`tables/omp-group-shipped.csv` and at least one asset update with it has
+been offered since. EA's groups are on every phone already.
+
+**Car groups are checked per entrant, not on every phone** (v1.3,
+decision 19, 2026-12-03). A round's group is served only to its entrants,
+so only their phones need it. To **register** for a championship with a
+`PRR_` group (or to be **added** by an admin), one of the member's phones
+must have loaded the data update with it (download, then restart RR3);
+otherwise: "Your game hasn't loaded the data update with this
+championship's cars yet. Accept the download when RR3 starts, restart
+RR3, then register again." The same check runs again at the round: the
+group is served only to a phone that loaded it, and an entrant who
+doesn't pass at room open is left out (DNS) with a popup. The club
+admin's form shows each group as "loaded by X of Y club members"; the
+championship page marks entrants who still need the update. The old
+global check (every recent racer has it) is still worked out and shown to
+staff, for public rooms. The server can't see a phone that lost the
+group (a reinstall) until it loads an update again (untested assumption).
 "Balanced": a `PRR_` group whose cars' stock PR are within 0.5 of each
 other, or a group staff approved (EA groups, `PRR_LMDH` at 1.18). The
 site lists the groups that aren't ready yet greyed out, with the reason,
@@ -124,10 +140,11 @@ The Admin tab adds hosts, car group approvals and the staff club tools.
 |---|---|
 | Clubs, championships, rounds, checks, standings, popups, `.ics`, API | `rr3_clubs.py` v1.0, `rr3_cc_server.py` v6.89, deployed 2026-12-01 (CC v6.90 on the box), untested in game |
 | Track names by circuit, per-group car readiness, greyed groups on the site | `rr3_clubs.py` v1.1, `rr3_cc_server.py` v6.93, not deployed, untested in game |
+| Car groups checked per entrant (register, admin add, the window, room open), "loaded by X of Y club members", "needs the data update" | `rr3_clubs.py` v1.3, `rr3_cc_server.py` v7.10, site form, not deployed, untested in game |
 | Club rounds file, no overflow, replays and lap rows for club rounds | `rr3_mp_server.py` v0.52, `rr3_custom_rooms.py` v1.5, deployed 2026-12-01 (MP v0.53 on the box), untested in game |
 | Clubs tab and pages, Admin tab additions | `prr_site/index.html`, live since 2026-12-01 (`changelog.d/2026-12-01-site-clubs-rooms-tab.md`); the v1.1 form (tracks by circuit, greyed groups) not deployed |
 
-**Untested assumptions** (from #1269): the forced schedule sync at ROOMS >
+**Untested assumptions** (from #1269): a phone that loaded the data update with a group keeps it until it is offered a list again (the server can't see a reinstall; v1.3); the forced schedule sync at ROOMS >
 JOIN makes car select show the group served in all three league lists; a
 popup's "starts in 5 h 20 min" is worked out at the sync; private room rows
 show in the ROOMS tab for members; every race layout works in a room; 22

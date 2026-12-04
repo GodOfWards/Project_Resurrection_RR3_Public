@@ -26,6 +26,15 @@ with made-up data (no game; HTTP only on 127.0.0.1). Phones A (1001), B
   the primary as tester hides the group's record);
 - the site, logged in as B: me = 900025 with the group's name, me/times are
   A's, search shows the group once, a friend request to 900025 goes to A;
+- v7.13 (#1413 F8): MemberLinks' index member -> group matches the
+  groups after load, add, remove and a reload; group() and primary() never
+  walk the groups (a counted list of 5,000 synthetic groups, 20,000 board
+  rows' lookups in well under a second); member_banned() asks the
+  blocklist once per member with the group hook, with the same answers
+  as asking for each group member;
+- v7.06 (#1413 F5): link, unlink and move on a scoped state (only the
+  members involved) leave the data exactly as the full copy did; the
+  scoped state holds no bystander's times, mail, friends or ghosts;
 - POST /prr/api/member/unlink: not linked 409; a secondary leaves with
   nothing moved; the primary leaving moves the record to the next id and
   starts empty; a group of one is dissolved;
@@ -185,6 +194,71 @@ def links_unit(d):
     assert L.remove(900025) == [] and L.groups == [] and "900030" not in L.linked
     json.dump({"groups": [[1001], [900002, 900003], [900003, 900004], ["x", 900005, 900006]]}, open(L.path, "w"))
     assert server.MemberLinks(L.path).groups == [[900002, 900003], [900005, 900006]]
+
+
+class CountingList(list):
+    """A list that counts how often it is walked (v7.13, #1413 F8)."""
+    walks = 0
+
+    def __iter__(self):
+        CountingList.walks += 1
+        return super().__iter__()
+
+    def __contains__(self, x):
+        CountingList.walks += 1
+        return super().__contains__(x)
+
+
+def index_ok(L):
+    """v7.13: the index is exactly the groups."""
+    assert L._of == {m: g for g in L.groups for m in g}, (L._of, L.groups)
+    for g in L.groups:
+        for m in g:
+            assert L.group(m) == g and L.group(m) is not g and L.primary(m) == g[0]
+
+
+def index_unit(d):
+    """v7.13 (#1413 F8): the member -> group index."""
+    L = server.MemberLinks(os.path.join(d, "links-index.json"))
+    index_ok(L)
+    L.add(900025, 1001, "2026-12-04")
+    index_ok(L)
+    L.add(900030, 900025)
+    L.add(900041, 1040)
+    index_ok(L)
+    assert L.group(900030) == [1001, 900025, 900030] and L.group(1040) == [1040, 900041]
+    L.group(1001).append(5)                     # a copy: the index is untouched
+    index_ok(L)
+    assert L.remove(1001) == [900025, 900030] and L.primary(900030) == 900025
+    assert L.group(1001) == [1001] and L.primary(1001) == 1001
+    index_ok(L)
+    assert L.remove(900041) == [] and L.group(1040) == [1040] and L.primary(900041) == 900041
+    index_ok(L)
+    index_ok(server.MemberLinks(L.path))        # a reload
+    assert L.of == {900025: [900025, 900030], 900030: [900025, 900030]}
+    L.of.clear()                                # of is a copy
+    index_ok(L)
+
+    # 5,000 groups: loading is linear (v7.12 rebuilt a map per group read),
+    # lookups never walk the groups
+    n = 5000
+    json.dump({"groups": [[1000 + 2 * i, 1001 + 2 * i] for i in range(n)]}, open(L.path, "w"))
+    t0 = time.monotonic()
+    big = server.MemberLinks(L.path)
+    load_s = time.monotonic() - t0
+    assert len(big.groups) == n and load_s < 2, load_s
+    index_ok(big)
+    big.groups = CountingList(big.groups)
+    CountingList.walks = 0
+    t0 = time.monotonic()
+    for row in range(20000):                    # ~4 lookups per board row
+        m = 1000 + (row * 7) % (2 * n + 50)
+        big.group(m), big.primary(m), big.group(m), big.group(m)
+    look_s = time.monotonic() - t0
+    assert CountingList.walks == 0, CountingList.walks
+    assert look_s < 1, look_s
+    assert big.group(1000 + 2 * n + 10) == [1000 + 2 * n + 10]
+    assert big.group(1001 + 2 * 4321) == [1000 + 2 * 4321, 1001 + 2 * 4321]
 
 
 def c2_saves(d):
@@ -360,9 +434,88 @@ def d_site(d):
     h.shutdown()
 
 
+def scope_unit():
+    """v7.06 (#1413 F5): a link, an unlink and a move on a scoped state
+    (only the members involved) leave CC's times, mail, friends, ghosts,
+    usernames, claims and members exactly as the full copy did; the scoped
+    state holds none of a bystander's entries."""
+    import copy
+    mm_mod = server.rr3_member_move
+
+    def extra(d):
+        def w(name, x):
+            json.dump(x, open(os.path.join(d, name), "w"))
+        lb = json.load(open(os.path.join(d, "rr3-leaderboard.json")))
+        lb["1"][K["E"]] = entry(95)
+        lb["6"] = {K["D"]: entry(30), K["E"]: entry(31)}            # bystanders only
+        w("rr3-leaderboard.json", lb)
+        w("rr3-mail.json", {K["B"]: [{"time": 5, "event": 1, "sender": K["C"], "time_ms": 1, "car": 1}],
+                            K["E"]: [{"time": 6, "event": 2, "sender": K["B"], "time_ms": 1, "car": 1},
+                                     {"time": 7, "event": 3, "sender": K["D"], "time_ms": 1, "car": 1}],
+                            K["D"]: [{"time": 8, "event": 4, "sender": K["E"], "time_ms": 1, "car": 1}]})
+        w("rr3-friends.json", {"friends": [[K["B"], K["C"], 2], [K["A"], K["C"], 1], [K["D"], K["E"], 3],
+                                           [K["A"], K["B"], 4]],
+                               "requests": [[K["B"], K["E"], 5], [K["D"], K["C"], 6]]})
+
+    def fixture():
+        d = tempfile.mkdtemp()
+        setup(d)
+        extra(d)
+        o = build(d)
+        g = o["ghosts"]
+        g.ghosts.update({"10010_1": {"lap_ms": 1, "car": 2}, "1031_1": {"lap_ms": 3, "car": 2}})
+        g.slots.update({"s1": {"player": K["B"], "member": 900025, "time": 1, "put": False},
+                        "s2": {"player": K["E"], "member": 1031, "time": 1, "put": False}})
+        return o
+
+    def snap(o):
+        t, f, g = o["times"], o["friends"], o["ghosts"]
+        return json.loads(json.dumps({
+            "times": t.data, "mail": t.mail.data, "usernames": t.usernames, "claims": t.claims,
+            "members": t.members, "pairs": sorted([sorted(p), ts] for p, ts in f.pairs.items()),
+            "requests": sorted([a, b, ts] for (a, b), ts in f.requests.items()),
+            "ghosts": g.ghosts, "slots": g.slots}, sort_keys=True))
+
+    def full(o, src, dst, link):
+        """The pre-v7.06 path: a full copy, merged, put back whole."""
+        m = o["mm"]
+        st = m.state()
+        before = copy.deepcopy(st)
+        mm_mod.merge(st, src, dst, None, None, link=link)
+        changed = [k for k in st if k != "saves" and st[k] != before[k]]
+        m.put_back(st, changed)
+
+    # scoped state: only the members' share
+    o = fixture()
+    st = o["mm"].state([1001, 900025])
+    assert "6" not in st["times"] and set(st["times"]["1"]) == {K["A"], K["B"]}, st["times"]
+    assert set(st["mail"]) == {K["B"], K["E"]}, st["mail"]               # E's box: a message B sent
+    assert [K["D"], K["E"], 3] not in st["friends"]["friends"] and len(st["friends"]["requests"]) == 1
+    assert set(st["ghosts"]["ghosts"]) == {"900025_1", "1001_1", "900025_3"}      # not 10010_1
+    assert set(st["ghosts"]["slots"]) == {"s1"}
+
+    # link (B into A), then unlink of the primary: same as the full copy
+    a, b = fixture(), fixture()
+    assert a["mm"].link(900025, 1001, apply=True, force=True)[0] == 200
+    full(b, 900025, 1001, True)
+    assert snap(a) == snap(b), "link: scoped and full differ"
+    assert a["times"].links.group(1001) == [1001, 900025]
+    assert a["mm"].unlink(1001, apply=True, force=True)[0] == 200
+    full(b, 1001, 900025, True)
+    assert snap(a) == snap(b), "unlink: scoped and full differ"
+
+    # move (B onto E, both unlinked): same as the full copy
+    a, b = fixture(), fixture()
+    assert a["mm"].run(900025, 1031, apply=True, force=True)[0] == 200
+    full(b, 900025, 1031, False)
+    assert snap(a) == snap(b), "move: scoped and full differ"
+
+
 def main():
+    scope_unit()
     d = tempfile.mkdtemp()
     links_unit(d)
+    index_unit(d)
     setup(d)
     o = build(d)
     t, h = o["times"], serve(o)
@@ -463,6 +616,16 @@ def main():
     assert bl.member(1001) == "member 900025" and bl.member(1000) is None
     t.blocklist = bl
     assert t.member_banned(1001) == "blocklist" and t.banned(K["A"])
+    # v7.13 (#1413 F8): one blocklist call per member, same answers as
+    # asking for each group member (the v7.12 way, no group hook)
+    calls, real = [], bl.member
+    bl.member = lambda m: (calls.append(m), real(m))[1]
+    hooked = {m: t.member_banned(m) for m in (1000, 1001, 900025, 900030, 1031)}
+    assert calls == [1000, 1001, 900025, 900030, 1031], calls
+    bl.member, bl.group = real, None
+    assert {m: t.member_banned(m) for m in hooked} == hooked, hooked
+    assert hooked[1001] == hooked[900025] == "blocklist" and hooked[1000] is None
+    bl.group = t.group_members
     t.blocklist, t.lb_banned = None, frozenset({900025})
     assert t.member_banned(1001) == "lb-banned" and t.hide_kind(K["A"], K["C"]) == "ban"
     t.lb_banned = frozenset()

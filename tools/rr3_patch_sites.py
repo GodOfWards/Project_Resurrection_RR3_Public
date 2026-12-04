@@ -140,6 +140,7 @@ VARIANTS += [("rr3_omp_leaguecard.py", f"omp-leaguecard-v{v}", ["--version", v],
 VARIANTS += [("rr3_cloud_sync.py", f"cloud-sync-{p}", ["--parts", p]) for p in ("timer", "startcheck", "pause")]  # #1097
 VARIANTS += [("rr3_news_poll.py", "news-poll-v1", [])]          # #1109 (custom-rooms 8.3)
 VARIANTS += [("rr3_omp_slipstream.py", "omp-slipstream-v1", [])]  # #1254
+VARIANTS += [("rr3_ai_bench.py", "ai-bench-v1", [])]  # #1435 (test builds only)
 VARIANTS += [("rr3_vp_listener.py", "vp-listener", [])]          # tools/mods, #648 (PhilouFox)
 VARIANTS += [("rr3_vip_always.py", "vip-always", [])]            # tools/mods (PhilouFox v15j)
 VARIANTS += [("rr3_gearbox.py", f"gearbox-v{v}-{p}", ["--parts", p, "--version", v])

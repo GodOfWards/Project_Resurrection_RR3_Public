@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Checks tools/rr3_clubs.py v1.2 and its use in tools/rr3_cc_server.py
-v7.01 (issue #1269, clubs v1 core and the tracks / car groups follow-up)
+"""Checks tools/rr3_clubs.py v1.3 and its use in tools/rr3_cc_server.py
+v7.10 (issue #1269, clubs v1 core and the tracks / car groups follow-up)
 with made-up data (no game, no network):
 - the pure parts: classify (finished by time, running by laps then the
   last lap's time, dnf, dsq, dns), apply_penalties (time, dsq, a result
@@ -25,9 +25,17 @@ with made-up data (no game, no network):
   racers don't block, nothing measured yet); the repo's ship-date table
   covers every PRR_ group of tools/rr3-omp-groups.json; --asset-uptake-
   report's "Car groups" lines; CC's hourly verdicts (clubs_group_verdicts);
-  set_uptake keeps a passed group; a PRR_ group needs the check AND (spread
-  <= 0.5 or approval), an EA group approval only; options lists the
-  waiting groups with why;
+  set_uptake keeps a passed group (shown to staff);
+- car groups per entrant (v1.3, decision 19): shipped_lists / phone_state;
+  a PRR_ group is usable once shipped (a date and a list offered since)
+  and balanced or approved, while the global check still fails; an EA
+  group needs approval only; options lists the waiting groups with why;
+  registering and an admin adding an entrant need one of the member's
+  phones (link group) to have loaded it, with point 3's message; the
+  dashboard's "loaded by X of Y"; the championship page's needs_update;
+  the window serves the group only to a passing entrant on a phone that
+  loaded it; room open leaves out an entrant who no longer passes (DNS,
+  popup);
 - championships: car groups ready, 5 running per club, entry cap,
   register needs a club member on b62+ (unknown build refused), withdraw;
   "Next season" duplicates;
@@ -135,6 +143,35 @@ def check_uptake():
     print("ok: group_uptake per group")
 
 
+def check_member_pure():
+    """v1.3: shipped_lists, phone_state and Clubs.member_group with linked
+    phones (a Ctx of its own)."""
+    T, D = 1796083200, 86400
+    up = {"since": T - 10 * D, "seen": {}, "lists": {
+        "old": {"offered": T - 5 * D, "members": {"1": {"pack": T - 5 * D, "restart": T - 5 * D}}},
+        "new": {"offered": T + 60, "members": {"2": {"offered": T + 60, "pack": T + 100, "restart": T + 200},
+                                               "3": {"offered": T + 70, "pack": T + 90},
+                                               "4": {"offered": T + 70}}}}}
+    assert [id(e) for e in clubs.shipped_lists(up, T)] == [id(up["lists"]["new"])]
+    assert len(clubs.shipped_lists(up, T - 6 * D)) == 2 and clubs.shipped_lists(None, T) == []
+    assert [clubs.phone_state(up, m, T) for m in (1, 2, 3, 4, 5)] == ["none", "loaded", "offered", "offered", "none"]
+    assert clubs.phone_state(up, 1, T - 6 * D) == "loaded", "the old list carries an older group"
+    ctx = clubs.Ctx(groups=lambda: GROUPS, car_pr=PR, uptake=lambda: up,
+                    phones=lambda m: {3: [3, 2], 2: [3, 2]}.get(m, [m]))
+    cc = clubs.Clubs(ctx=ctx)
+    cc.set_uptake({}, T, {"PRR_GT3_TEST": T})
+    assert cc.member_group("PRR_GT3_TEST", 2) == (True, "")
+    assert cc.member_group("PRR_GT3_TEST", 3) == (True, ""), "a linked phone loaded it"
+    assert not cc.member_group("PRR_GT3_TEST", 3, phone=3)[0], "but not the phone that syncs"
+    assert cc.member_group("PRR_GT3_TEST", 3, phone=2) == (True, "")
+    assert not cc.member_group("PRR_GT3_TEST", 4)[0] and not cc.member_group("PRR_GT3_TEST", 1)[0]
+    assert cc.member_group("EA_GROUP", 5) == (True, ""), "EA groups: no check"
+    assert "can't tell" in cc.member_group("PRR_WIDE", 2)[1], "no ship date"
+    ctx.uptake = lambda: None
+    assert not cc.member_group("PRR_GT3_TEST", 2)[0], "tracking off: nobody passes"
+    print("ok: per-entrant group check (lists since shipping, phones, linked phones)")
+
+
 def check_pure():
     cl = clubs.classify([row(1, "dnf"), row(2, "running", laps=10, at=900000), row(3, "finished", 1000000),
                          row(4, "running", laps=11, at=990000), row(5, "finished", 999000), row(6, "dns"),
@@ -199,11 +236,12 @@ def check_pure():
 def main():
     saved = (server.CUSTOM_ROOMS[0], server.CLUBS[0], server.OMP_STORE[0], server.OMP_GROUPS[0],
              server.OMP_LEAGUES[0], server.RR3_LINK_BUILD[0], dict(server.MEMBER_BUILDS), server.ASSETS_READY[0],
-             server.OMP_LAPS[0])
+             server.OMP_LAPS[0], server.ASSET_UPTAKE[0])
     try:
         check_pure()
         check_tables()
         check_uptake()
+        check_member_pure()
         with tempfile.TemporaryDirectory() as d:
             check_report(d)
         with tempfile.TemporaryDirectory() as d:
@@ -211,7 +249,7 @@ def main():
     finally:
         (server.CUSTOM_ROOMS[0], server.CLUBS[0], server.OMP_STORE[0], server.OMP_GROUPS[0],
          server.OMP_LEAGUES[0], server.RR3_LINK_BUILD[0], builds, server.ASSETS_READY[0],
-         server.OMP_LAPS[0]) = saved
+         server.OMP_LAPS[0], server.ASSET_UPTAKE[0]) = saved
         server.MEMBER_BUILDS.clear()
         server.MEMBER_BUILDS.update(builds)
     print("all checks passed")
@@ -234,6 +272,7 @@ def check_report(d):
     assert "PRR_B (shipped 2026-12-05 00:00 UTC): no" in text, text
     assert "Car groups" not in server.asset_uptake_report(up, res, now=T + 7200)[0], "only when asked"
     a = types.SimpleNamespace(asset_uptake=up, omp_results=res, clubs_groups_shipped=shp)
+    assert server.clubs_shipped(a) == sh, "v7.10: the ship dates for Clubs"
     ok, v = server.clubs_group_verdicts(a, T + 7200)
     assert ok and v["PRR_A"][0] and not v["PRR_B"][0], v
     a.asset_uptake = "off"
@@ -266,6 +305,8 @@ def check_flow(d):
     server.OMP_STORE[0] = server.OmpStore(log=lambda *_: None)
     server.OMP_LAPS[0] = server.OmpLaps()
     server.ASSETS_READY[0] = False
+    UP = {"since": int(time.time()) - 30 * 86400, "lists": {}, "seen": {}}     # v1.3: the --asset-uptake record
+    server.ASSET_UPTAKE[0] = types.SimpleNamespace(data=UP)
     a = types.SimpleNamespace(clubs_car_pr=os.path.join(d, "none.csv"), clubs_tracks=os.path.join(d, "none.csv"))
     server.SITE_HOST[0] = "clubs.example.org"           # v7.01 (#1362): --site-host reaches the .ics
     ctx = server.clubs_ctx(a, times, lambda: {M[20]}, None, CFG)
@@ -342,11 +383,13 @@ def check_flow(d):
     server.ASSETS_READY[0] = True                                      # v1.1: the newest list no longer counts
     code, data, _ = adm(host, cid, "champ_create", {"name": "GT3 Sprint Cup", "cars": "PRR_GT3_TEST"})
     assert code == 400 and "no ship date" in data["error"], data
-    notes = cc.set_uptake({"PRR_GT3_TEST": (False, "not on every phone yet: 2 recent racer(s) ..."),
-                           "PRR_WIDE": (True, "on every phone: 5 recent racer(s) loaded it")}, NOW[0])
+    SHIP = NOW[0] - 2 * 86400
+    notes = cc.set_uptake({"PRR_GT3_TEST": (False, "not on every phone yet: 4077 recent racer(s) ..."),
+                           "PRR_WIDE": (True, "on every phone: 5 recent racer(s) loaded it")}, NOW[0],
+                          {"PRR_GT3_TEST": SHIP, "PRR_WIDE": SHIP})
     assert notes == ["car group PRR_WIDE is on every phone (on every phone: 5 recent racer(s) loaded it)"], notes
     code, data, _ = adm(host, cid, "champ_create", {"name": "GT3 Sprint Cup", "cars": "PRR_GT3_TEST"})
-    assert code == 400 and "not on every phone yet" in data["error"], data
+    assert code == 400 and "no asset update with it has been offered" in data["error"], data
     opts = web("GET", "clubs/options")[1]
     assert opts["groups"] == [] and {g["key"] for g in opts["waiting"]} == {"PRR_GT3_TEST", "PRR_WIDE"}, opts
     wide = next(g for g in opts["waiting"] if g["key"] == "PRR_WIDE")
@@ -354,10 +397,23 @@ def check_flow(d):
     assert [t["track"] for t in opts["tracks"][:4]] == [102, 24, 101, 198], opts["tracks"][:4]   # circuit, time
     assert {"track": 29, "name": "Brands Hatch Indy (noon)"}.items() <= opts["tracks_out"][0].items(), opts["tracks_out"]
     assert all(t["track"] != 29 for t in opts["tracks"])
+    # v1.3: a list offered since the group shipped; most club members loaded it, M14 only downloaded it
+    LIST = UP["lists"]["a" * 32] = {"offered": SHIP + 3600, "members": {}}
+    for n in (4, 5, 6, 7, 8, 9, 11, 12, 13, 15, 16):
+        LIST["members"][str(M[n])] = {"offered": SHIP + 3600, "pack": SHIP + 3700, "restart": SHIP + 4000}
+    LIST["members"][str(M[14])] = {"offered": SHIP + 3600, "pack": SHIP + 3700}
+    assert cc.group_ready("PRR_GT3_TEST") == (True, "PRR_ group, shipped, spread within 0.5")
+    assert "PRR_GT3_TEST" not in cc.data["uptake_ready"], "the global check still fails: not needed"
+    sv = web("GET", "admin/clubs", staff)[1]
+    g = next(x for x in sv["groups"] if x["key"] == "PRR_GT3_TEST")
+    assert g["ready"] and g["on_phones"] is None and "4077" in g["on_phones_why"] and g["shipped"] == SHIP, g
+    opts = web("GET", "clubs/options")[1]
+    assert [g["key"] for g in opts["groups"]] == ["PRR_GT3_TEST"], opts["groups"]
+    assert "loaded" not in json.dumps(opts["groups"]), "no per-member data in the public options"
     cc.set_uptake({"PRR_GT3_TEST": (True, "on every phone: 9 recent racer(s) loaded it")}, NOW[0])
     cc.set_uptake({"PRR_GT3_TEST": (False, "not on every phone yet: a new player")}, NOW[0] + 60)
-    assert cc.group_ready("PRR_GT3_TEST")[0], "kept once passed"
-    assert "PRR_GT3_TEST" in cc.data["uptake_ready"] and "PRR_WIDE" in cc.data["uptake_ready"]
+    assert "PRR_GT3_TEST" in cc.data["uptake_ready"], "the global verdict is kept once passed (staff)"
+    assert cc.shipped == {"PRR_GT3_TEST": SHIP, "PRR_WIDE": SHIP}, "no ship dates given: kept"
     code, data, _ = adm(host, cid, "champ_create", {"name": "Wide", "cars": "PRR_WIDE"})
     assert code == 400 and "spread" in data["error"], data
     code, data, _ = adm(host, cid, "champ_create", {"name": "EA", "cars": "EA_GROUP"})
@@ -373,6 +429,17 @@ def check_flow(d):
     code, data, _ = adm(host, cid, "champ_create", {"name": "Sixth", "cars": "PRR_GT3_TEST"})
     assert code == 409 and "at most 5" in data["error"], data
     key = f"{cid}-{hid}"
+    code, data, _ = web("POST", f"me/championships/{key}/register", M[14], {})
+    assert code == 409 and data["error"] == (
+        "Your game hasn't loaded the data update with this championship's cars yet. Accept the download when "
+        "RR3 starts, restart RR3, then register again."), data
+    code, data, _ = web("POST", f"me/championships/{key}/register", M[17], {})
+    assert code == 409 and "hasn't loaded the data update" in data["error"], "no record: refused"
+    code, data, _ = web("GET", f"clubs/{cid}/admin", host)
+    assert data["group_loaded"]["PRR_GT3_TEST"] == {"loaded": 11, "members": len(data["members"])}, \
+        data["group_loaded"]
+    assert data["group_loaded"]["PRR_WIDE"]["loaded"] == 11 and "EA_GROUP" not in data["group_loaded"]
+    LIST["members"][str(M[14])]["restart"] = SHIP + 5000                # restarted RR3
     code, data, _ = web("POST", f"me/championships/{key}/register", other, {})
     assert code == 403, "not a club member"
     code, data, _ = web("POST", f"me/championships/{key}/register", M[10], {})
@@ -451,12 +518,25 @@ def check_flow(d):
     assert code == 409 and "already rescheduled once" in data["error"], data
     items, _n = cc.news_items(M[5], NOW[0], server.popup_item, lambda k, m: False)
     assert any(b"Rescheduled" in x for x in items), "change popup"
-    # room open: entry list freezes, the old build is left out
+    # v1.3: M15's record is gone before the window (no record: doesn't pass any more)
+    del LIST["members"][str(M[15])]
+    ent = {x["name"]: x["needs_update"] for x in web("GET", f"championships/{key}")[1]["entrants"]}
+    assert ent["Driver15"] and not ent["Driver5"], ent
+    dash = web("GET", f"clubs/{cid}/admin", host)[1]
+    hv = next(x for x in dash["champs"] if x["id"] == hid)
+    assert [e["needs_update"] for e in hv["entrant_ids"] if e["member"] == M[15]] == [True], hv["entrant_ids"]
+    # room open: entry list freezes, the old build and M15 are left out
     NOW[0] = S - 900
+    assert cc.window(M[15], NOW[0] - 60) is None, "the window skips an entrant who doesn't pass"
+    assert cc.window(M[5], NOW[0] - 60, M[5]) is not None and cc.window(M[5], NOW[0] - 60, M[17]) is None, \
+        "only a phone that loaded the group"
     notes = cc.tick(NOW[0])
-    assert any("entry list frozen, 10 driver(s), min 6, 1 left out" in n for n in notes), notes
+    assert any("entry list frozen, 9 driver(s), min 6, 2 left out" in n for n in notes), notes
     r = cc.data["clubs"][str(cid)]["champs"][str(hid)]["rounds"][str(rid)]
-    assert r["left_out"] == {str(M[9]): "left out: club rounds need Android b62 or later (you have b61)"}, r
+    assert r["left_out"] == {str(M[9]): "left out: club rounds need Android b62 or later (you have b61)",
+                             str(M[15]): "left out: needs the data update"}, r
+    items, _n = cc.news_items(M[15], NOW[0], server.popup_item, lambda k, m: False)
+    assert any(b"Load the data update to race this round" in x for x in items), items
     items, _n = cc.news_items(M[9], NOW[0], server.popup_item, lambda k, m: False)
     assert any(b"Update to b62" in x for x in items)
     items, _n = cc.news_items(M[5], NOW[0], server.popup_item, lambda k, m: False)

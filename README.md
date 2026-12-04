@@ -15,6 +15,14 @@ tools read what they need from your own copy of the game (your APK, your
 This tree is made by an export from the project's working repository, so
 it is replaced as a whole at each release.
 
+## Host your own server
+
+Want to play with your friends on a server you run yourself? Start with
+the quick start in [docs/self-host.md](docs/self-host.md#quick-start):
+one Linux PC, Tailscale, and your own build of the game, made from our
+latest APK. You need your own copy of the game: nothing from EA is in
+this repository.
+
 ## Where to start
 
 - [docs/README.md](docs/README.md): one guide per feature (summary + details).

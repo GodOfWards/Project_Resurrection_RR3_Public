@@ -33,6 +33,17 @@ down: online races, leaderboards, Weekly Time Trials, events, a free
 store and more. **Not** made by EA: not affiliated with, endorsed or
 supported by Electronic Arts.
 
+### Is Project Resurrection open source?
+Yes: our docs, tools and server code are in the
+[public repository](https://github.com/GodOfWards/Project_Resurrection_RR3_Public). With them you
+can patch your own copy of the game and run your own server
+([Host your own server](self-host.md)). The repository doesn't hold EA's game
+files (the APK, the game library and the game data), the server's
+app-check code or any private server data such as players' accounts.
+*(Repo note: the public tree is made by `prr_public_export.py`, which
+leaves out the attestation, the updater, private data and PRR hosts:
+public-export.md; #1343.)*
+
 ### Which version do I have?
 Open **Settings** in the game. The version line ends with your build, for
 example `[PRR b62-stable]`. No `[PRR …]` at all means it isn't one of our
@@ -44,7 +55,8 @@ it. To update, install the new APK **over** the old one (**Update**): your
 progress stays. **Never uninstall to update, and never use "Clear data"**:
 that deletes your login key and the server stops recognising your phone.
 On b62, **Settings → CHECK FOR UPDATES** tells you when a newer build is
-out. *Not confirmed in game yet.*
+out. *Not confirmed in game yet.* Coming from EA's Play Store game with
+its data downloaded: [Move from EA's game](migrate.md) keeps the data.
 
 ### Can I play on iPhone?
 Yes, as a public beta: [iPhone](/ios/). It needs a Windows PC to install,

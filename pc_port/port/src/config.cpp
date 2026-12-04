@@ -84,6 +84,14 @@ void ApplyPortableDefaultPaths(PcConfig& cfg) {
     const auto base_dir = ResolveBaseDir();
     std::error_code ec;
 
+    auto resolve_bins = [&](const std::filesystem::path& root) -> std::filesystem::path {
+        const auto p64 = (root / "work_bins" / "lib" / "arm64-v8a").lexically_normal();
+        const auto p32 = (root / "work_bins" / "lib" / "armeabi-v7a").lexically_normal();
+        if (std::filesystem::is_regular_file(p64 / "libRealRacing3.so", ec)) return p64;
+        if (std::filesystem::is_regular_file(p32 / "libRealRacing3.so", ec)) return p32;
+        return p64;
+    };
+
     if (!cfg.active_version.empty()) {
         // PRR (issue #1223): only the folder names the port itself makes. Upstream's check let
         // through device names (CON, NUL), trailing dots and spaces, and control characters.
@@ -91,7 +99,7 @@ void ApplyPortableDefaultPaths(PcConfig& cfg) {
         if (safe) {
             const auto ver_root = (base_dir / "versions" / cfg.active_version).lexically_normal();
             cfg.userdata_dir = (ver_root / "userdata").lexically_normal().string();
-            cfg.work_bins_dir = (ver_root / "work_bins" / "lib" / "arm64-v8a").lexically_normal().string();
+            cfg.work_bins_dir = resolve_bins(ver_root).string();
         } else {
             cfg.active_version.clear();
         }
@@ -101,7 +109,7 @@ void ApplyPortableDefaultPaths(PcConfig& cfg) {
         cfg.userdata_dir = (base_dir / "userdata").lexically_normal().string();
     }
     if (cfg.work_bins_dir.empty()) {
-        cfg.work_bins_dir = (base_dir / "work_bins" / "lib" / "arm64-v8a").lexically_normal().string();
+        cfg.work_bins_dir = resolve_bins(base_dir).string();
     }
     // Only auto-discover legacy root data/APK paths when no versioned profile is active.
     if (!cfg.active_version.empty()) {

@@ -42,6 +42,33 @@ championship page ... grabbing our existing groups + #1270 ones"):
   (spread <= 0.5 or staff approval), as #1269 point 3 says (v1.0 let an
   approval skip the check). clubs/options lists the waiting groups too
   ("waiting": key, cars, PR, why), for the site to grey out.
+v1.2 (#1362): the .ics feed's UID host is Ctx.site_host (CC's --site-host).
+v1.3 (#1269 decision 19, Tom 2026-12-03: "car groups are checked per
+entrant, not on every phone"; live 2026-12-03 every PRR_ group waited on
+the global check, 399 of about 4,480 recent racers):
+- A group a championship can use (group_ready) = in the asset set;
+  a PRR_ group also shipped (a date in omp-group-shipped.csv, or kept in
+  uptake_ready, and at least one asset list offered since); and balanced
+  (PRR_, spread <= 0.5) or approved by staff. No global on-every-phone
+  check: group_uptake() and data["uptake_ready"] stay, shown to staff
+  (staff_view "on_phones") and for public rooms.
+- Per entrant (member_group): for a PRR_ group, registering and an admin
+  adding a member to a picked entry list need one of the member's phones
+  (Ctx.phones: the link group) to have loaded (pack + restart) a list
+  offered since the group shipped, in the --asset-uptake record
+  (Ctx.uptake). No record: refused with point 3's message. EA groups: no
+  check.
+- At the window: window() serves the group only to an entrant who passes
+  and only on a phone that loaded it (CC passes the syncing phone); at
+  room open freeze() leaves out an entrant who doesn't pass ("left out:
+  needs the data update", DNS) with a popup. The record can't show a
+  phone that lost the group (a reinstall): offers and fetches keep their
+  first time per list and member, and an offer of a newer list is the
+  normal wait for the next update (the phone keeps the older list), so
+  such a phone still passes (untested assumption in #1269).
+- clubs/admin dashboard: "group_loaded" {key: {"loaded", "members"}} per
+  PRR_ group (counts only); the championship page marks entrants who
+  don't pass ("needs_update"); set_uptake() also takes the ship dates.
 """
 import calendar
 import csv
@@ -53,7 +80,7 @@ import zlib
 
 from rr3_custom_rooms import TRACK_IDS, check_rooms, CLUB_ENTRIES_MAX
 
-VERSION = "1.2"     # v1.2 (#1362): the .ics feed's UID host is Ctx.site_host (CC's --site-host)
+VERSION = "1.3"     # v1.3 (#1269 decision 19): car groups checked per entrant, not on every phone
 
 # --- limits (#1269 "Decided" and "System design") ----------------------------------------------
 HOST_CLUBS_MAX = 3                  # decision 2: a host owns at most 3 clubs
@@ -298,6 +325,25 @@ def group_uptake(uptake, racers, shipped, now=None):
     return out
 
 
+def shipped_lists(uptake, t):
+    """v1.3: the --asset-uptake lists that carry a group shipped at t: first
+    offered at or after t and after tracking began (as group_uptake)."""
+    lists = (uptake or {}).get("lists") or {}
+    since = int((uptake or {}).get("since") or 0)
+    return [e for e in lists.values() if int(e.get("offered") or 0) >= max(t, since)]
+
+
+def phone_state(uptake, phone, t):
+    """v1.3: "loaded" (pack and restart of a list carrying the group
+    shipped at t), "offered" (offered such a list, not loaded yet) or
+    "none" (no record since the group shipped) for one phone's member id."""
+    rs = [e.get("members", {}).get(str(phone)) for e in shipped_lists(uptake, t)]
+    rs = [r for r in rs if r]
+    if any(r.get("pack") and r.get("restart") for r in rs):
+        return "loaded"
+    return "offered" if rs else "none"
+
+
 # --- groups (point 3) ----------------------------------------------------------------------------
 def group_info(key, cars, car_pr):
     """A car group as the site lists it: cars with stock PR, spread, the
@@ -516,6 +562,8 @@ class Ctx:
         self.live_rooms = lambda key: []            # MP's live rooms of an entry
         self.find = lambda name: None               # member id of a username (exact), or None
         self.site_host = "example.com"              # v1.2: the site's host (CC: --site-host), in .ics UIDs
+        self.uptake = lambda: None                  # v1.3: the --asset-uptake data, or None (tracking off)
+        self.phones = lambda m: [m]                 # v1.3: member's phones (CC: link_group)
         self.log = print
         for k, v in kw.items():
             setattr(self, k, v)
@@ -550,6 +598,7 @@ class Clubs:
         self.version = 0
         self.entries_written = None
         self.uptake = {}                # v1.1: the latest group_uptake() {key: (ok, why)} (set_uptake)
+        self.shipped = {}               # v1.3: {group key: ship time} (set_uptake; omp-group-shipped.csv)
         self._load_log()
 
     # --- files --------------------------------------------------------------------------------
@@ -672,22 +721,31 @@ class Clubs:
         f = self.finished_at(h)
         return f is not None and now > f + LOCK_S
 
+    def ship_time(self, key):
+        """v1.3: when a PRR_ group reached every asset set (omp-group-shipped.csv),
+        0 for one kept in uptake_ready without a date, or None."""
+        if key in self.shipped:
+            return self.shipped[key]
+        return 0 if key in self.data["uptake_ready"] else None
+
     def group_ready(self, key):
-        """(ready, why) for a car group (point 3; v1.1). Ready = in the
-        current asset set, on every phone (a PRR_ group: group_uptake(),
-        kept once passed; an EA group is in every phone's own file), and
-        balanced (a PRR_ group with stock PR spread <= 0.5) or approved by
-        staff. why lists everything missing."""
+        """(usable, why) for a car group (point 3; v1.3, decision 19). Usable
+        by a championship = in the current asset set; a PRR_ group also
+        shipped (a ship date and at least one asset list offered since);
+        and balanced (a PRR_ group with stock PR spread <= 0.5) or approved
+        by staff. Entrants are checked one by one (member_group). why lists
+        everything missing."""
         groups = self.ctx.groups() or {}
         if key not in groups:
             return False, "not in the current asset set (the server's --omp-data)"
         approved = key in self.data["groups"]
         miss = []
-        if key.startswith("PRR_") and key not in self.data["uptake_ready"]:
-            ok, why = self.uptake.get(key, (False, "no ship date in omp-group-shipped.csv: the asset download "
-                                                   "check can't tell when it reached phones"))
-            if not ok:
-                miss.append(why)
+        if key.startswith("PRR_"):
+            t = self.ship_time(key)
+            if t is None:
+                miss.append("no ship date in omp-group-shipped.csv: not in an asset update yet")
+            elif key not in self.data["uptake_ready"] and not shipped_lists(self.ctx.uptake(), t):
+                miss.append("shipped, but no asset update with it has been offered to phones yet")
         if not approved:
             if not key.startswith("PRR_"):
                 miss.append("not a PRR_ group: needs staff approval")
@@ -698,15 +756,51 @@ class Clubs:
         if miss:
             return False, "; ".join(miss)
         if approved:
-            return True, "approved by staff"
-        return True, f"PRR_ group, on every phone, spread within {PR_SPREAD_MAX}"
+            return True, "approved by staff" + (", shipped" if key.startswith("PRR_") else "")
+        return True, f"PRR_ group, shipped, spread within {PR_SPREAD_MAX}"
 
-    def set_uptake(self, verdicts, now):
+    def member_group(self, key, member, phone=None):
+        """v1.3 (decision 19, point 3): (ok, why) may member race with car
+        group key? A PRR_ group needs one of member's phones to have loaded
+        an asset list offered since the group shipped (pack + restart, the
+        record group_uptake() reads); phone given (the phone syncing at the
+        window): that phone must have. EA groups are in every phone's own
+        file: always ok."""
+        if not isinstance(key, str) or not key.startswith("PRR_"):
+            return True, ""
+        t = self.ship_time(key)
+        up = self.ctx.uptake()
+        if t is None or up is None:
+            return False, "the server can't tell yet whether your game has this group"
+        if phone is not None:
+            if phone_state(up, phone, t) != "loaded":
+                return False, "this phone hasn't loaded the data update with the group"
+            return True, ""
+        if any(phone_state(up, p, t) == "loaded" for p in (self.ctx.phones(member) or [member])):
+            return True, ""
+        return False, "hasn't loaded the data update with the group"
+
+    def group_loaded(self, c):
+        """v1.3: {key: {"loaded": X, "members": Y}} for every PRR_ group the
+        site lists: how many of club c's members have loaded it (counts
+        only, for the club admin's championship form)."""
+        out = {}
+        mem = [int(m) for m in c["members"]]
+        for g in self.group_list():
+            if g["key"].startswith("PRR_"):
+                out[g["key"]] = {"loaded": sum(1 for m in mem if self.member_group(g["key"], m)[0]),
+                                 "members": len(mem)}
+        return out
+
+    def set_uptake(self, verdicts, now, shipped=None):
         """v1.1: CC's hourly group_uptake() result. A group that passes is
-        kept in data["uptake_ready"] (logged once), so a new player
-        downloading later doesn't take it away from running championships.
+        kept in data["uptake_ready"] (logged once; v1.3: shown to staff and
+        for public rooms, clubs don't need it). v1.3: shipped = the ship
+        dates (load_group_shipped) for group_ready and member_group.
         Returns notes for CC's log."""
         self.uptake = dict(verdicts)
+        if shipped is not None:
+            self.shipped = dict(shipped)
         notes = []
         for k, (ok, why) in sorted(verdicts.items()):
             if ok and k not in self.data["uptake_ready"]:
@@ -811,8 +905,10 @@ class Clubs:
 
     def freeze(self, c, h, r, now):
         """Room open (point 2): the entry list freezes; old builds and
-        blocklisted members are left out (DNS, point 8 rules 3-4);
-        min_players = half the entry list + 1, at least 2, at most the size."""
+        blocklisted members are left out (DNS, point 8 rules 3-4); v1.3:
+        so are entrants whose phones haven't loaded the round's PRR_ group
+        (point 3, with a popup); min_players = half the entry list + 1, at
+        least 2, at most the size."""
         entrants = sorted(int(m) for m in h["entrants"])
         left = {}
         for m in entrants:
@@ -825,6 +921,12 @@ class Clubs:
                     self.notice(m, f"old-{c['id']}-{h['id']}-{r['id']}", f"{h['name']} - Round {r.get('n')}",
                                 "You were left out of this club round: your game is too old. "
                                 "Update to b62 to race club rounds.", now, r["start"] + 3600)
+                elif not self.member_group(h["cars"], m)[0]:
+                    left[str(m)] = "left out: needs the data update"       # v1.3 (point 3)
+                    self.notice(m, f"data-{c['id']}-{h['id']}-{r['id']}", f"{h['name']} - Round {r.get('n')}",
+                                "You were left out of this club round: your game hasn't loaded the data update "
+                                "with the championship's cars. Load the data update to race this round: accept "
+                                "the download when RR3 starts, then restart RR3.", now, r["start"] + 3600)
         r["grid"] = [m for m in entrants if str(m) not in left]
         r["left_out"] = left
         r.setdefault("out", {})
@@ -962,10 +1064,13 @@ class Clubs:
         return f"club rounds: {len(data)} room entr{'y' if len(data) == 1 else 'ies'} written to {path}"
 
     # --- the car list window (point 3) ---------------------------------------------------------
-    def window(self, member, now):
+    def window(self, member, now, phone=None):
         """(group key, our payout league, round key) to serve member's 10536
         while a round they race is in its window (10 min before the room
-        opens until the start), else None. The soonest round wins."""
+        opens until the start), else None. The soonest round wins. v1.3:
+        only when member still passes member_group() for the round's group
+        (phone: the syncing phone, which must have loaded a PRR_ group);
+        else the normal schedule."""
         best = None
         for c, h, r in self.all_rounds():
             if r["state"] in ("held", "not_held", "cancelled", "dropped"):
@@ -974,6 +1079,9 @@ class Clubs:
             if not opens - WINDOW_EARLY_S <= now < r["start"]:
                 continue
             if member not in self.entry_list(h, r):
+                continue
+            if not self.member_group(h["cars"], member)[0] or \
+                    (phone is not None and not self.member_group(h["cars"], member, phone)[0]):
                 continue
             if best is None or r["start"] < best[0]:
                 best = (r["start"], h["cars"], self.pay(h["cars"]), round_key(c["id"], h["id"], r["id"]))
@@ -1103,7 +1211,9 @@ class Clubs:
                 "points": h["points"], "custom": h.get("custom"), "fl_bonus": h.get("fl_bonus", False),
                 "drops": h.get("drops", 0), "drops_from": h.get("drops_from", 0), "entry": h["entry"],
                 "cap": h["cap"], "deleted": bool(h.get("deleted_at")),
-                "entrants": sorted(({"name": self.ctx.name(int(m))} for m in h["entrants"]),
+                "entrants": sorted(({"name": self.ctx.name(int(m)),          # v1.3: point 3, per entrant
+                                     "needs_update": not self.member_group(h["cars"], int(m))[0]}
+                                    for m in h["entrants"]),
                                    key=lambda x: x["name"].casefold()),
                 "withdrawn": sorted(self.ctx.name(int(m)) for m in h.get("withdrawn", {})
                                     if m not in h["entrants"]),
@@ -1263,7 +1373,7 @@ class Clubs:
             return 409, {"error": "the club's admins pick the entry list"}, "picked"
         if sm in h["entrants"]:
             return 200, {"ok": True, "state": "entered"}, "already"
-        why = self.entry_problem(h, member)
+        why = self.entry_problem(h, member, own=True)
         if why:
             return 409, {"error": why}, why
         h["entrants"][sm] = int(now)
@@ -1272,14 +1382,21 @@ class Clubs:
         self.changed(member, "register", now, c["id"], h["id"], after={"member": member})
         return 200, {"ok": True, "state": "entered"}, "registered"
 
-    def entry_problem(self, h, member):
+    def entry_problem(self, h, member, own=False):
         """Why member can't be entered, or "" (cap, smallest track, builds,
-        blocklist; point 8 rules 3-4)."""
+        blocklist; point 8 rules 3-4; v1.3: the car group on their phone,
+        point 3). own: member registers (else an admin enters them)."""
         if self.ctx.blocked(member):
             return "blocked members can't register"
         ok, why = self.ctx.build_ok(member)
         if not ok:
             return why
+        if not self.member_group(h["cars"], member)[0]:
+            if own:
+                return ("Your game hasn't loaded the data update with this championship's cars yet. Accept the "
+                        "download when RR3 starts, restart RR3, then register again.")
+            return (f"{self.ctx.name(member)}'s game hasn't loaded the data update with this championship's cars "
+                    "yet: they accept the download when RR3 starts and restart RR3, then you add them again")
         if len(h["entrants"]) >= h["cap"]:
             return f"the entry list is full ({h['cap']})"
         smallest = min((self.seats(r["track"]) for r in h["rounds"].values()
@@ -1913,6 +2030,8 @@ class Clubs:
             info = group_info(k, groups[k], self.ctx.car_pr)
             cands.append({"key": k, "ready": ok, "why": why, "approved": k in self.data["groups"],
                           "on_phones": self.data["uptake_ready"].get(k),
+                          "on_phones_why": self.uptake.get(k, (None, None))[1],   # v1.3: the global verdict
+                          "shipped": self.ship_time(k) if k.startswith("PRR_") else None,
                           "spread": info["spread"], "pr_min": info["pr_min"], "pr_max": info["pr_max"],
                           "cars": len(info["cars"])})
         clubs = []
@@ -2033,7 +2152,8 @@ class Clubs:
             if h.get("deleted_at") and not self.ctx.is_staff(member):
                 continue
             v = self.champ_view(c, h, now)
-            v["entrant_ids"] = [who(m, t) for m, t in sorted(h["entrants"].items(), key=lambda kv: kv[1])]
+            v["entrant_ids"] = [dict(who(m, t), needs_update=not self.member_group(h["cars"], int(m))[0])
+                                for m, t in sorted(h["entrants"].items(), key=lambda kv: kv[1])]
             v["rounds"] = []
             for r in self.rounds_of(h):
                 rv = self.round_page(c, h, r, now, admin=True)
@@ -2050,4 +2170,5 @@ class Clubs:
                      "requests": [who(m, t) for m, t in c["requests"].items()],
                      "invites": [who(m, t) for m, t in c["invites"].items()],
                      "champs": champs, "running": len(self.running(c)), "changes": self.change_rows(str(c["id"])),
+                     "group_loaded": self.group_loaded(c),          # v1.3: "loaded by X of Y club members"
                      "now": int(now)}, f"dashboard {c['id']}"

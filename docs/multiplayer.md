@@ -1243,6 +1243,17 @@ CC reads MP's folder (`--replays`, default `data/replays`, read only;
 `off` = none) and answers two public GETs: no login, the same per-IP limit
 as the results.
 
+Since CC v7.05 (#1413), CC reads the folder in its own thread, outside
+the server lock:
+- It looks for new files every 10 s.
+- It keeps each race's summary in `--replays-cache` (default
+  `data/replays-index.json`; `off` = none), so after a restart it reads
+  only new files.
+- Until the first scan after a start is done, races not in that file have
+  `"replay": null`.
+- Before v7.05, the first match list after a start read all ~10k files
+  under the lock (about 2 min, every phone waiting).
+
 | Path | Answer |
 |---|---|
 | `/prr/api/replays?offset=&limit=` | newest first (20, at most 50): `id`, `date`, `time` (UTC), `match` (the settled race's id, or null), `track`, `track_name`, `laps`, `players` (names) |

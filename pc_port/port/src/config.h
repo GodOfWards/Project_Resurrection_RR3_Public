@@ -4,7 +4,7 @@
 #include <filesystem>
 #include <string>
 
-inline constexpr const char* kPortVersion = "1.3.1";
+inline constexpr const char* kPortVersion = "1.4.0";
 inline constexpr const char* kGithubRepoSlug = "PythonnXD/Real-Racing-3-PC-Port";
 // PRR (Project Resurrection, 2026-11-30): the self-updater installs release zips
 // from GitHub with no hash or signature check, so it is off in PRR builds. When

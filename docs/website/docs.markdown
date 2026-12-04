@@ -218,6 +218,8 @@ If an APK or an installed game shows a different fingerprint, someone else signe
 - **On your phone:** install AppVerifier (free, open source, from its GitHub page), pick Real Racing 3 and paste the fingerprint above. It says **Verified** if it matches. **(untested)**
 - **On a PC:** `sha256sum rr3-b62.apk` (Windows: `certutil -hashfile rr3-b62.apk SHA256`) must print the APK's SHA-256 above. With the Android SDK, `apksigner verify --print-certs rr3-b62.apk` must print `0000000000000000000000000000000000000000000000000000000000000000`.
 
+**Open source:** our docs, tools and server code are in the [public repository](https://github.com/GodOfWards/Project_Resurrection_RR3_Public). It holds no EA game files.
+
 Lost, or can't find something? Ask us on the [Project Resurrection Discord](https://discord.gg/{{ site.discord_invite }}).
 
 # 1) {{ page.1-name }}
@@ -517,7 +519,7 @@ Link 2 or 3 phones so they are one player: one name, the same times, friends, ma
 - **Championship:** a season inside a club, with one car group, a points system, an entry list and a calendar of rounds.
 - **Round:** one race at a set date and time. At that time it is a private room (see [3.10]({{ page.310-handle }})) for the championship's drivers only.
 
-**What you need:** Android **b62 or later**. iPhone: a build that has our car groups and car contact; on older iPhones the website says why you can't register.
+**What you need:** Android **b62 or later**. iPhone: a build that has our car groups and car contact; on older iPhones the website says why you can't register. If the championship uses one of our car groups, your game must have loaded the data update with it: when RR3 starts and offers a download, accept it, then restart RR3. Until then the website says so when you register, and the championship page shows "needs the data update" next to your name.
 
 **Join a club and register:**
 1. Open the website logged in (**Settings › PRR Friends / Login**, see [3.12]({{ page.312-handle }})), tab **Clubs**.
@@ -531,7 +533,7 @@ If you can't register, the Clubs tab says why ("You can't race club rounds yet: 
 - The room **opens 15, 30 or 60 minutes before the start** (the club chooses). Another popup says it is open. Join it: **Online Multiplayer › ROOMS › JOIN**, pick a car, **GO**. Club rounds are listed above public rooms. The website's Join button doesn't take you in.
 - **Cars:** around the round (from 10 minutes before the room opens until the start), car select shows the championship's car group, whatever league you picked. If you own none of its cars, you're lent one. **(untested)**
 - **The start:** the race starts at its time. No late joins; a driver who drops out is DNF.
-- When the room opens, drivers on an older build are left out of the round, with a popup saying why.
+- When the room opens, drivers on an older build, or whose game hasn't loaded the data update with the car group, are left out of the round, with a popup saying why.
 - A round needs **half the entry list + 1** drivers at the start (at least 2). With fewer it is **not held**: nothing is scored, and the club may give it a new date.
 - Times in the game are **UTC**. The website shows your local time too.
 

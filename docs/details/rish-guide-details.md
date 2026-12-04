@@ -10,7 +10,7 @@ things:
 - **Saving a crash log** when the game closes (section 9).
 
 Summary: [rish-guide.md](../rish-guide.md). Issue
-[#59](https://github.com/GodOfWards/Project-Real-Resurrection-RR3/issues/59).
+[#59](https://github.com/GodOfWards/Project-Resurrection-RR3/issues/59).
 
 > **One APK for every GPU.** Based on the latest `develified.apk` from the
 > [Project Resurrection Discord](https://discord.com/invite/project-resurrection-official-server-1482888689854971997).

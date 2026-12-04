@@ -99,6 +99,15 @@ lib still can't read another version's folder or `work_bins`. Version
 names are limited to the ones the port makes (no `..`, `:`, device names).
 Merged 2026-12-02, [pc-upstream-merges.md](pc-upstream-merges.md).
 
+## Since upstream v1.4.0 (32-bit game libs)
+
+The 32-bit libs that upstream `cc69c45` runs (merged 2026-12-03) use the
+same shims and the same checks. New in that version: `chown` and `utime`
+do nothing and touch no file (like `chmod`). A refused path's errno
+(ENOENT for a read, EACCES for a write) now goes where a 32-bit game
+reads it. Details:
+[details/pc-file-access-details.md](details/pc-file-access-details.md#8-since-upstream-v140-32-bit-merged-2026-12-03).
+
 ## Not changed
 
 - Writes stay in `userdata/` as before (the existing check, plus the three

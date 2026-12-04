@@ -12,7 +12,9 @@ only on 127.0.0.1): member 900025 (the phone's new key) moved onto 1001.
 - apply: CC's memory and files hold the merged data (members, times,
   usernames and claims, mail, friends, secret, ghosts and their .bin files,
   cloud saves, OMP league, open matches, invites; v5.93: FROM's race
-  history lines become TO's, the re-send check follows them, the backup
+  history lines become TO's (v7.07: read and rewritten before the server
+  lock, only the lines added since under it; same file as
+  rr3_member_move.relabel_history), the re-send check follows them, the backup
   holds the old file); TO's state afterwards in
   the answer; a backup folder with the old files and files.json; one row in
   the moves log; FROM's and TO's website sessions end, another player's
@@ -198,8 +200,52 @@ def lock_order_check():
             assert node.func.id not in takers, f"CloudSaves calls {node.func.id}, which takes the server lock"
 
 
+def history_unit():
+    """v7.07 (#1413 F7): the race history pass in two parts (history_prepare
+    without the lock, history_tail + history_commit under it) gives the same
+    file as rr3_member_move.relabel_history, with lines appended in between
+    (one still being written at the pass), a bad line kept byte for byte, a
+    hard-linked backup listed in files.json, and a pass redone when the
+    file was replaced meanwhile."""
+    import rr3_member_move as mm
+    with tempfile.TemporaryDirectory() as d:
+        path = os.path.join(d, "h.jsonl")
+        first = HIST + "not json\n" + '{"t":2,"member":900025,"event":1}\n'
+        later = '{"t":3,"member":900025,"event":2}\n{"t":4,"member":5,"event":2}\n'
+        open(path, "w").write(first + '{"t":3,"member":900025,')     # the last line half written
+        h = server.history_prepare(path, 900025, 1001, True)
+        assert h["n"] == HIST.count('"member":900025') + 1 and h["end"] == len(first.encode()), h
+        with open(path, "ab") as f:                                      # the line ends, another comes
+            f.write(later[len('{"t":3,"member":900025,'):].encode())
+        ref = os.path.join(d, "ref.jsonl")
+        open(ref, "w").write(first + later)
+        mm.relabel_history(ref, 900025, 1001)
+        server.history_tail(h)
+        assert h["n"] == HIST.count('"member":900025') + 2, h
+        folder = os.path.join(d, "backup")
+        os.makedirs(folder)
+        old = open(path, "rb").read()
+        server.history_commit(h, folder, d)
+        assert open(path, "rb").read() == open(ref, "rb").read()
+        assert open(os.path.join(folder, "h.jsonl"), "rb").read() == old
+        assert json.load(open(os.path.join(folder, "files.json"))) == {"h.jsonl": path}
+        assert not [x for x in os.listdir(d) if x.endswith(".tmp")]
+        # the file replaced between the pass and the lock: the pass is done again
+        open(path, "w").write(HIST)
+        h = server.history_prepare(path, 900025, 1001, True)
+        tmp1 = h["tmp"]
+        open(path + ".new", "w").write(HIST + HIST)
+        os.replace(path + ".new", path)
+        server.history_tail(h)
+        assert h["n"] == 2 * HIST.count('"member":900025'), h
+        server.history_discard(h)
+        assert not os.path.exists(tmp1) and not [x for x in os.listdir(d) if x.endswith(".tmp")]
+        assert server.history_prepare(os.path.join(d, "none"), 1, 2, True) is None
+
+
 def main():
     lock_order_check()
+    history_unit()
     with tempfile.TemporaryDirectory() as d:
         setup(d)
         o = build(d)
@@ -212,6 +258,13 @@ def main():
 
         log = io.StringIO()
         real, sys.stdout = sys.stdout, log
+        passes = []                     # v7.07 (#1413 F7): the race history pass runs without the lock
+        real_prepare = server.history_prepare
+
+        def prepare(*a, **k):
+            passes.append(server.lock.locked())
+            return real_prepare(*a, **k)
+        server.history_prepare = prepare
         try:
             assert call(port, {"from": 900025, "to": 1001}, key=b"wrong")[0] == 401
             assert call(port, {"from": 900025, "to": 1001}, key=None)[0] == 401
@@ -251,8 +304,11 @@ def main():
             # in-flight PUTs started before the move hold slots it drops
             code, a = call(port, {"from": 900025, "to": 1001, "apply": True, "force": True})
             assert code == 200 and a["apply"] is True, a
+            assert passes and not any(passes), passes       # every pass made before the lock
+            assert not [x for x in os.listdir(d) if x.endswith(".tmp")]
         finally:
             sys.stdout = real
+            server.history_prepare = real_prepare
         t, g, f, sv = o["times"], o["ghosts"], o["friends"], o["saves"]
         r = lambda x: json.load(open(os.path.join(d, x)))
         # memory and files agree

@@ -15,10 +15,12 @@ Based on the latest `develified.apk` from the
 - **Project Resurrection builds are signed by devel with one key**
   (public builds and team test builds alike). Only devel has that key.
   Install them as they are, with **Update**; don't re-sign them.
-- The first time, a devel build can't install over the original
-  `develified.apk`: you back up, uninstall, install, and restore once.
-  After that, every devel build installs as a normal update and keeps
-  your data.
+- **Devel builds install over `develified.apk` with Update** and keep
+  your data: devel signs `develified.apk` too (Tom, 2026-12-03). Every
+  later devel build installs as a normal update too. Only a game signed
+  by someone else, such as EA's Play Store game, needs the back
+  up, uninstall, install and restore ([migrate.md](migrate.md) keeps
+  EA's game data).
 - **Your player on our servers follows your phone and the APK's signing
   key.** Times, ghosts and your username belong to a member id that the
   server gives your phone's Android id, and Android gives a different id
@@ -71,7 +73,7 @@ Installing a devel build: start at step 3 (first time) or step 4.
    **Play Protect may ask to scan the update: allow it.** On mobile data
    the game asks before downloading.
 5. "Package conflict" when installing a devel build: the installed game
-   has another key (the original `develified.apk` or your own build). Do
+   has another key (EA's Play Store game or your own build). Do
    the first-time steps (3). Don't re-sign the devel build with your key:
    it would install, but our servers would see you as a new player
    ([details](details/installing-details.md#4-re-sign-someone-elses-apk-test-builds)).

@@ -14,7 +14,7 @@ inline constexpr const wchar_t* kPortFolderMarkerName = L".prr-port-folder";
 
 enum class PortFolderKind {
     Userdata,  // userdata_dir: the game's writable files/ folder (saves in doc/)
-    WorkBins,  // work_bins root: the ARM64 libraries extracted from the APK
+    WorkBins,  // work_bins root: the ARM libraries extracted from the APK (arm64-v8a or armeabi-v7a)
     VersionRoot,  // PRR (issue #1223): versions\<id>, upstream 1.3.1's per-version folder
 };
 
@@ -35,24 +35,30 @@ inline bool PortNameEndsWith(const std::wstring& s, const std::wstring& suffix) 
     return s.size() >= suffix.size() && PortNameEquals(s.substr(s.size() - suffix.size()), suffix);
 }
 
+// PRR: the two ABI folders the port extracts libraries into (upstream cc69c45 added the
+// 32-bit armeabi-v7a next to arm64-v8a; a version holds one of them).
+inline bool PortIsAbiDirName(const std::wstring& name) {
+    return PortNameEquals(name, L"arm64-v8a") || PortNameEquals(name, L"armeabi-v7a");
+}
+
 // PRR: the folder "Clear data" may delete for a given work_bins_dir. Only one fixed form is
-// accepted, no searching upwards: when work_bins_dir ends in lib\arm64-v8a (the default
-// <base>\work_bins\lib\arm64-v8a), the root is the folder two levels up; otherwise it is
-// work_bins_dir itself.
+// accepted, no searching upwards: when work_bins_dir ends in lib\arm64-v8a or
+// lib\armeabi-v7a (the default <base>\work_bins\lib\<abi>), the root is the folder two
+// levels up; otherwise it is work_bins_dir itself.
 inline std::filesystem::path PortWorkBinsRoot(const std::filesystem::path& work_bins_dir) {
     if (work_bins_dir.empty()) return {};
     auto p = work_bins_dir.lexically_normal();
     if (!p.has_filename()) p = p.parent_path();  // trailing separator
     const auto leaf = p.filename().wstring();
     const auto mid = p.parent_path().filename().wstring();
-    if (PortNameEquals(leaf, L"arm64-v8a") && PortNameEquals(mid, L"lib") &&
+    if (PortIsAbiDirName(leaf) && PortNameEquals(mid, L"lib") &&
         p.parent_path().has_parent_path() && !p.parent_path().parent_path().filename().empty()) {
         return p.parent_path().parent_path();
     }
     return p;
 }
 
-// PRR: true when work_bins_dir has the lib\arm64-v8a form, so its root is two levels up.
+// PRR: true when work_bins_dir has the lib\<abi> form, so its root is two levels up.
 inline bool PortWorkBinsIsNested(const std::filesystem::path& work_bins_dir) {
     if (work_bins_dir.empty()) return false;
     auto p = work_bins_dir.lexically_normal();
@@ -106,12 +112,26 @@ inline bool OnlyChildDir(const std::filesystem::path& dir, const wchar_t* child,
     return true;
 }
 
+// PRR: a lib folder holding only ABI folders (arm64-v8a, armeabi-v7a), each with only *.so.
+inline bool OnlyAbiDirsOfSoFiles(const std::filesystem::path& lib) {
+    std::error_code ec;
+    std::filesystem::directory_iterator it(lib, ec);
+    if (ec) return false;
+    for (const auto& e : it) {
+        if (e.is_symlink(ec)) return false;
+        if (!e.is_directory(ec) || !PortIsAbiDirName(e.path().filename().wstring())) return false;
+        if (!OnlySoFiles(e.path(), false)) return false;
+    }
+    return true;
+}
+
 }  // namespace port_folder_detail
 
 // PRR: true when every top-level entry of `dir` is one the port itself makes, so the folder holds
 // nothing of the player's but port/game data. Links are never accepted.
 //  - Userdata: doc, cache, .depot, apk, _proc, doc_backup_*, device_uid.txt, the marker.
-//  - WorkBins: for a lib\arm64-v8a root: only lib\arm64-v8a\*.so; otherwise only *.so files.
+//  - WorkBins: for a lib\<abi> root: only lib\arm64-v8a\*.so and/or lib\armeabi-v7a\*.so;
+//    otherwise only *.so files.
 //  - VersionRoot: only the folders userdata and work_bins, profile.ini and the marker (what
 //    upstream's ExtractApkToVersionProfile makes). What is inside userdata and work_bins is
 //    checked separately, as for Clear data.
@@ -125,9 +145,7 @@ inline bool PortFolderHoldsOnlyPortEntries(const std::filesystem::path& dir,
         if (!PortWorkBinsIsNested(work_bins_dir)) return port_folder_detail::OnlySoFiles(dir, true);
         if (!port_folder_detail::OnlyChildDir(dir, L"lib", true)) return false;
         if (!std::filesystem::is_directory(dir / L"lib", ec)) return true;  // empty root
-        if (!port_folder_detail::OnlyChildDir(dir / L"lib", L"arm64-v8a", false)) return false;
-        if (!std::filesystem::is_directory(dir / L"lib" / L"arm64-v8a", ec)) return true;
-        return port_folder_detail::OnlySoFiles(dir / L"lib" / L"arm64-v8a", false);
+        return port_folder_detail::OnlyAbiDirsOfSoFiles(dir / L"lib");  // PRR: either ABI
     }
     if (kind == PortFolderKind::VersionRoot) {
         std::filesystem::directory_iterator vit(dir, ec);

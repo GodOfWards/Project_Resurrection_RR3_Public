@@ -119,15 +119,42 @@ The handler takes the server `lock`, then `saves.lock` (the
    lists, `secrets`), `Ghosts` (`slots`, `ghosts`), `CloudSaves` (`pins`,
    `site`, `slots`/`restores`), `OmpLeagues.data` (read again from disk
    first), `OmpStore.open`, `OmpInvites.rooms`.
+   - Since CC v7.06 (#1413), run, link and unlink call `state(members)`
+     with the member ids involved: FROM, TO and TO's group primary (link:
+     the group and the joining id).
+   - `scope()` then limits the four large parts to what the merge can
+     touch: their player keys' entries in `data`; the mail boxes of those
+     keys and every box with a message they sent; the friend pairs and
+     requests with one of the keys; the ghosts named `<member>_<event>`
+     and the pending uploads of the keys or members.
+   - `put_back_scoped()` replaces only that share in CC's data.
+   - The merge itself (`rr3_member_move.py` v4) is unchanged.
+   - Before, every link/check copied all of CC's data twice under the
+     server lock: up to 55 s on the box. On a test of 128k times and
+     122k ghosts, the copies took 1.25 s full and 29 ms scoped.
 2. `check()`, then the room check: a member in a `room_list` entry of MP's
    live status (`--mp-status`, `MpStatus`) is in a `lobby`, a member in an
    open match is in a `race`. Either refuses with `in-omp-room` unless
    `force`.
 3. `merge()`. A dry run answers here.
+   - Race history: since CC v7.07 (#1413) the handler reads the history
+     file **before** taking the locks (`history_prepare()`): it counts
+     FROM's lines and, for an apply, writes the relabelled copy to a tmp
+     file next to it.
+   - Under the locks, `history_tail()` handles only the lines appended
+     since. If the file was replaced or cut meanwhile, it does the whole
+     pass again.
+   - `merge()` runs with the history off; `run()` sets `history_moved`
+     itself.
+   - The lines are the same as `rr3_member_move.relabel_history` writes.
+   - Before, the count and the rewrite ran under the lock: 42–74 s on the
+     box.
 4. Apply: the backup folder (`--member-moves`, default
    `data/member-moves/<UTC time>-FROM-TO/`, a `-2` suffix if taken) gets
    the changed files and the ghost `.bin` files the ops touch, with paths
-   as under `data/` and `files.json`. Then each changed part goes back into
+   as under `data/` and `files.json`. Since v7.07, the race history is
+   hard-linked into it (`history_commit()`; copied if a link fails), not
+   copied, just before the relabelled copy replaces it. Then each changed part goes back into
    its object and is saved with that object's own save method
    (`save_members`, `save`, `save_usernames`, `save_claims`,
    `Friends.write(..., private=True)`, `save_shadowed`, `save_pins`,
@@ -141,9 +168,13 @@ The handler takes the server `lock`, then `saves.lock` (the
    applied|dry run|refused (reason); <counts>; locks N ms -> code`.
 
 **Lock order.** Every code path takes the server lock before the saves
-lock, never the reverse. `CloudSaves` never takes the server lock, and
-the cloud save PUT and GET let go of the server lock before they take
-the saves lock. The member move is
+lock, never the reverse. `CloudSaves` never takes the server lock.
+Since CC v7.08 (#1413 F1), the cloud save PUT and GET look up their key's
+member (`slot_member`, `restore_member`) under the saves lock alone,
+**before** the server lock, and store or send the save after letting the
+server lock go. Before v7.08 the lookup ran inside the server lock, so an
+upload writing under the saves lock kept the server lock busy (up to 3.3 s
+on the box). The member move is
 the only code outside `CloudSaves` that takes `saves.lock`, inside
 `with lock:`. `rr3_cc_member_move_test.py` checks this in the source (AST)
 and runs moves, slot requests and lock users together.

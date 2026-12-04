@@ -48,6 +48,15 @@ choice isn't known.
 | `externals/zydis/dependencies/zycore` | `38d4f0285e61` (v1.5.0-4) | MIT |
 
 - Dynarmic itself: 0BSD (`LICENSE.txt`, merryhime 2017).
+- **A32 frontend (checked 2026-12-03, for upstream `cc69c45`):** the
+  port now sets `DYNARMIC_FRONTENDS "A32;A64"`. At this commit the top
+  `CMakeLists.txt` defaults to `"A32;A64"` itself, and
+  `src/dynarmic/CMakeLists.txt` adds `frontend/A32/*` under
+  `if ("A32" IN_LIST DYNARMIC_FRONTENDS)`. The A32 interface upstream
+  uses is there (`interface/A32/a32.h`, `config.h`, `coprocessor.h`,
+  `arch_version.h`: `Jit`, `Regs()`, `ExtRegs()`, `Cpsr()`, `Fpscr()`,
+  the `UserConfig` fields it sets, `Coprocessor`, `Exception`). Read,
+  not built (MSVC only). The pin stays.
 - Tree digest: `ce4189ee6c2e1a0af72f5c5059803ef5bc62e48499485968aa0d32022c39b586`
   (2184 files). It came out the same from a full clone and from the
   script's shallow fetch.

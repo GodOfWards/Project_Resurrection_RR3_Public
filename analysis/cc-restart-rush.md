@@ -190,8 +190,10 @@ asset answer has no overall time limit.
 
 ## 8. Open
 
-- What holds the server lock for ~130 s after a start: the v6.87
-  watchdog's `lock:` lines after the next deploy (§6).
+- ~~What holds the server lock for ~130 s after a start~~ Found
+  2026-12-03 (#1413, [cc-lock-holds.md](cc-lock-holds.md) §3): the first
+  `GET /prr/api/matches` after a start rebuilds the replay index under the
+  lock, unpacking all ~10k replay files (107–123 s). Fix option F6 there.
 - How the game reacts to a closed connection, "connection refused" and a
   503 with `Retry-After` (lib, the Cloudcell HTTP client; needs Tom's
   go-ahead).

@@ -126,7 +126,7 @@ ours? Static analysis plus a read of the servers. Nothing tested in game.
 |---|---|---|
 | CC settle cap `settle_cap()`: laps × 5 min, **at most `SETTLE_CAP_MAX_S` = 60 min** after the start | 60 min | **Any race over 60 min.** CC settles at 60 min; whoever hasn't reported is DNF with no time. 99 laps of a 50 s oval is about 82 min; 99 laps of a 2 min road course is over 3 h. **This is the real blocker.** |
 | CC late finishers `SETTLE_AFTER_S` (#709): settled 5 min after the first finished report | 5 min | A lapped car on a long lap (Nordschleife, over 5 min) is still on the track. Grows with spread, not with laps alone. Proposal 18 in #1269 covers it. |
-| Lib: 30 s countdown for the others after the first finisher (`0x1004718`, untested) | 30 s | Same for any race length, but gaps over 30 s are more common in endurance. Needs a test. |
+| Lib: 30 s countdown for the others after the first finisher (`0x1004718`; **seen in game 2026-12-04, §6.7**) | 30 s | Any race length: a car more than 30 s behind is stopped and reported as status 2 ("left") with the winner's time + 30 s, which CC stores as `left` with no time. More common in endurance. |
 | CC time check `omp_time_ok`: laps × 15 s (v6.90, #1284; was 30 s) … laps × 10 min | – | Fine for 99 laps. |
 | CC `OMP_LATE_S` = 180 s (report after start + time) | – | Fine. |
 | MP `REPLAY_MAX_S` = 30 min | 30 min | The replay file (#691) is closed after 30 min: a long race is cut. |
@@ -136,8 +136,10 @@ ours? Static analysis plus a read of the servers. Nothing tested in game.
 
 ### 6.4 Still unknown (the in-game test answers these)
 
-- A room race over 20 laps really runs to its count and ends normally.
-- HUD "LAP n/N" and results with 2-digit counts don't clip.
+- ~~A room race over 20 laps really runs to its count and ends normally.~~
+  Yes at 25 laps (§6.7).
+- HUD "LAP n/N" and results with 2-digit counts don't clip. Fine at
+  25 laps (§6.7); "99/99" not seen yet.
 - No other phone-side timer ends a long OMP race (none found; not searched
   in full).
 - Race clock as float ms loses precision past about 4.6 h (§4). Only a
@@ -182,3 +184,31 @@ before any server change. Entry in `data/rr3-custom-rooms.json`:
 
 Note per run: phones and builds, laps, lap time, whether the race ended
 on its count, any clipping, disconnects, and the `settled` line.
+
+### 6.7 Results in game
+
+**Run 1: 25 laps, 2026-12-04 (Tom).** Private admin room `laps-25` on
+Richmond (track 87), two Android phones on b62, contact on, unrated.
+Match 777775796.
+
+- CC sent StartMatch (10626) with track 87, **laps 25** to both phones.
+  The race ran to lap 25 on both phones, not 20; the HUD showed the
+  25-lap count in full; the results screen showed both positions and
+  times; no disconnects.
+- Winner: 620.483 s, about 24.8 s a lap (Tom's estimate: about 22 s).
+  CC v6.90's 15 s floor (#1284) let it through as `finished`.
+- **The 30 s countdown is real.** The second phone's race stopped by
+  itself shortly after the winner finished (Tom), and its FinishedMatch
+  row for itself was **status 2 (left), 650.583 s**: the winner's time
+  + 30.1 s. CC settled the match with every report (`settled (all)`)
+  and stored that phone as `left`, **no time**. The winner's report for
+  the same phone had status 1 and no time.
+- So a car cut off by the countdown looks like a quitter to the server,
+  except that it carries a time. #1269 system design point 5 (cars
+  still running are classified by laps completed) is needed for every
+  round, not only long ones. Whether a real quit (status 2) ever
+  carries a time is not checked.
+
+Still to run: 50 and 99 laps (lap count and HUD only; the 30 s question
+is answered).
+

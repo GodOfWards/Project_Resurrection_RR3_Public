@@ -16,6 +16,12 @@ formats are checked against each other.
   a race without a replay null;
 - a file MP's retention deleted leaves the list at the next scan; a broken
   file is skipped and counted; --replays off answers 404.
+- v7.05 (#1413 F6): with start() (the background scans) refresh() reads
+  nothing; a scan reads the files without the server lock and only puts
+  its result in place under it; until then a race has "replay": null.
+  --replays-cache: a new index loads the summaries from the file and
+  reads only new or changed files; a deleted file leaves it; another
+  folder's or a broken cache file is ignored (every file read again).
 
 Usage: python3 tools/tests/rr3_cc_replays_test.py
 """
@@ -147,6 +153,80 @@ def main():
     idx.scan_at = 0
     assert get("/prr/api/replays")[2]["replays"] == []
     assert get(f"/prr/api/match/{rec['id']}")[2]["replay"] is None
+
+    # v7.05 (#1413 F6): background scans and the cache file
+    import threading
+    with open(os.path.join(day, "bad.rpl.gz"), "wb") as f:
+        f.write(b"not gzip")
+    with contextlib.redirect_stdout(io.StringIO()):
+        room2 = mp.Room(4, 1001, 1)
+        rid2 = rep.start(room2, [("Ann", 483, A), ("Bob", 484, B)], now=200.0, unix=T0 + 30)
+        rep.record(room2, 0xFF, mp.REPLAY_LAUNCH, b"\x01" + struct.pack("<Q", launch), now=210.0)
+        rep.close(room2, "test")
+    cache = os.path.join(d, "replays-index.json")
+    lk = server.TimedLock()
+    reads = []
+
+    def counted(ix):
+        real = ix.summary
+
+        def summary(path):
+            assert not lk.locked(), "a replay file read under the server lock"
+            reads.append(path)
+            return real(path)
+        ix.summary = summary
+        return ix
+
+    bg = counted(server.ReplayIndex(folder, log.append, cache_path=cache))
+    bg.background = True                            # as start() sets it, without the thread
+    server.REPLAYS[0] = bg
+    bg.refresh()
+    assert reads == [] and bg.entries == {}, reads  # a request never scans
+    assert get(f"/prr/api/match/{rec['id']}")[2]["replay"] is None      # not ready yet: null
+    real_apply = bg.apply
+
+    def apply(*a):
+        assert lk.locked(), "a scan put in place without the server lock"
+        return real_apply(*a)
+    bg.apply = apply
+    bg.scan_once(lk, now=T0)
+    assert len(reads) == 2 and set(bg.entries) == {rid2} and bg.ready, (reads, bg.entries)
+    assert get(f"/prr/api/match/{rec['id']}")[2]["replay"] == rid2
+    assert os.path.exists(cache) and not bg.cache_dirty
+    with open(cache) as f:
+        assert len(json.load(f)["files"]) == 2              # the broken file is remembered too
+
+    # a restart: everything from the cache, nothing read
+    reads.clear()
+    again = counted(server.ReplayIndex(folder, log.append, cache_path=cache))
+    assert set(again.entries) == {rid2} and again.by_members == {(A, B): [again.entries[rid2]]}, again.entries
+    again.scan_once(lk, now=T0 + 1)
+    assert reads == [], reads
+    # a changed file is read again; a deleted one leaves the index and the cache
+    path2 = again.entries[rid2]["path"]
+    st = os.stat(path2)
+    os.utime(path2, ns=(st.st_atime_ns, st.st_mtime_ns + 10**9))
+    again.scan_once(lk, now=T0 + 2)
+    assert reads == [path2], reads
+    os.remove(os.path.join(day, "bad.rpl.gz"))
+    os.remove(path2)
+    again.scan_once(lk, now=T0 + 3 + server.REPLAY_CACHE_WRITE_S)
+    assert again.entries == {} and again.by_members == {}
+    with open(cache) as f:
+        assert json.load(f)["files"] == {}
+    # the thread itself
+    t = again.start(lk, every=3600)
+    assert t is not None and again.background and t.name == "replay-scan"
+    # another folder's cache file, or a broken one, is ignored
+    other = os.path.join(d, "other")
+    os.makedirs(other)
+    assert server.ReplayIndex(other, log.append, cache_path=cache).entries == {}
+    assert any("is not this folder's" in x for x in log), log[-3:]
+    with open(cache, "w") as f:
+        f.write("{")
+    assert server.ReplayIndex(folder, log.append, cache_path=cache).entries == {}
+    assert any("not read" in x for x in log), log[-3:]
+    assert threading.active_count() >= 2
 
     # --replays off
     server.REPLAYS[0] = server.ReplayIndex(None)

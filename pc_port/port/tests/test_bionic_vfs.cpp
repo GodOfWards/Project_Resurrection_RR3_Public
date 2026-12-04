@@ -808,6 +808,221 @@ void TestFortifyChecks() {
     std::printf("  [PASS] test_fortify_checks\n");
 }
 
+void TestArm32ArenaStatAndFileStub() {
+    static_assert(sizeof(BionicStat32) == 104);
+    static_assert(offsetof(BionicStat32, st_mode) == 0x10);
+    static_assert(offsetof(BionicStat32, st_size) == 0x30);
+
+    auto tmp_ud = std::filesystem::temp_directory_path() / "rr3_test_arm32_ud";
+    auto tmp_ro = std::filesystem::temp_directory_path() / "rr3_test_arm32_ro";
+    std::error_code ec;
+    std::filesystem::remove_all(tmp_ud, ec);
+    std::filesystem::remove_all(tmp_ro, ec);
+    std::filesystem::create_directories(tmp_ro / "doc", ec);
+    {
+        std::ofstream f(tmp_ro / "doc" / "probe.txt", std::ios::binary);
+        f << "ARMV7_OK_123456";
+    }
+
+    LayeredVfs vfs;
+    vfs.Initialize(tmp_ro, tmp_ud, /*is_arm32=*/true);
+
+    // Synthetic ARMv7 /proc/cpuinfo must advertise CPU architecture: 7 + neon + vfpv3 for FMODEx.
+    {
+        std::ifstream cf(vfs.ResolveRead("/proc/cpuinfo"));
+        std::string content((std::istreambuf_iterator<char>(cf)), std::istreambuf_iterator<char>());
+        CHECK(content.find("CPU architecture: 7") != std::string::npos);
+        CHECK(content.find("neon") != std::string::npos);
+        CHECK(content.find("vfpv3") != std::string::npos);
+    }
+
+    CpuRuntime cpu(GuestArch::Arm32);
+    cpu.EnsureThreadInit();
+    ElfLoader loader(cpu);
+    BionicRuntime bionic(cpu, loader, vfs);
+    bionic.RegisterAll();
+
+    // Low-4GB heap alloc/realloc/free must stay < 4 GB and preserve data.
+    void* p = cpu.AllocGuestMem(64, 16);
+    CHECK(p != nullptr && reinterpret_cast<uintptr_t>(p) < 0x100000000ull);
+    std::memcpy(p, "HELLO32", 8);
+    void* p2 = cpu.ReallocGuestMem(p, 512);
+    CHECK(p2 != nullptr && reinterpret_cast<uintptr_t>(p2) < 0x100000000ull);
+    CHECK(std::strcmp(static_cast<const char*>(p2), "HELLO32") == 0);
+    cpu.FreeGuestMem(p2);
+
+    // ARM32 stat() and fopen() FILE* _file field at offset +14.
+    uint64_t stat_stub = loader.FindHostSymbol("stat");
+    uint64_t fopen_stub = loader.FindHostSymbol("fopen");
+    uint64_t fclose_stub = loader.FindHostSymbol("fclose");
+    CHECK(stat_stub && fopen_stub && fclose_stub);
+
+    uint64_t path_guest = cpu.InternGuestString("/storage/rr3/doc/probe.txt");
+    uint64_t mode_guest = cpu.InternGuestString("rb");
+    auto* st32 = static_cast<BionicStat32*>(cpu.AllocGuestMem(sizeof(BionicStat32), 8));
+    std::memset(st32, 0, sizeof(BionicStat32));
+    int rc = static_cast<int>(cpu.CallGuest(stat_stub, {path_guest, reinterpret_cast<uint64_t>(st32)}));
+    CHECK(rc == 0 && st32->st_size == 15);
+    cpu.FreeGuestMem(st32);
+
+    uint64_t fp = cpu.CallGuest(fopen_stub, {path_guest, mode_guest});
+    CHECK(fp != 0 && fp < 0x100000000ull);
+    int16_t raw_fd = 0;
+    std::memcpy(&raw_fd, reinterpret_cast<const uint8_t*>(fp) + 14, sizeof(raw_fd));
+    CHECK(raw_fd > 2); // Must be real CRT fd (not 0/stdin) for inline NDK fileno()
+    CHECK(static_cast<int>(cpu.CallGuest(fclose_stub, {fp})) == 0);
+
+    std::filesystem::remove_all(tmp_ud, ec);
+    std::filesystem::remove_all(tmp_ro, ec);
+    std::printf("  [PASS] test_arm32_arena_stat_and_file_stub (fd=%d)\n", static_cast<int>(raw_fd));
+}
+
+
+// PRR (Project Resurrection, 2026-12-03, issue #1223): S4 and S6 on the 32-bit guest that
+// upstream cc69c45 added. Guest memory is the low-4GB arena, guest size_t is 32-bit (GetX
+// zero-extends R0-R3 and stack words), errno lives in the guest thread's TLS block.
+void TestArm32PrrChecks() {
+    auto tmp_ro = std::filesystem::temp_directory_path() / "rr3_test_arm32_prr_ro";
+    auto tmp_ud = std::filesystem::temp_directory_path() / "rr3_test_arm32_prr_ud";
+    std::error_code ec;
+    std::filesystem::remove_all(tmp_ro, ec);
+    std::filesystem::remove_all(tmp_ud, ec);
+    std::filesystem::create_directories(tmp_ro / "doc", ec);
+    { std::ofstream f(tmp_ro / "doc" / "console.txt"); f << "ok"; }
+    LayeredVfs vfs;
+    vfs.Initialize(tmp_ro, tmp_ud, /*is_arm32=*/true);
+    CpuRuntime cpu(GuestArch::Arm32);
+    cpu.EnsureThreadInit();
+    ElfLoader loader(cpu);
+    BionicRuntime bionic(cpu, loader, vfs);
+    bionic.RegisterAll();
+    SetFortifyFatalHookForTests(&CountFortify);
+    g_fortify_hits = 0;
+
+    auto sym = [&](const char* n) { uint64_t a = loader.FindHostSymbol(n); CHECK(a != 0); return a; };
+    auto G = [&](const char* str) { return cpu.InternGuestString(str); };
+    auto u = [](const void* p) { const uint64_t a = reinterpret_cast<uint64_t>(p); CHECK(a < 0x100000000ull); return a; };
+    auto ret32 = [](uint64_t r) { return static_cast<int32_t>(static_cast<uint32_t>(r)); };
+    const uint64_t kUnknown32 = 0xFFFFFFFFull; // (size_t)-1 on ARM32: size unknown, never trips
+    auto expect = [](int n, const char* what) {
+        if (g_fortify_hits != n) {
+            std::fprintf(stderr, "arm32 fortify %s: %d hits (want %d), last '%s'\n", what, g_fortify_hits, n, g_fortify_last.c_str());
+            std::exit(1);
+        }
+        g_fortify_hits = 0;
+    };
+
+    // __memcpy_chk / __memmove_chk / __memset_chk: upstream's ARM32 entry points were the
+    // plain functions. n > dst_len is fatal and nothing is written.
+    auto* dst = static_cast<uint8_t*>(cpu.AllocGuestMem(64, 16));
+    auto* src = static_cast<uint8_t*>(cpu.AllocGuestMem(64, 16));
+    for (int i = 0; i < 64; ++i) { src[i] = static_cast<uint8_t>(i + 1); dst[i] = 0; }
+    CHECK(cpu.CallGuest(sym("__memcpy_chk"), {u(dst), u(src), 23, 23}) == u(dst));
+    CHECK(std::memcmp(dst, src, 23) == 0);
+    cpu.CallGuest(sym("__memcpy_chk"), {u(dst), u(src), 40, kUnknown32});
+    CHECK(std::memcmp(dst, src, 40) == 0);
+    expect(0, "memcpy within size");
+    std::memset(dst, 0, 64);
+    cpu.CallGuest(sym("__memcpy_chk"), {u(dst), u(src), 24, 23});
+    expect(1, "memcpy 24 > 23");
+    CHECK(g_fortify_last == "memcpy: prevented 24-byte write into 23-byte buffer");
+    CHECK(dst[0] == 0);
+    cpu.CallGuest(sym("__memset_chk"), {u(dst), 0xAB, 9, 8});
+    CHECK(dst[0] == 0);
+    expect(1, "memset 9 > 8");
+    cpu.CallGuest(sym("__memset_chk"), {u(dst), 0xAB, 8, 8});
+    CHECK(dst[7] == 0xAB && dst[8] == 0);
+    expect(0, "memset 8 <= 8");
+    cpu.CallGuest(sym("__memmove_chk"), {u(dst), u(dst + 5), 33, 32});
+    expect(1, "memmove 33 > 32");
+    // Plain memcpy is untouched.
+    cpu.CallGuest(sym("memcpy"), {u(dst), u(src), 4});
+    CHECK(dst[3] == 4);
+    expect(0, "plain memcpy");
+
+    // __strlen_chk: len >= s_len is fatal; returns the length either way.
+    const uint64_t abc = G("abc");
+    CHECK(cpu.CallGuest(sym("__strlen_chk"), {abc, 4}) == 3);
+    CHECK(cpu.CallGuest(sym("__strlen_chk"), {abc, kUnknown32}) == 3);
+    expect(0, "strlen within size");
+    CHECK(cpu.CallGuest(sym("__strlen_chk"), {abc, 3}) == 3);
+    expect(1, "strlen 3 >= 3");
+
+    // printf family: %n refused; the pointer is consumed at guest width (4 bytes), so the
+    // argument after it is still read right.
+    auto* out = static_cast<char*>(cpu.AllocGuestMem(32, 16));
+    auto* nval = static_cast<int32_t*>(cpu.AllocGuestMem(8, 8));
+    *nval = 1234;
+    uint64_t rc = cpu.CallGuest(sym("snprintf"), {u(out), 32, G("ab%n%s"), u(nval), G("zz")});
+    expect(1, "arm32 %n refused");
+    CHECK(g_fortify_last == "%n not allowed on Android");
+    CHECK(*nval == 1234);
+    CHECK(std::strcmp(out, "abzz") == 0 && rc == 4);
+    // __vsnprintf_chk: R0-R3 = buf, size, flags, slen; stack = fmt, va_list. An ARM32
+    // va_list is a pointer to the 4-byte argument slots, passed by value.
+    auto* va32 = static_cast<uint32_t*>(cpu.AllocGuestMem(8, 8));
+    va32[0] = static_cast<uint32_t>(G("hello"));
+    va32[1] = 42;
+    rc = cpu.CallGuest(sym("__vsnprintf_chk"), {u(out), 16, 0, 16, G("%s %d"), u(va32)});
+    CHECK(rc == 8 && std::strcmp(out, "hello 42") == 0);
+    expect(0, "arm32 vsnprintf_chk within size");
+    std::memset(out, 'z', 32);
+    cpu.CallGuest(sym("__vsnprintf_chk"), {u(out), 17, 0, 16, G("%s %d"), u(va32)});
+    expect(1, "arm32 vsnprintf_chk 17 > 16");
+    CHECK(out[0] == 'z');
+
+    // __fwrite_chk: size * count overflows the guest's 32-bit size_t (bionic ARM32 aborts).
+    cpu.CallGuest(sym("__fwrite_chk"), {u(out), 0x10000, 0x10000, 0, kUnknown32});
+    expect(1, "fwrite 32-bit overflow");
+    CHECK(g_fortify_last == "fwrite: size * count overflows");
+    // __read_chk: count > SSIZE_MAX (INT32_MAX on ARM32).
+    cpu.CallGuest(sym("__read_chk"), {0, u(out), 0x80000000ull, kUnknown32});
+    expect(1, "read count > INT32_MAX");
+    cpu.CallGuest(sym("__read_chk"), {0, u(out), 33, 32});
+    expect(1, "read 33 > 32");
+    // FD_SET with a negative fd (R0 = 0xFFFFFFFF is -1 as an int).
+    auto* fdset = static_cast<uint32_t*>(cpu.AllocGuestMem(128, 8));
+    std::memset(fdset, 0, 128);
+    cpu.CallGuest(sym("__FD_SET_chk"), {0xFFFFFFFFull, u(fdset), 128});
+    cpu.CallGuest(sym("__FD_SET_chk"), {1024, u(fdset), 128});
+    expect(2, "FD_SET bad fd");
+    cpu.CallGuest(sym("__FD_SET_chk"), {40, u(fdset), 128});
+    CHECK(fdset[1] == (1u << 8));
+    expect(0, "FD_SET fd 40");
+
+    // S4: refused paths, with errno written where the ARM32 guest reads it (its TLS block).
+    const uint64_t errno_stub = sym("__errno");
+    auto guest_errno = [&]() { return *reinterpret_cast<int*>(cpu.CallGuest(errno_stub, {})); };
+    const uint64_t unc = G(R"(\\server\share\x)");
+    const uint64_t up = G("/storage/rr3/../../x");
+    *reinterpret_cast<int*>(cpu.CallGuest(errno_stub, {})) = 0;
+    CHECK(cpu.CallGuest(sym("fopen"), {unc, G("rb")}) == 0);
+    CHECK(guest_errno() == 2);
+    CHECK(cpu.CallGuest(sym("fopen"), {unc, G("wb")}) == 0);
+    CHECK(guest_errno() == 13);
+    CHECK(ret32(cpu.CallGuest(sym("open"), {up, 0})) == -1);
+    CHECK(guest_errno() == 2);
+    CHECK(ret32(cpu.CallGuest(sym("open"), {unc, 01101})) == -1);
+    CHECK(guest_errno() == 13);
+    auto* st32 = static_cast<BionicStat32*>(cpu.AllocGuestMem(sizeof(BionicStat32), 8));
+    CHECK(ret32(cpu.CallGuest(sym("stat"), {unc, u(st32)})) == -1);
+    CHECK(guest_errno() == 2);
+    CHECK(ret32(cpu.CallGuest(sym("access"), {G("C:/Windows/win.ini"), 0})) == -1);
+    CHECK(guest_errno() == 2);
+    CHECK(cpu.CallGuest(sym("opendir"), {G("C:/Windows")}) == 0);
+    CHECK(cpu.CallGuest(sym("gzopen"), {unc, G("rb")}) == 0);
+    CHECK(guest_errno() == 2);
+    // An allowed read still opens.
+    const uint64_t fp = cpu.CallGuest(sym("fopen"), {G("/storage/rr3/doc/console.txt"), G("rb")});
+    CHECK(fp != 0 && fp < 0x100000000ull);
+    CHECK(ret32(cpu.CallGuest(sym("fclose"), {fp})) == 0);
+
+    SetFortifyFatalHookForTests(nullptr);
+    std::filesystem::remove_all(tmp_ro, ec);
+    std::filesystem::remove_all(tmp_ud, ec);
+    std::printf("  [PASS] test_arm32_prr_checks\n");
+}
+
 } // namespace
 
 int main() {
@@ -817,9 +1032,11 @@ int main() {
     TestAarch64StringMemStubsAndMergedDir();
     TestVfsGuiTierFallbackAndMkdir();
     TestOnlineWinsockLoopbackAndOfflineBlock();
+    TestArm32ArenaStatAndFileStub();
     TestRr3InitArrays();
     TestVfsReadConfinement();  // PRR: S4/V9
     TestFortifyChecks();       // PRR: S6/V9
+    TestArm32PrrChecks();      // PRR: S4/S6 on the 32-bit guest (cc69c45)
     std::printf("test_bionic_vfs ALL PASSED\n");
     return 0;
 }

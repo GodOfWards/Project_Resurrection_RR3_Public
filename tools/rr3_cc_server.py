@@ -2376,7 +2376,97 @@ Usage:
 # per IP an hour, then 429; --link-global-tries 300 wrong codes from
 # everyone an hour: logged once when reached, and with --rate-mode enforce
 # every code is refused until the count drops. Untested in game.
-VERSION = "7.04"
+# v7.05 (#1413 F6): the replay index (ReplayIndex) is built and rescanned
+# in its own thread ("replay-scan"), outside the server lock; only putting
+# a finished scan in place takes the lock. Before, the first site request
+# listing matches after a start read every replay file under the lock
+# (10,101 files, 733 MB: 107-123 s on the box, the hold behind the refusals
+# after a restart, #1295), and every 10 s rescan stat()ed every file under
+# it. The summaries are kept in --replays-cache (default
+# data/replays-index.json; 'off' = none), written at most every 60 s when
+# they changed, so a restart reads only new files. Until the first scan is
+# done, races not in that file have "replay": null and are missing from
+# /prr/api/replays. Report modes and tests scan in the caller's thread, as
+# before. Untested on the box.
+# v7.06 (#1413 F5): MemberMove (admin move, link, unlink; the site's
+# me/link/check and me/link/join) no longer copies all of CC's data twice
+# under the server lock (link/check: up to 55 s on the box). state(members)
+# holds only the members involved for times, mail, friends and ghosts
+# (scope(): their keys' entries, the mail boxes they own or sent to, their
+# friend pairs and requests, their ghosts and pending uploads), and
+# put_back_scoped() replaces only that share. The merge
+# (rr3_member_move.py v4) is unchanged; the result is the same as the full
+# copy (test). The move's race history pass is still under the lock (F7).
+# Untested on the box.
+# v7.07 (#1413 F7): the admin member move's race history pass runs before
+# the server lock. history_prepare() counts FROM's lines and, for an apply,
+# writes the relabelled copy (a tmp file next to the history); under the
+# lock, history_tail() handles only the lines RaceHistory appended since
+# (or the whole pass again if the file was replaced), and history_commit()
+# hard-links the old file into the move's backup (files.json lists it) and
+# puts the new one in place. Before, the count and the rewrite (and the
+# backup's copy) ran under the lock: 42-74 s on the box. Same lines as
+# rr3_member_move.relabel_history (v4, unchanged); link and unlink never
+# touched the history. Untested on the box.
+# v7.08 (#1413 F1): PUT /save/<key> and GET /save/<key> look up the key's
+# member under the cloud saves lock alone, before the server lock; the
+# server lock then covers only the blocklist and the online count. Before,
+# they took the saves lock inside the server lock, so while another upload
+# held the saves lock (writing and fsyncing its save) the server lock was
+# held too and every request waited (up to 3.3 s on the box). Syncs with
+# 10660/10661/47/22 and link/check still take the saves lock inside the
+# server lock (F2). Untested on the box.
+# v7.09 (#1290, Time Trial cut exploit): --entry-report (--entry-event E,
+# --entry-top N), read-only. For every kept ghost: the speed over the line
+# as the lap starts (entry, the first 416 ms) against the same ghost's
+# speed over it as the lap finishes (exit, the 416 ms before the lap time,
+# interpolated), and how far apart the two crossings are. A lap that starts
+# off a cut on the lap before (Spa's Bus Stop) is far faster at entry than
+# its own clean finish. Prints the spread, the start kind (rolling/flying),
+# how many trusted ghosts each draft threshold pair would hold, and the top
+# ghosts. Sets T10_OVER / T10_MIN before rule t10 holds anything; nothing
+# CC answers changes. Not run on the box yet.
+# v7.10 (#1269 decision 19, Tom 2026-12-03): clubs (rr3_clubs.py v1.3)
+# check car groups per entrant, not on every phone. clubs_ctx gives Clubs
+# the live --asset-uptake record (Ctx.uptake) and each member's phones
+# (Ctx.phones = link_group); the hourly check also hands Clubs the ship
+# dates (clubs_shipped, from --clubs-groups-shipped) with its verdicts.
+# The 10536 car-list window passes the syncing phone, so a club round's
+# PRR_ group is served only to a phone that loaded the asset update with
+# it; other phones get the normal schedule. Registering and an admin
+# adding an entrant need one of the member's phones to have loaded it;
+# at room open an entrant who doesn't pass is left out (DNS) with a
+# popup. The global "on every phone" verdict is still worked out,
+# logged and shown to staff. No new flag. Untested on the box.
+# v7.11 (#1413 F3): the asset update sets (--asset-update, --asset-test,
+# --asset-update-ios) are scanned and rebuilt in their own thread
+# ("asset-scan", once a second), outside the server lock; only putting a
+# new list and pack in place takes it. CC builds them once at start, before
+# it serves. Before, every asset GET and 10449 answer walked the folders
+# (at most once a second each) and, after a change, rebuilt the whole pack
+# with zlib level 9 under the server lock. Report modes and tests that
+# don't call start() rebuild in the caller's thread, as before. Untested on
+# the box.
+# v7.12 (#1413 F2): less disk work under the cloud saves lock, which the
+# server lock waits for (10660, 10661, 47, 22, link). slots.json: a change
+# only marks it (CloudSaves.defer_slots, set by main()); the data writer
+# writes it (saver "cloud save keys"), encoded under the saves lock and
+# written outside both, at most ~5 s late and at stop. The upload
+# (store_upload): the file is written, fsynced and save_check'd before the
+# saves lock; under it only the rename, the iPhone mark, the check cache
+# entry (the next 47 doesn't unpack it) and trim(); the folder fsync after.
+# Still under both locks: 47's check of a version not in the cache (after a
+# restart), 22's corrupt-save store, the link's career keep. Untested on
+# the box.
+# v7.13 (#1413 F8): MemberLinks keeps an index member -> link group, so
+# group() and primary() are a dict lookup. They were a scan over every link
+# group, called ~4 times per leaderboard row (shown -> hide_kind, banned);
+# the box held the server lock 107 s and 13.7 s on one group answer. The
+# index is rebuilt on every change (load, link, unlink, member move's
+# link); the links file is unchanged. member_banned() asks the blocklist
+# once for the member (its group hook covers the group) instead of once
+# per group member. Same answers as v7.12. No new flag. Untested on the box.
+VERSION = "7.13"
 
 import argparse
 import base64
@@ -2877,11 +2967,25 @@ class AssetUpdate:
     def __init__(self, root):
         self.root, self.sig, self.checked = root, None, 0.0
         self.files, self.list_text, self.list_md5, self.pack = [], b"", "", b""
+        self.background = False         # v7.11 (#1413 F3): AssetSets.start() rebuilds it in its own thread
 
     def refresh(self):
-        if time.time() - self.checked < 1:
+        """Rebuild when a file under root changed (looked at most once a
+        second), in the caller's thread. v7.11 (#1413 F3): nothing once
+        AssetSets.start() does it outside the server lock (the callers, the
+        asset GET and the 10449 answer, hold it)."""
+        if self.background or time.time() - self.checked < 1:
             return
         self.checked = time.time()
+        new = self.scan()
+        if new is not None:
+            self.install(new)
+            self.announce()
+
+    def scan(self):
+        """v7.11: walk root; when a file changed, build the new list and pack
+        (zlib level 9). Touches no attribute but `sig`'s reader. -> the new
+        state for install(), or None (unchanged)."""
         found = []
         for d, _dirs, names in os.walk(self.root):
             for n in names:
@@ -2892,23 +2996,31 @@ class AssetUpdate:
         found.sort()
         sig = [(g, m, z) for g, _f, m, z in found]
         if sig == self.sig:
-            return
+            return None
         files = []
         for game, full, _m, _z in found:
             with open(full, "rb") as f:
                 data = f.read()
             body = b"FMASZ1" + zlib.compress(data, 9)
             files.append(dict(path=game, body=body, md5=hashlib.md5(body).hexdigest(), size=len(data)))
-        self.files, self.sig = files, sig
-        self.list_text = "".join(f"{f['path']}\t{f['md5']}\t{len(f['body'])}\t{f['size']}\n"
-                                 for f in files).encode()
-        self.list_md5 = hashlib.md5(self.list_text).hexdigest() if files else ""
-        self.pack = b"".join(struct.pack("<II", asset_hash(f["path"]), len(f["body"])) + f["body"]
-                             for f in files)
+        list_text = "".join(f"{f['path']}\t{f['md5']}\t{len(f['body'])}\t{f['size']}\n" for f in files).encode()
+        return {"files": files, "sig": sig, "list_text": list_text,
+                "list_md5": hashlib.md5(list_text).hexdigest() if files else "",
+                "pack": b"".join(struct.pack("<II", asset_hash(f["path"]), len(f["body"])) + f["body"]
+                                 for f in files)}
+
+    def install(self, new):
+        """v7.11: put a scan's result in place (assignments only: under the
+        server lock when AssetSets.start() runs the scans)."""
+        self.files, self.sig, self.list_text = new["files"], new["sig"], new["list_text"]
+        self.list_md5, self.pack = new["list_md5"], new["pack"]
+
+    def announce(self):
+        """v7.11: after install(), outside the lock: the pack for R2 and the log line."""
         if ASSET_R2[0] is not None and self.list_md5:       # v6.23 (#857): --asset-packs
             ASSET_R2[0].save_pack(self.list_md5, self.pack)
-        print(f"[----] asset update: {len(files)} file(s), list {self.list_md5 or '-'}: "
-              + ", ".join(f"{f['path']} {f['md5']}" for f in files), flush=True)
+        print(f"[----] asset update: {len(self.files)} file(s), list {self.list_md5 or '-'}: "
+              + ", ".join(f"{f['path']} {f['md5']}" for f in self.files), flush=True)
 
     def reply_10449(self, member=None, iphone=False, build=None):
         """(payload, log text) or (None, text) when there is nothing to offer.
@@ -3008,6 +3120,44 @@ class AssetSets:
         self.ios = AssetUpdate(ios_dir) if ios_dir else None
         self.testers_path, self.testers, self.testers_sig = testers_path, set(), None
         self.tester_labels = frozenset()
+
+    def start(self, lock=None, every=1.0, log=print):
+        """v7.11 (#1413 F3): build every set now (before CC serves), then
+        rebuild them in a daemon thread ("asset-scan"), outside the server
+        lock; only install() takes it. Before, the asset GET and the 10449
+        answer walked the folders (once a second) and rebuilt a changed
+        pack with zlib level 9 under the server lock. -> the thread, or
+        None without a set."""
+        sets = [x for x in (self.main, self.test, self.ios) if x is not None]
+        if not sets:
+            return None
+        for x in sets:
+            x.background = True
+
+        def once():
+            for x in sets:
+                try:
+                    new = x.scan()
+                except OSError as e:        # a file removed mid-walk: the next pass tries again
+                    log(f"[----] asset update {x.root}: scan failed ({e.__class__.__name__}: {e})")
+                    continue
+                if new is not None:
+                    with lock if lock is not None else contextlib.nullcontext():
+                        x.install(new)
+                    x.announce()
+
+        once()
+
+        def run():
+            while True:
+                time.sleep(every)
+                try:
+                    once()
+                except Exception as e:      # the scans must never stop
+                    log(f"[----] asset scan failed ({type(e).__name__}: {e})")
+        t = threading.Thread(target=run, daemon=True, name="asset-scan")
+        t.start()
+        return t
 
     def tester_ids(self):
         p = self.testers_path
@@ -3666,42 +3816,53 @@ class MemberLinks:
     id (the lowest id), so no other file changes. Identity (key, secret,
     attestation, sessions, the reply's member id) stays per member.
     Written to a temporary file and renamed on every change. The caller
-    holds the server lock."""
+    holds the server lock.
+    v7.13 (#1413 F8): an index member -> group (_of) makes group() and
+    primary() a dict lookup; they were a scan over every group, called
+    several times per leaderboard row (a 107 s server lock hold). Every
+    change to groups goes through _set_groups(), which rebuilds the index
+    (load, add, remove); groups is never changed in place."""
 
     def __init__(self, path=None, log=print):
         self.path, self.log = path, log
-        self.groups, self.linked, self.sent = [], {}, {}
+        self.groups, self._of, self.linked, self.sent = [], {}, {}, {}
         try:
             d = json.load(open(path)) if path else {}
         except FileNotFoundError:
             d = {}
+        groups, of = [], {}
         for g in d.get("groups", []):
             g = sorted({int(m) for m in g if isinstance(m, int) and m >= FIRST_MEMBER})
-            if len(g) >= 2 and not any(m in self.of for m in g):
-                self.groups.append(g)
+            if len(g) >= 2 and not any(m in of for m in g):
+                groups.append(g)
+                of.update((m, g) for m in g)
+        self._set_groups(groups)
         self.linked = {str(k): v for k, v in d.get("linked", {}).items()}
         self.sent = {str(k): v for k, v in d.get("sent", {}).items() if isinstance(v, str)}
         # v6.58 (#979 site): {"<member>": {"model", "day"}} for the site's list of phones
         self.seen = {str(k): v for k, v in d.get("seen", {}).items() if isinstance(v, dict)}
         self.version = 0                # bumped on every change (caches)
 
+    def _set_groups(self, groups):
+        """v7.13 (#1413 F8): replace the groups and rebuild the index."""
+        self.groups = groups
+        self._of = {m: g for g in groups for m in g}
+
     @property
     def of(self):
-        return {m: g for g in self.groups for m in g}
+        """member -> its group (a copy of the index)."""
+        return dict(self._of)
 
     def group(self, member):
-        """The member's group, lowest id first; [member] when not linked."""
-        for g in self.groups:
-            if member in g:
-                return list(g)
-        return [member]
+        """The member's group, lowest id first; [member] when not linked.
+        v7.13: a dict lookup (was a scan over every group)."""
+        g = self._of.get(member)
+        return list(g) if g is not None else [member]
 
     def primary(self, member):
         """The member that holds the group's shared record (the lowest id)."""
-        for g in self.groups:
-            if member in g:
-                return g[0]
-        return member
+        g = self._of.get(member)
+        return g[0] if g is not None else member
 
     def save(self):
         self.version += 1
@@ -3733,9 +3894,8 @@ class MemberLinks:
     def add(self, a, b, today=None):
         """Link a into b's group (refusal() first). -> the new group."""
         gb = self.group(b)
-        self.groups = [g for g in self.groups if b not in g]
         g = sorted(set(gb) | {a})
-        self.groups.append(g)
+        self._set_groups([x for x in self.groups if b not in x] + [g])
         day = today or datetime.date.today().isoformat()
         for m in g:
             self.linked.setdefault(str(m), day)
@@ -3757,10 +3917,8 @@ class MemberLinks:
         """Take member out of its group (a group of one is dropped). -> the
         group left behind ([] when it was dissolved)."""
         g = self.group(member)
-        self.groups = [x for x in self.groups if member not in x]
         rest = [m for m in g if m != member]
-        if len(rest) >= 2:
-            self.groups.append(rest)
+        self._set_groups([x for x in self.groups if member not in x] + ([rest] if len(rest) >= 2 else []))
         for m in ([member] + (rest if len(rest) < 2 else [])):
             self.linked.pop(str(m), None)
             self.sent.pop(str(m), None)
@@ -4011,8 +4169,15 @@ class Times:
         group = self.group_members(member)
         if any(m in self.lb_banned for m in group):
             return "lb-banned"
-        if self.blocklist is not None and any(self.blocklist.member(m) for m in group):
-            return "blocklist"
+        if self.blocklist is not None:
+            # v7.13 (#1413 F8): with the group hook set (CC's main does),
+            # Blocklist.member() already checks the whole group: ask once,
+            # not once per member (each of which expanded the group again).
+            if getattr(self.blocklist, "group", None) is not None:
+                if self.blocklist.member(member):
+                    return "blocklist"
+            elif any(self.blocklist.member(m) for m in group):
+                return "blocklist"
         return None
 
     def banned(self, key):
@@ -5077,6 +5242,78 @@ def ghost_time_above(body, limit):
     if sp is None:
         return None
     return sum(ms for s, ms in sp if s > limit) / 1000
+
+
+
+# v7.09 (#1290, draft rule t10): the speed over the start/finish line at
+# both ends of a ghost. Sample 0 is written in the frame the car crosses the
+# line (lib 0x159fca4, analysis/tt-lap-carry-over.md 7.1); the recording
+# runs on past the finish, so the finishing lap's own crossing is at lap_ms.
+ENTRY_SPAN_MS = 416             # entry and exit speeds over this long (2 samples of 208 ms)
+ENTRY_MATCH_M = 15.0            # the point at lap_ms must be this close (metres) to sample 0
+T10_OVER = 0.04                 # draft: entry this much above exit (relative)...
+T10_MIN = 2.0                   # ...and this many m/s above it; set from --entry-report, no rule yet
+
+
+def ghost_points(body):
+    """v7.09 (#1290): a ghost's samples as [(x, y, ms)] (x/y in metres), or
+    None when the file can't be read (analysis/ghost-files.md 1.2)."""
+    try:
+        plain, _modes = blob.unwrap(body, GHOST_PLAIN_MAX)
+        n = struct.unpack_from("<I", plain, 0x8c)[0]
+        data = plain[GHOST_REC:GHOST_REC + n]
+        count = struct.unpack_from("<I", data, 4)[0]
+        return [(x, y, t) for x, y, _a, _b, _c, t in
+                (struct.unpack_from("<ffHHHI", data, 10 + 20 * i) for i in range(count))]
+    except (ValueError, zlib.error, struct.error):
+        return None
+
+
+def ghost_at(pts, ms):
+    """v7.09: the ghost's position at ms, linear between the samples around
+    it, or None outside the samples (pts sorted by time)."""
+    for (x0, y0, t0), (x1, y1, t1) in zip(pts, pts[1:]):
+        if t0 <= ms <= t1:
+            f = (ms - t0) / (t1 - t0) if t1 > t0 else 0.0
+            return x0 + f * (x1 - x0), y0 + f * (y1 - y0)
+    return None
+
+
+def ghost_entry_exit(body, lap_ms, span=ENTRY_SPAN_MS):
+    """v7.09 (#1290 t10, draft): {"entry", "exit"} speeds in m/s over the
+    line, entry over the first span ms (the lap starts: speed carried from
+    the lap before, which isn't recorded), exit over the span ms before
+    lap_ms (the finishing lap, valid, so its last corner was clean), and
+    "match": metres between sample 0 and the point at lap_ms (the same line,
+    so a few metres). {"skip": reason} when it can't be measured: the file
+    is unreadable, has too few samples, no sample at or after lap_ms or a
+    first sample not at 0 ms, or a position is not a finite number."""
+    pts = ghost_points(body)
+    if pts is None:
+        return {"skip": "unreadable"}
+    if not all(math.isfinite(x + y) for x, y, _t in pts):
+        return {"skip": "bad position"}
+    if pts and pts[0][2] != 0:
+        return {"skip": "first sample not at 0 ms"}
+    if len(pts) < 3 or not lap_ms or lap_ms <= 2 * span:
+        return {"skip": "too short"}
+    if pts[-1][2] < lap_ms:
+        return {"skip": "no sample after the lap"}
+    a, b = ghost_at(pts, span), ghost_at(pts, lap_ms - span)
+    c = ghost_at(pts, lap_ms)
+    if a is None or b is None or c is None:
+        return {"skip": "too short"}
+    start = pts[0][:2]
+    return {"entry": round(math.hypot(a[0] - start[0], a[1] - start[1]) * 1000 / span, 2),
+            "exit": round(math.hypot(c[0] - b[0], c[1] - b[1]) * 1000 / span, 2),
+            "match": round(math.hypot(c[0] - start[0], c[1] - start[1]), 1)}
+
+
+def entry_would_hold(c, over=T10_OVER, at_least=T10_MIN):
+    """v7.09 (#1290, draft t10): entry more than over above exit and more
+    than at_least m/s faster, on a ghost whose two crossings match."""
+    return ("entry" in c and c["match"] <= ENTRY_MATCH_M and c["exit"] > 0
+            and c["entry"] > c["exit"] * (1 + over) and c["entry"] - c["exit"] > at_least)
 
 
 def ghost_path(body):
@@ -6272,8 +6509,30 @@ class CloudSaves:
             self.site = json.load(open(self.site_path)).get("members", {})
         except FileNotFoundError:
             self.site = {}
+        self.slots_file = None              # v7.12 (#1413 F2): defer_slots() -> written by the data writer
+
+    def defer_slots(self):
+        """v7.12 (#1413 F2): slots.json is no longer written where it
+        changes (under this lock, often inside the server lock: 10660,
+        10661, 47, the PUT); save_slots() only marks it and the data writer
+        writes it (save_slots_file), encoded under this lock, written
+        outside both. A crash loses at most the last few seconds of keys
+        (the phone's upload or restore then gets 404 and is asked again)."""
+        self.slots_file = DirtyFile(self.slots_path, 0, self.slots_encode)
+
+    def slots_encode(self):
+        """v7.12: slots.json's text (as save_slots wrote it) and its counts."""
+        return (json.dumps({"slots": self.slots, "restores": self.restores}, indent=1, sort_keys=True),
+                (len(self.slots), len(self.restores)))
+
+    def save_slots_file(self, force=False):
+        """v7.12: the data writer's call (no server lock needed)."""
+        return self.slots_file.save(self.lock, force=force) if self.slots_file is not None else None
 
     def save_slots(self):
+        if self.slots_file is not None:     # v7.12 (#1413 F2): the data writer writes it
+            self.slots_file.dirty = True
+            return
         tmp = self.slots_path + ".tmp"
         with open(tmp, "w") as f:
             json.dump({"slots": self.slots, "restores": self.restores}, f, indent=1, sort_keys=True)
@@ -6446,6 +6705,51 @@ class CloudSaves:
             os.remove(os.path.join(folder, n))
         return True, md5, min(len(now), keep)
 
+    def store_upload(self, member, body, ios=False):
+        """v7.12 (#1413 F2): store() for the PUT, with the slow parts outside
+        self.lock: the file is written and fsynced, and save_check'd (so the
+        next 47 finds it in check_cache instead of unpacking it under both
+        locks), before self.lock is taken; under it only the rename, the
+        iPhone mark, the cache entry and trim(); the folder's fsync after.
+        Before, all of it ran under self.lock, which the server lock waits
+        for (10660, 10661, 47, 22, link). -> (stored, md5, count kept)."""
+        folder = self.member_dir(member)
+        md5 = hashlib.md5(body).hexdigest()
+        with self.lock:
+            old = self.stored(folder)
+            if old and old[-1].endswith(f"-{md5}.bin") and self.is_ios(folder, old[-1]) == bool(ios):
+                return False, md5, len(old)
+        os.makedirs(folder, exist_ok=True)
+        stamp = datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
+        name = f"{stamp}-{md5}.bin"
+        tmp = os.path.join(folder, f".{name}.tmp")
+        path = os.path.join(folder, name)
+        try:
+            with open(tmp, "wb") as f:
+                f.write(body)
+                f.flush()
+                os.fsync(f.fileno())
+            try:
+                why = (save_check(body, name),)
+            except Exception:               # never fails the upload: 47 checks it then
+                why = None
+            with self.lock:
+                os.replace(tmp, path)
+                if ios:                     # v6.65: before the version can be listed
+                    open(self.ios_mark(folder, name), "wb").close()
+                if why is not None:
+                    st = os.stat(path)
+                    self.check_cache.pop(path, None)
+                    self.check_cache[path] = ((st.st_size, st.st_mtime_ns), why[0])
+                    while len(self.check_cache) > SAVE_CHECK_CACHE_MAX:
+                        del self.check_cache[next(iter(self.check_cache))]
+                n = self.trim(member)
+        finally:
+            if os.path.exists(tmp):
+                os.remove(tmp)
+        fsync_dir(folder)
+        return True, md5, n
+
     def put(self, key, body, build_policy=None):
         """HTTP PUT /save/<key>. -> (HTTP status, log text). Never logs content."""
         with self.lock:
@@ -6459,10 +6763,11 @@ class CloudSaves:
                 return 413, f"member {member}: {len(body)} bytes, over the limit {self.max_bytes}"
             slot["put"] = True              # one use, even if storing fails below
             self.save_slots()
-            try:
-                new, md5, n = self.store(member, body, ios=bool(slot.get("ios")))     # v6.65
-            except OSError as e:
-                return 500, f"member {member}: not stored ({e.__class__.__name__})"
+            ios = bool(slot.get("ios"))     # v6.65
+        try:
+            new, md5, n = self.store_upload(member, body, ios)     # v7.12 (#1413 F2): written outside self.lock
+        except OSError as e:
+            return 500, f"member {member}: not stored ({e.__class__.__name__})"
         return 200, (f"member {member}: {len(body)} bytes md5 {md5} ({blob_note(body)}): "
                      + ("stored" if new else "same as newest") + f", {n} version(s)")
 
@@ -10052,7 +10357,9 @@ def clubs_ctx(a, times, hidden, blocklist, schedule):
         tracks=tracks, tracks_out=tracks_out,
         usual_lap=usual_lap, floor=lambda t: FLOORS[0].omp_floor(t) if FLOORS[0] is not None else None,
         live_rooms=lambda k: CUSTOM_ROOMS[0].live_rooms(k) if CUSTOM_ROOMS[0] is not None else [],
-        primary=link_primary, site_host=SITE_HOST[0], log=print)
+        primary=link_primary, site_host=SITE_HOST[0], log=print,
+        uptake=lambda: ASSET_UPTAKE[0].data if ASSET_UPTAKE[0] is not None else None,    # v7.10 (#1269 d19)
+        phones=link_group)
 ASSETS_READY = [False]                  # v6.89: the newest asset list is READY (--asset-uptake-report's rule)
 
 
@@ -10062,6 +10369,12 @@ def repo_table(path, name):
     if path and os.path.exists(path):
         return path
     return os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "tables", name)
+
+
+def clubs_shipped(a):
+    """v7.10 (#1269 decision 19): the ship dates (--clubs-groups-shipped, else
+    the repo's table) for Clubs.set_uptake."""
+    return rr3_clubs.load_group_shipped(repo_table(a.clubs_groups_shipped, "omp-group-shipped.csv"))
 
 
 def clubs_group_verdicts(a, now):
@@ -10471,6 +10784,106 @@ def ghost_top_report(ghosts_dir, times_path, members_path, usernames_path, untru
     if aboves:
         lines.append("hold threshold -> ghosts held (of the listed, untrusted members left out): "
                      + ", ".join(f"{s} s: {sum(1 for a in aboves if a > s)}" for s in (1, 2, 3, 5, 10)))
+    return "\n".join(lines)
+
+
+
+ENTRY_OVERS = (0.02, 0.03, 0.04, 0.05, 0.08, 0.10)     # v7.09: the --entry-report threshold table
+ENTRY_MINS = (1.0, 2.0, 3.0)
+
+
+def entry_report(ghosts_dir, times_path, members_path, usernames_path, untrusted=(), event=None, top=30):
+    """--entry-report (v7.09, #1290 draft rule t10): read-only, every kept
+    ghost (or event's only) measured by ghost_entry_exit: the speed over the
+    line as the lap starts (entry) against the same ghost's speed over it as
+    the lap finishes (exit). A start that came off a cut on the lap before
+    is far faster than the lap's own clean finish. Prints the totals, why
+    ghosts were skipped, the spread of entry vs exit over trusted ghosts
+    (rolling starts are slower than exit, flying ones close to it), how
+    many trusted ghosts each draft threshold pair (T10_OVER, T10_MIN) would
+    hold, and the top ghosts by entry over exit (with an event: every
+    ghost). untrusted: banned, blocked and tester members (measured, kept
+    out of the spread and the table). Reads the index and the ghost files,
+    writes nothing. No player keys."""
+    def load(path, default):
+        try:
+            with open(path, encoding="utf-8") as f:
+                return json.load(f)
+        except (OSError, ValueError, TypeError):
+            return default
+    members = load(members_path, {}).get("members", {})
+    usernames = load(usernames_path, {})
+    data = load(times_path, {})
+    index = load(os.path.join(ghosts_dir, "index.json"), {}).get("ghosts", {})
+    if not index:
+        return f"entry report: no ghosts in {ghosts_dir}"
+    names, stored = {}, {}
+    for ev, rows in (data.items() if isinstance(data, dict) else ()):
+        for k, e in (rows.items() if isinstance(rows, dict) else ()):
+            m = members.get(k)
+            if m and isinstance(e, dict):
+                names[m] = usernames.get(k) or "(no username)"
+                stored[(m, str(ev))] = e
+    bad = set(untrusted)
+    rows, skipped, mismatch = [], {}, 0
+    for k in sorted(index):
+        v = index[k]
+        m, _, ev = k.rpartition("_")
+        if not (isinstance(v, dict) and v.get("lap_ms") and m.isdigit() and ev.isdigit()):
+            continue
+        if event is not None and ev != str(event):
+            continue
+        try:
+            with open(os.path.join(ghosts_dir, k + ".bin"), "rb") as f:
+                c = ghost_entry_exit(f.read(), v["lap_ms"])
+        except OSError:
+            c = {"skip": "no file"}
+        if "skip" in c:
+            skipped[c["skip"]] = skipped.get(c["skip"], 0) + 1
+            continue
+        if c["match"] > ENTRY_MATCH_M:
+            mismatch += 1
+        rows.append((int(m), int(ev), v, c))
+    good = [c for m, _ev, _v, c in rows if m not in bad and c["match"] <= ENTRY_MATCH_M and c["exit"] > 0]
+    lines = [f"entry report (v{VERSION}, #1290 draft t10): {len(rows)} ghost(s) measured"
+             + (f" on event {event}" if event is not None else "")
+             + (", skipped: " + ", ".join(f"{n} {why}" for why, n in sorted(skipped.items())) if skipped else "")
+             + f"; {mismatch} with the finish more than {ENTRY_MATCH_M:g} m from sample 0 (not checked); "
+             f"entry over the first {ENTRY_SPAN_MS} ms, exit over the {ENTRY_SPAN_MS} ms before the lap time"]
+    if good:
+        rel = sorted(c["entry"] / c["exit"] - 1 for c in good)
+        dif = sorted(c["entry"] - c["exit"] for c in good)
+
+        def pct(s, q):
+            return s[min(len(s) - 1, int(q * (len(s) - 1) + 0.5))]
+        lines.append(f"trusted, matched: {len(good)}; entry vs exit "
+                     + ", ".join(f"p{int(q * 100)} {pct(rel, q) * 100:+.1f}% ({pct(dif, q):+.2f} m/s)"
+                                 for q in (0.1, 0.5, 0.9, 0.95, 0.99))
+                     + f", max {rel[-1] * 100:+.1f}% ({dif[-1]:+.2f} m/s)")
+        lines.append(f"start kind (entry vs exit): {sum(1 for r in rel if r < -0.05)} more than 5% slower "
+                     f"(rolling start, lap 1), {sum(1 for r in rel if -0.05 <= r <= 0.05)} within 5% "
+                     f"(flying start), {sum(1 for r in rel if r > 0.05)} more than 5% faster")
+        lines.append("would hold (trusted, matched), entry over exit by more than OVER and MIN m/s:")
+        for over in ENTRY_OVERS:
+            lines.append(f"  OVER {over * 100:g}%: " + ", ".join(
+                f"MIN {mn:g}: {sum(1 for c in good if entry_would_hold(c, over, mn))}" for mn in ENTRY_MINS))
+    shown = sorted(rows, key=lambda r: (-(r[3]["entry"] / r[3]["exit"]) if r[3]["exit"] > 0 else 0, r[1], r[0]))
+    if event is None:
+        shown = shown[:top]
+    if shown:
+        lines.append(("every ghost on the event" if event is not None else f"top {len(shown)} by entry over exit")
+                     + f" (draft hold: more than {T10_OVER * 100:g}% and {T10_MIN:g} m/s):")
+    for m, ev, v, c in shown:
+        e = stored.get((m, str(ev)))
+        state = ("no stored time" if not e else "stored time held " + ",".join(e["held"]) if e.get("held")
+                 else "stored time approved" if e.get("approved") else f"stored time {e['time_ms'] / 1000:.3f} s shown")
+        rel = f"{(c['entry'] / c['exit'] - 1) * 100:+.1f}%" if c["exit"] > 0 else "n/a"
+        flag = ("line mismatch" if c["match"] > ENTRY_MATCH_M else
+                "would hold" if entry_would_hold(c) else "ok")
+        lines.append(f"  member {m} {names.get(m, '(no username)')}{' [untrusted]' if m in bad else ''}, "
+                     f"event {ev}, car {v.get('car')}: ghost {v['lap_ms'] / 1000:.3f} s kept {v.get('date', '?')}: "
+                     f"entry {c['entry']:.2f} m/s ({c['entry'] * 3.6:.0f} km/h), exit {c['exit']:.2f} "
+                     f"({c['exit'] * 3.6:.0f} km/h), {rel}, finish {c['match']:.1f} m from start: {flag}; {state}")
     return "\n".join(lines)
 
 
@@ -11715,6 +12128,7 @@ OMP_LAPS = [OmpLaps()]                  # replaced by main() (--mp-laps)
 
 REPLAY_ID_RE = re.compile(r"\d{8}-\d{6}-\d{1,9}")
 REPLAY_SCAN_S = 10.0                    # the replay folder is listed again at most this often
+REPLAY_CACHE_WRITE_S = 60.0             # v7.05 (#1413 F6): --replays-cache is written at most this often
 REPLAY_RAW_MAX = 32 * 1024 * 1024       # a replay file unpacks to at most this (MP writes ~0.2 MB a race)
 REPLAY_CACHE_N = 8                      # decoded replays kept in memory
 REPLAY_OUTLINE_MAX = 600                # points in a track outline
@@ -11734,7 +12148,7 @@ class ReplayIndex:
     end summary are kept (by path, mtime and size); decode() gives one
     race for the site, cached for the last REPLAY_CACHE_N."""
 
-    def __init__(self, folder=None, log=print):
+    def __init__(self, folder=None, log=print, cache_path=None):
         self.folder, self.log = folder, log
         self.entries = {}                   # race id -> entry
         self.stamps = {}                    # path -> (mtime_ns, size, race id or None)
@@ -11742,6 +12156,13 @@ class ReplayIndex:
         self.by_members = {}                # sorted member tuple -> [entry]
         self.cache = {}                     # race id -> decoded answer
         self.bad = 0
+        # v7.05 (#1413 F6): start() scans in its own thread, outside the
+        # server lock (refresh() then does nothing); the summaries are kept
+        # in cache_path so a restart reads only new files.
+        self.background, self.ready = False, False
+        self.cache_path, self.cache_dirty, self.cache_saved = cache_path, False, 0.0
+        if folder and cache_path:
+            self.load_cache()
 
     def read(self, path):
         """(header dict, records [(kind, slot, ms, body)]) of one file."""
@@ -11765,11 +12186,26 @@ class ReplayIndex:
         return h, recs
 
     def refresh(self, now=None):
+        """Scan the folder again (at most every REPLAY_SCAN_S), in the
+        caller's thread. v7.05 (#1413 F6): nothing once start() runs the
+        scans in their own thread (the caller holds the server lock; the
+        first scan after a start read every file: 107-123 s on the box)."""
+        if self.background:
+            return
         now = time.time() if now is None else now
         if not self.folder or now < self.scan_at:
             return
         self.scan_at = now + REPLAY_SCAN_S
-        seen = set()
+        self.apply(*self.scan())
+        self.save_cache(now)
+
+    def scan(self):
+        """v7.05: one pass over the folder: new and changed files are read
+        (summary), deleted ones dropped. Works on copies, so readers under
+        the server lock never see a half-done pass. -> (stamps, entries,
+        changed, dropped race ids)."""
+        stamps, entries = dict(self.stamps), dict(self.entries)
+        seen, dropped, changed = set(), [], False
         try:
             days = sorted(d for d in os.listdir(self.folder) if re.fullmatch(r"\d{4}-\d\d-\d\d", d))
         except OSError:
@@ -11788,29 +12224,141 @@ class ReplayIndex:
                     st = os.stat(path)
                 except OSError:
                     continue
-                old = self.stamps.get(path)
+                old = stamps.get(path)
                 if old and old[:2] == (st.st_mtime_ns, st.st_size):
                     continue
+                changed = True
                 if old and old[2]:
-                    self.entries.pop(old[2], None)
-                    self.cache.pop(old[2], None)
+                    entries.pop(old[2], None)
+                    dropped.append(old[2])
                 try:
                     e = self.summary(path)
                 except (OSError, ValueError, EOFError, KeyError, TypeError, struct.error, zlib.error) as ex:
                     self.bad += 1
                     self.log(f"replays: {path} skipped ({type(ex).__name__}: {ex})")
-                    self.stamps[path] = (st.st_mtime_ns, st.st_size, None)
+                    stamps[path] = (st.st_mtime_ns, st.st_size, None)
                     continue
-                self.stamps[path] = (st.st_mtime_ns, st.st_size, e["id"])
-                self.entries[e["id"]] = e
-        for path in [p for p in self.stamps if p not in seen]:     # deleted by MP's retention
-            rid = self.stamps.pop(path)[2]
+                stamps[path] = (st.st_mtime_ns, st.st_size, e["id"])
+                entries[e["id"]] = e
+        for path in [p for p in stamps if p not in seen]:     # deleted by MP's retention
+            changed = True
+            rid = stamps.pop(path)[2]
             if rid:
-                self.entries.pop(rid, None)
-                self.cache.pop(rid, None)
-        self.by_members = {}
-        for e in self.entries.values():
-            self.by_members.setdefault(e["members"], []).append(e)
+                entries.pop(rid, None)
+                dropped.append(rid)
+        return stamps, entries, changed, dropped
+
+    @staticmethod
+    def group(entries):
+        by = {}
+        for e in entries.values():
+            by.setdefault(e["members"], []).append(e)
+        return by
+
+    def apply(self, stamps, entries, changed, dropped):
+        """v7.05: put a scan's result in place (cheap: under the server lock
+        when start() runs the scans)."""
+        if not changed:
+            return
+        by = self.group(entries)
+        self.stamps, self.entries, self.by_members = stamps, entries, by
+        for rid in dropped:
+            self.cache.pop(rid, None)
+        self.cache_dirty = True
+
+    def start(self, lock=None, every=REPLAY_SCAN_S):
+        """v7.05 (#1413 F6): scan every `every` s in a daemon thread, outside
+        the server lock; only apply() takes it. Until the first scan is
+        done, races not in the cache file have "replay": null. -> the
+        thread, or None without a folder."""
+        if not self.folder:
+            return None
+        self.background = True
+
+        def run():
+            while True:
+                try:
+                    self.scan_once(lock)
+                except Exception as e:      # the scans must never stop
+                    self.log(f"replays: scan failed ({type(e).__name__}: {e})")
+                time.sleep(every)
+        t = threading.Thread(target=run, daemon=True, name="replay-scan")
+        t.start()
+        return t
+
+    def scan_once(self, lock=None, now=None):
+        """v7.05: one scan outside the lock, then apply() under it."""
+        t = time.monotonic()
+        bad = self.bad
+        res = self.scan()                   # only this thread changes stamps and entries
+        with lock if lock is not None else contextlib.nullcontext():
+            self.apply(*res)
+        if not self.ready:
+            self.ready = True
+            self.log(f"replays: first scan: {len(self.entries)} race(s), {len(self.stamps)} file(s), "
+                     f"{self.bad - bad} skipped, in {(time.monotonic() - t) * 1000:.0f} ms (outside the lock)")
+        self.save_cache(now, force=not self.cache_saved)
+
+    def load_cache(self):
+        """v7.05: the summaries saved by save_cache(); a missing, unreadable
+        or other folder's file starts empty (every file is read again)."""
+        p = self.cache_path
+        try:
+            with open(p, encoding="utf-8") as f:
+                d = json.load(f)
+        except FileNotFoundError:
+            return
+        except (OSError, ValueError) as e:
+            self.log(f"replays: cache {p} not read ({type(e).__name__}); every file is read again")
+            return
+        if not isinstance(d, dict) or d.get("format") != 1 or d.get("folder") != os.path.abspath(self.folder) \
+                or not isinstance(d.get("files"), dict):
+            self.log(f"replays: cache {p} is not this folder's; every file is read again")
+            return
+        stamps, entries = {}, {}
+        for path, row in d["files"].items():
+            try:
+                mtime, size, e = row
+                if e is not None:
+                    e = dict(e, path=path, members=tuple(e["members"]))
+                    entries[e["id"]] = e
+                stamps[path] = (int(mtime), int(size), e["id"] if e is not None else None)
+            except (ValueError, TypeError, KeyError):
+                continue
+        self.stamps, self.entries, self.by_members = stamps, entries, self.group(entries)
+        self.log(f"replays: {len(entries)} race(s) from the cache {p}")
+
+    def save_cache(self, now=None, force=False):
+        """v7.05: write the summaries (path, mtime, size -> entry) to
+        cache_path when they changed, at most every REPLAY_CACHE_WRITE_S
+        (unless force). Called by the scanning thread, outside the server
+        lock. Never raises: a failed write is logged and tried again."""
+        now = time.time() if now is None else now
+        if not self.cache_path or not self.cache_dirty:
+            return None
+        if not force and now - self.cache_saved < REPLAY_CACHE_WRITE_S:
+            return None
+        stamps, entries = self.stamps, self.entries
+        files = {}
+        for path, (mtime, size, rid) in stamps.items():
+            e = entries.get(rid) if rid else None
+            files[path] = [mtime, size, None if e is None else {k: v for k, v in e.items() if k != "path"}]
+        t = time.monotonic()
+        try:
+            out = json.dumps({"format": 1, "folder": os.path.abspath(self.folder), "files": files},
+                             separators=(",", ":"))
+            os.makedirs(os.path.dirname(os.path.abspath(self.cache_path)), exist_ok=True)
+            tmp = self.cache_path + ".tmp"
+            with open(tmp, "w", encoding="utf-8") as f:
+                f.write(out)
+            os.replace(tmp, self.cache_path)
+        except (OSError, TypeError, ValueError) as e:
+            self.log(f"replays: cache not saved ({type(e).__name__}: {e}); tried again")
+            return None
+        self.cache_dirty, self.cache_saved = False, now
+        self.log(f"replays: cache saved {len(files)} file(s) ({len(out) // 1024} KB) "
+                 f"in {(time.monotonic() - t) * 1000:.0f} ms")
+        return len(files)
 
     def summary(self, path):
         h, recs = self.read(path)
@@ -14465,7 +15013,7 @@ def answer_for(body, times, ghosts=None, host="", schedule=None, plain=None, ip=
                 names += f" (league {league} ({what} {follow[1]}))"
         club = None
         if CLUBS[0] is not None and member and member != NO_MEMBER and member < GUEST_VALUE:
-            club = CLUBS[0].window(link_primary(member), now)     # v6.89 (#1269): a club round's car list
+            club = CLUBS[0].window(link_primary(member), now, member)     # v6.89 (#1269); v7.10: this phone
             if club:
                 names += f" (club round {club[2]}: group {club[0]}, pay league {club[1]})"
         iphone = is_iphone(h, build)
@@ -16909,6 +17457,12 @@ def web_client_ip(peer, headers):
     return peer
 
 
+class MoveState(dict):
+    """v7.06 (#1413 F5): MemberMove.state(); .scope = scope() of the
+    members involved, or None for a full copy."""
+    scope = None
+
+
 class MemberMove:
     """v5.91 (#275 Part A): the admin member move, run by CC on what it holds
     in memory (rr3_member_move.py v2's merge; v3 since v5.93 also relabels
@@ -16922,32 +17476,70 @@ class MemberMove:
         data = os.path.dirname(os.path.abspath(times.members_path or times.path))
         self.folder = folder or os.path.join(data, "member-moves")
         self.log_path = log_path or os.path.join(data, "rr3-member-moves.jsonl")
+        self.hist = None                # v7.07 (#1413 F7): run()'s race history pass (handler: discarded after)
 
-    def state(self):
-        """Copies of what a move rewrites, in the files' shapes (None = off)."""
+    def state(self, members=None):
+        """Copies of what a move rewrites, in the files' shapes (None = off).
+        v7.06 (#1413 F5): members = the member ids the merge involves; the
+        large parts (times, mail, friends, ghosts) then hold only those
+        members' share (scope()) and put_back() patches it into CC's data.
+        Before, every link/check copied all of CC's data twice under the
+        server lock (up to 55 s on the box). None = everything, as before."""
         t, f, sv = self.times, self.friends, self.saves
         if self.leagues is not None:
             self.leagues.reload(force=True)     # an admin may have edited the file
-        return {
+        sc = self.scope(members) if members is not None else None
+        st = MoveState({
             "members": {"next": t.next_member, "members": dict(t.members)},
-            "times": copy.deepcopy(t.data),
+            "times": copy.deepcopy(t.data) if sc is None else {
+                ev: {k: dict(d[k]) for k in sc["keys"] if k in d}
+                for ev, d in t.data.items() if any(k in d for k in sc["keys"])},
             "usernames": dict(t.usernames),
             "claims": {"claims": copy.deepcopy(t.claims), "taken": {str(m): n for m, n in t.taken.items()}},
-            "mail": copy.deepcopy(t.mail.data) if t.mail is not None else None,
+            "mail": None if t.mail is None else copy.deepcopy(t.mail.data) if sc is None else {
+                k: copy.deepcopy(t.mail.data[k]) for k in sc["mail"]},
             "friends": None if f is None else {
-                "friends": sorted([*sorted(p), ts] for p, ts in f.pairs.items()),
-                "requests": sorted([a, b, ts] for (a, b), ts in f.requests.items())},
+                "friends": sorted([*sorted(p), ts] for p, ts in f.pairs.items()
+                                  if sc is None or not sc["keys"].isdisjoint(p)),
+                "requests": sorted([a, b, ts] for (a, b), ts in f.requests.items()
+                                   if sc is None or a in sc["keys"] or b in sc["keys"])},
             "secrets": dict(f.secrets) if f is not None else None,
             "shadowed": sorted(t.shadowed),
             "ghosts": None if self.ghosts is None else {"slots": copy.deepcopy(self.ghosts.slots),
-                                                        "ghosts": copy.deepcopy(self.ghosts.ghosts)},
+                                                        "ghosts": copy.deepcopy(self.ghosts.ghosts)}
+            if sc is None else {"slots": {k: copy.deepcopy(self.ghosts.slots[k]) for k in sc["slots"]},
+                                "ghosts": {n: dict(self.ghosts.ghosts[n]) for n in sc["ghosts"]}},
             "saves": None if sv is None else {
                 "pins": dict(sv.pins), "site": {"members": copy.deepcopy(sv.site)},
                 "slots": {"slots": copy.deepcopy(sv.slots), "restores": copy.deepcopy(sv.restores)}},
             "omp_leagues": copy.deepcopy(self.leagues.data) if self.leagues is not None else None,
             "omp_matches": copy.deepcopy(self.store.open) if self.store is not None else None,
             "omp_invites": copy.deepcopy(self.invites.rooms) if self.invites is not None else None,
-        }
+        })
+        st.scope = sc
+        return st
+
+    def scope(self, members):
+        """v7.06 (#1413 F5): what of the large parts a merge of these member
+        ids can touch (rr3_member_move.merge, both modes): their player keys
+        (times, friends), the mail boxes of those keys and every box with a
+        message they sent (senders are renamed), the ghosts named
+        "<member>_<event>" and the pending ghost uploads of the keys or
+        members. Only reads; under the server lock."""
+        t = self.times
+        members = {m for m in members if m is not None}
+        keys = {t.by_member[m] for m in members if m in t.by_member}
+        mail = set()
+        if t.mail is not None:
+            mail = {k for k, box in t.mail.data.items()
+                    if k in keys or any(m.get("sender") in keys for m in box)}
+        names, slots = set(), set()
+        if self.ghosts is not None:
+            pre = tuple(f"{m}_" for m in members)
+            names = {n for n in self.ghosts.ghosts if n.startswith(pre)} if pre else set()
+            slots = {k for k, v in self.ghosts.slots.items()
+                     if v.get("player") in keys or v.get("member") in members}
+        return {"members": members, "keys": keys, "mail": mail, "ghosts": names, "slots": slots}
 
     def paths(self):
         """The file of each state part (None = memory only)."""
@@ -16976,8 +17568,14 @@ class MemberMove:
         return None
 
     def put_back(self, st, changed):
-        """Make the merged state CC's own and write the changed files."""
+        """Make the merged state CC's own and write the changed files.
+        v7.06 (#1413 F5): a scoped state (state(members)) replaces only its
+        own share of times, mail, friends and ghosts."""
         t, f, sv = self.times, self.friends, self.saves
+        sc = getattr(st, "scope", None)
+        if sc is not None:
+            self.put_back_scoped(st, changed, sc)
+            changed = [k for k in changed if k not in ("times", "mail", "friends", "ghosts")]
         if "members" in changed:
             t.members = st["members"]["members"]
             t.by_member = {i: k for k, i in t.members.items()}
@@ -17028,19 +17626,55 @@ class MemberMove:
             self.invites.rooms = st["omp_invites"]
             self.invites.save()
 
-    def run(self, src, dst, apply=False, force=False, now=None):
+    def put_back_scoped(self, st, changed, sc):
+        """v7.06 (#1413 F5): put a scoped state's times, mail, friends and
+        ghosts back: what the scope held is replaced by what the merge left;
+        everyone else's entries are not touched (nor copied)."""
+        t, f, keys = self.times, self.friends, sc["keys"]
+        if "times" in changed:
+            for ev, d in st["times"].items():
+                real = t.data.setdefault(ev, {})
+                for k in keys:
+                    real.pop(k, None)
+                real.update(d)
+            t.save()
+        if "mail" in changed:
+            for k in sc["mail"]:
+                t.mail.data.pop(k, None)
+            t.mail.data.update(st["mail"])
+            t.mail.save()
+        if "friends" in changed:
+            pairs = {p: ts for p, ts in f.pairs.items() if keys.isdisjoint(p)}
+            pairs.update((frozenset(p[:2]), p[2]) for p in st["friends"]["friends"])
+            reqs = {(a, b): ts for (a, b), ts in f.requests.items() if a not in keys and b not in keys}
+            reqs.update(((a, b), ts) for a, b, ts in st["friends"]["requests"])
+            f.pairs, f.requests = pairs, reqs
+            f.save()
+        if "ghosts" in changed:
+            g = self.ghosts
+            for k in sc["slots"]:
+                g.slots.pop(k, None)
+            g.slots.update(st["ghosts"]["slots"])
+            for n in sc["ghosts"]:
+                g.ghosts.pop(n, None)
+            g.ghosts.update(st["ghosts"]["ghosts"])
+            g.save()
+
+    def run(self, src, dst, apply=False, force=False, now=None, hist=None):
         """-> (HTTP status, answer, log text). Counts only: no player keys,
         no secrets, no member ids but FROM and TO. Call holding the server
-        lock, then saves.lock."""
+        lock, then saves.lock. v7.07 (#1413 F7): hist = history_prepare()'s
+        pass over the race history, made before the lock (None: made here,
+        under it, as before)."""
         mm = rr3_member_move
         now = time.time() if now is None else now
         saves_dir = self.saves.dir if self.saves is not None else None
-        st = self.state()
+        links = self.times.links
+        st = self.state({src, dst, links.primary(dst) if links is not None else dst})     # v7.06 (#1413 F5)
         try:
             mm.check(st, src, dst, saves_dir)
         except mm.Refused as e:
             return 409, {"ok": False, "reason": e.reason}, f": refused ({e.reason})"
-        links = self.times.links
         if links is not None and len(links.group(src)) > 1:     # v6.56 (#979 D10): FROM is never in a group
             return 409, {"ok": False, "reason": "from-linked"}, ": refused (FROM is linked: unlink it first)"
         rooms = {m: self.in_room(m, now) for m in (src, dst)}
@@ -17052,7 +17686,17 @@ class MemberMove:
         before = copy.deepcopy(st)
         history = RACE_HISTORY[0].path if RACE_HISTORY[0] is not None else None     # v5.93 (#638 S2)
         sent = self.sent_name(st, src)                  # v6.56: the name the moved phone sends
-        counts, ops = mm.merge(st, src, dst, saves_dir, history)
+        counts, ops = mm.merge(st, src, dst, saves_dir, None)   # v7.07: the race history is done here
+        if history:                     # v7.07 (#1413 F7): as merge_history, without reading the file here
+            if hist is None or hist["path"] != history or (hist["src"], hist["dst"]) != (src, dst) \
+                    or (apply and hist["tmp"] is None):
+                history_discard(hist)
+                hist = self.hist = history_prepare(history, src, dst, apply)
+            if hist is not None:
+                history_tail(hist)      # the lines added since the pass, under the lock
+            counts["history_moved"] = hist["n"] if hist is not None else 0
+            if not counts["history_moved"]:
+                history_discard(hist)   # nothing to relabel: the file stays as it is
         answer = {"ok": True, "apply": bool(apply), "version": mm.VERSION, "counts": counts,
                   "lines": mm.describe(counts)}
         primary = links.primary(dst) if links is not None else dst
@@ -17068,13 +17712,16 @@ class MemberMove:
         if st.get("saves") is not None:
             changed += [k for k in ("pins", "site", "slots") if st["saves"][k] != before["saves"][k]]
         paths = self.paths()
-        dirs = {"ghosts": self.ghosts.dir if self.ghosts else None, "saves": saves_dir, "history": history}
+        dirs = {"ghosts": self.ghosts.dir if self.ghosts else None, "saves": saves_dir}
         folder = mm.backup_folder(self.folder, src, dst, now)
         files = [paths[k] for k in changed if paths.get(k)] + mm.op_paths(ops, dirs)
         n = mm.backup(folder, files, os.path.dirname(os.path.abspath(self.folder)))
         try:
             self.put_back(st, changed)
             mm.apply_ops(ops, {k: v for k, v in dirs.items() if v})
+            if counts.get("history_moved"):     # v7.07: the prepared file in place, the old one hard-linked
+                history_commit(hist, folder, os.path.dirname(os.path.abspath(self.folder)))
+                n += 1
             if counts.get("history_moved"):     # v5.93: the re-send check follows the lines
                 RACE_HISTORY[0].moved(src, dst)
             if LIVERIES[0] is not None:         # v6.43 (#1027): TO keeps its own for a shared car
@@ -17144,7 +17791,7 @@ class MemberMove:
         if busy and not force:
             return (409, {"ok": False, "reason": "in-omp-room", "in_room": {str(m): w for m, w in busy.items()}},
                     ": refused (in an OMP room: " + ", ".join(f"{m} {w}" for m, w in busy.items()) + ")")
-        st = self.state()
+        st = self.state(group + [src])         # v7.06 (#1413 F5): only the group's share
         before = copy.deepcopy(st)
         primary = min(group[0], src)
         frm = group[0] if primary == src else src
@@ -17203,7 +17850,7 @@ class MemberMove:
         if where and not force:
             return 409, {"ok": False, "reason": "in-omp-room", "in_room": {str(member): where}}, \
                 f": refused (in an OMP room: {member} {where})"
-        st = self.state()
+        st = self.state(group)                 # v7.06 (#1413 F5)
         before = copy.deepcopy(st)
         counts, ops = {"from": member, "to": member, "mode": "unlink"}, []
         rest = [m for m in group if m != member]
@@ -17221,6 +17868,124 @@ class MemberMove:
             return 500, {"ok": False, "reason": "write failed"}, f": WRITE FAILED ({e.__class__.__name__})"
         answer.update(backup=folder, backup_files=n)
         return 200, answer, f": applied, left {rest}, backup {os.path.basename(folder)} ({n} files)"
+
+
+# v7.07 (#1413 F7): the move's race history pass, mostly outside the
+# server lock. Before, merge_history counted FROM's lines and apply_ops
+# rewrote the whole file (and the backup copied it) under the lock: 42-74 s
+# on the box. Now history_prepare() reads the file (and, for an apply,
+# writes the relabelled copy) before the lock; under it, history_tail()
+# handles only the lines RaceHistory appended since (it appends under the
+# lock), and history_commit() hard-links the old file into the backup and
+# puts the new one in place. The lines are relabelled as
+# rr3_member_move.relabel_history does (FROM's "member" -> TO, every other
+# line byte for byte).
+
+def history_relabel_line(line, src, dst):
+    """One race history line (bytes) -> (line, 1 if it was src's else 0)."""
+    try:
+        rec = json.loads(line)
+    except (ValueError, UnicodeDecodeError):
+        return line, 0
+    if isinstance(rec, dict) and rec.get("member") == src:
+        rec["member"] = dst
+        return (json.dumps(rec, separators=(",", ":")) + "\n").encode(), 1
+    return line, 0
+
+
+def history_prepare(path, src, dst, write):
+    """v7.07: the pass over the race history file, whole lines only, without
+    any lock. write: also write the relabelled copy (a tmp file next to it).
+    -> {"path", "src", "dst", "ino", "end" (bytes read), "n" (src's lines),
+    "tmp"} or None (no file)."""
+    try:
+        st = os.stat(path)
+    except FileNotFoundError:
+        return None
+    tmp = f"{path}.move-{src}-{dst}-{os.getpid()}-{threading.get_ident()}.tmp" if write else None
+    h = {"path": path, "src": src, "dst": dst, "ino": st.st_ino, "end": 0, "n": 0, "tmp": tmp}
+    try:
+        with open(path, "rb") as f, (open(tmp, "wb") if tmp else contextlib.nullcontext()) as out:
+            for line in f:
+                if h["end"] + len(line) > st.st_size or not line.endswith(b"\n"):
+                    break               # a line still being written: left for history_tail
+                h["end"] += len(line)
+                new, hit = history_relabel_line(line, src, dst)
+                h["n"] += hit
+                if out is not None:
+                    out.write(new)
+    except BaseException:
+        history_discard(h)
+        raise
+    return h
+
+
+def history_tail(h):
+    """v7.07: under the server lock: the lines added since history_prepare
+    (counted, and relabelled into the tmp file). If the file was replaced or
+    cut since, the whole pass is done again here (as before v7.07)."""
+    try:
+        st = os.stat(h["path"])
+    except FileNotFoundError:
+        st = None
+    if st is None or st.st_ino != h["ino"] or st.st_size < h["end"]:
+        fresh = history_prepare(h["path"], h["src"], h["dst"], h["tmp"] is not None)
+        history_discard(h)
+        if fresh is None:
+            h.update(n=0, tmp=None, end=0)
+            return h
+        h.update(fresh)
+        return h
+    with open(h["path"], "rb") as f:
+        f.seek(h["end"])
+        tail = f.read()
+    hits, lines = 0, []
+    for line in tail.splitlines(keepends=True):
+        new, hit = history_relabel_line(line, h["src"], h["dst"])
+        hits += hit
+        lines.append(new)
+    if h["tmp"] is not None:
+        with open(h["tmp"], "ab") as out:
+            out.write(b"".join(lines))
+    h["n"] += hits
+    h["end"] += len(tail)
+    return h
+
+
+def history_commit(h, folder, base):
+    """v7.07: under the server lock: the old file hard-linked into the move's
+    backup folder (copied if that fails) and listed in its files.json, then
+    the relabelled copy put in its place."""
+    p = os.path.abspath(h["path"])
+    rel = os.path.relpath(p, os.path.abspath(base))
+    if rel.startswith(".."):
+        rel = os.path.join("_other", p.lstrip(os.sep))
+    target = os.path.join(folder, rel)
+    os.makedirs(os.path.dirname(target), exist_ok=True)
+    try:
+        os.link(p, target)
+    except OSError:
+        shutil.copy2(p, target)
+    mf = os.path.join(folder, "files.json")
+    try:
+        manifest = json.load(open(mf))
+    except (OSError, ValueError):
+        manifest = {}
+    manifest[rel] = p
+    with open(mf, "w") as f:
+        json.dump(manifest, f, indent=1, sort_keys=True)
+    os.replace(h["tmp"], p)
+    h["tmp"] = None
+
+
+def history_discard(h):
+    """v7.07: remove a prepared tmp file that was not used."""
+    if h and h.get("tmp"):
+        try:
+            os.remove(h["tmp"])
+        except FileNotFoundError:
+            pass
+        h["tmp"] = None
 
 
 def move_counts_note(c):
@@ -17620,10 +18385,11 @@ def make_handler(outdir, status, times=None, ghosts=None, schedule=None, trusted
                 # v5.65 (#514): a restore download, the stored bytes unchanged;
                 # read and sent outside the server lock; pinned once fully sent.
                 skey = self.path[len("/save/"):].split("?")[0]
+                owner = saves.restore_member(skey)  # v7.08 (#1413 F1): the saves lock alone, never inside the server lock
                 with lock:
-                    rule = blocklist.member(saves.restore_member(skey)) if blocklist else None
+                    rule = blocklist.member(owner) if blocklist else None
                     if not rule:                # v5.69 (#522): any request of a known player
-                        LIVE_SEEN[0].seen(saves.restore_member(skey), None, time.time())
+                        LIVE_SEEN[0].seen(owner, None, time.time())
                 if rule:
                     code, data, sinfo, pin = 403, None, f"blocked ({rule})", None
                 else:
@@ -17650,10 +18416,11 @@ def make_handler(outdir, status, times=None, ghosts=None, schedule=None, trusted
                 # v5.63 (#501): a cloud save upload, stored as received; the
                 # file is written outside the server lock.
                 skey = self.path[len("/save/"):].split("?")[0]
+                owner = saves.slot_member(skey)     # v7.08 (#1413 F1): the saves lock alone, never inside the server lock
                 with lock:
-                    rule = blocklist.member(saves.slot_member(skey)) if blocklist else None
+                    rule = blocklist.member(owner) if blocklist else None
                     if not rule:                # v5.69 (#522)
-                        LIVE_SEEN[0].seen(saves.slot_member(skey), None, time.time())
+                        LIVE_SEEN[0].seen(owner, None, time.time())
                 if rule:
                     code, sinfo = 403, f"blocked ({rule})"
                 else:
@@ -17896,15 +18663,27 @@ def make_handler(outdir, status, times=None, ghosts=None, schedule=None, trusted
                     raise ValueError
             except (ValueError, KeyError, TypeError, AttributeError):
                 return send(400, {"ok": False, "reason": "bad request"}, ": bad request")
+            hist = None                 # v7.07 (#1413 F7): the race history pass, before the lock
+            if path == MEMBER_MOVE_PATH and RACE_HISTORY[0] is not None and RACE_HISTORY[0].path:
+                try:
+                    hist = history_prepare(RACE_HISTORY[0].path, src, dst, apply)
+                except OSError as e:
+                    print(f"[{i:04d}] {now[11:]} member move: race history pass failed "
+                          f"({e.__class__.__name__}); done under the lock", flush=True)
             t0 = time.monotonic()
-            with lock:                  # always the server lock first, then the saves lock
-                with saves.lock if saves is not None else contextlib.nullcontext():
-                    if path == MEMBER_LINK_PATH:
-                        code, answer, info = member_move.link(src, dst, apply, force, keep=req.get("keep"))
-                    elif path == MEMBER_UNLINK_PATH:
-                        code, answer, info = member_move.unlink(src, apply, force)
-                    else:
-                        code, answer, info = member_move.run(src, dst, apply, force)
+            try:
+                with lock:              # always the server lock first, then the saves lock
+                    with saves.lock if saves is not None else contextlib.nullcontext():
+                        if path == MEMBER_LINK_PATH:
+                            code, answer, info = member_move.link(src, dst, apply, force, keep=req.get("keep"))
+                        elif path == MEMBER_UNLINK_PATH:
+                            code, answer, info = member_move.unlink(src, apply, force)
+                        else:
+                            member_move.hist = hist
+                            code, answer, info = member_move.run(src, dst, apply, force, hist=hist)
+                            hist = member_move.hist     # run() may have made its own
+            finally:
+                history_discard(hist)   # a refused move or a dry run leaves no tmp file
             held_ms = round((time.monotonic() - t0) * 1000)
             answer["held_ms"] = held_ms
             c = answer.get("counts") or {}
@@ -17986,7 +18765,7 @@ def start_checked_writer(ghosts, lock, log):
     return t
 
 
-def data_savers(times, ghosts, plugins=None):
+def data_savers(times, ghosts, plugins=None, saves=None):
     """v6.39 (#1008): the files the data writer saves, as (name, save(lock,
     force) -> result or None, log text of a result). Times and the ghost
     index are copied under the server lock; a plugin's (v6.99, #1353: the
@@ -17998,6 +18777,10 @@ def data_savers(times, ghosts, plugins=None):
     if ghosts is not None:
         out.append(("ghost index", lambda lk, force: ghosts.save_index(lk, force=force),
                     lambda r: f"saved {r[0]} ghosts, {r[1]} slots ({r[2] // 1024} KB) in {r[3] * 1000:.0f} ms"))
+    if saves is not None and saves.slots_file is not None:     # v7.12 (#1413 F2)
+        out.append(("cloud save keys", lambda lk, force: saves.save_slots_file(force=force),
+                    lambda r: f"saved {r[0]} upload, {r[1]} restore key(s) ({r[2] // 1024} KB) "
+                              f"in {r[3] * 1000:.0f} ms"))
     for f in plugin_hooks("data_savers", plugins or []):
         out += f()
     if CLUBS_FILE[0] is not None:       # v6.89 (#1269)
@@ -18045,7 +18828,7 @@ ANSWER_FLAGS = ("asset_update", "asset_test", "liveries", "news", "server_vars",
 # they take --ghosts off / --omp-results off.
 REPORT_MODES = ("liveries_pack", "asset_uptake_report", "omp_groups", "floors_suggest", "stats_report",
                 "liveries_report", "omp_speed_report", "ghost_top_report", "held_report", "lb_banned_report",
-                "ratings_report")
+                "ratings_report", "entry_report")
 
 
 def report_mode(a):
@@ -18581,6 +19364,12 @@ def main():
                     help="rr3_mp_server.py's --replays folder (v0.33), only read: OMP race replays for "
                          "/prr/api/replays and /prr/api/replay/<id>, and a replay id on each public race "
                          "(v5.99, #691; default data/replays next to this script; 'off' = none)")
+    ap.add_argument("--replays-cache", default=os.path.join(os.path.dirname(os.path.abspath(__file__)), "data",
+                                                            "replays-index.json"), metavar="FILE",
+                    help="the replay index CC keeps (path, mtime, size and summary of each race file), so a "
+                         "restart reads only new files; written outside the server lock (v7.05, #1413; "
+                         "default data/replays-index.json next to this script; 'off' = none: every start "
+                         "reads every file again, in the background)")
     ap.add_argument("--public-hidden", default=os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "public-hidden.txt"),
                     help="admin: members shown as \"Player\" on the public results pages, one `member N` per "
                          "line, re-read when it changes (v5.47, #359 R6; default data/public-hidden.txt)")
@@ -18622,6 +19411,14 @@ def main():
                          "t9 would hold, read-only, then exit (v6.37, #771)")
     ap.add_argument("--ghost-top-event", type=int, metavar="EVENT",
                     help="--ghost-top-report: only this event, with every car's baseline (v6.37)")
+    ap.add_argument("--entry-report", action="store_true",
+                    help="print every kept ghost's speed over the line as the lap starts against its own speed "
+                         "over it as the lap finishes, the spread and how many each draft t10 threshold would "
+                         "hold, read-only, then exit (v7.09, #1290)")
+    ap.add_argument("--entry-event", type=int, metavar="EVENT",
+                    help="--entry-report: only this event, every ghost listed (v7.09)")
+    ap.add_argument("--entry-top", type=int, default=30, metavar="N",
+                    help="--entry-report: how many ghosts to list by entry over exit (default 30; v7.09)")
     ap.add_argument("--asset-uptake", default=os.path.join(os.path.dirname(os.path.abspath(__file__)), "data",
                                                            "rr3-asset-uptake.json"), metavar="FILE",
                     help="with --asset-update: record who was offered, downloaded and loaded each asset "
@@ -18976,6 +19773,13 @@ def main():
                                set(lb_banned.members) | set(lb_testers.members)
                                | set(getattr(blocklist, "_members", ())), a.ghost_top_event))
         return 0
+    if a.entry_report:                  # v7.09 (#1290): read-only, entry vs exit on the stored ghosts
+        if not a.ghosts or a.ghosts == "off":
+            sys.exit("--entry-report: needs --ghosts")
+        print(entry_report(a.ghosts, a.times, a.members, a.usernames,
+                           set(lb_banned.members) | set(lb_testers.members)
+                           | set(getattr(blocklist, "_members", ())), a.entry_event, a.entry_top))
+        return 0
     if a.held_report:                   # v5.84 (#606): read-only, like --lb-banned-report
         print(held_report(a.times, a.members, a.usernames, a.ghosts, lb_banned.members,
                           lb_testers.members, getattr(blocklist, "_members", ())))
@@ -19185,7 +19989,8 @@ def main():
         with steps.step("mp laps"):
             OMP_LAPS[0] = OmpLaps(None if a.mp_laps == "off" else a.mp_laps, boxlog)     # v5.95 (#638 S1)
         with steps.step("replays"):
-            REPLAYS[0] = ReplayIndex(None if a.replays == "off" else a.replays, boxlog)  # v5.99 (#691)
+            REPLAYS[0] = ReplayIndex(None if a.replays == "off" else a.replays, boxlog,  # v5.99 (#691)
+                                     cache_path=None if a.replays_cache == "off" else a.replays_cache)  # v7.05
         LIVE_SEEN[0].since = time.time()
         try:                            # v6.05 (#739)
             with steps.step("metrics"):
@@ -19208,12 +20013,13 @@ def main():
                 if CLUBS[0] is not None and time.time() >= next_ready:    # v6.89 (#1269): outside the lock
                     next_ready = time.time() + CLUBS_READY_S
                     ok, verdicts = clubs_group_verdicts(a, int(time.time()))     # v6.93: per group too
+                    shipped = clubs_shipped(a)                  # v7.10: per entrant (rr3_clubs v1.3)
                     if ok != ASSETS_READY[0]:
                         print(f"[----] {datetime.datetime.now().strftime('%H:%M:%S.%f')[:12]} clubs: newest asset "
                               f"list READY: {'yes' if ok else 'no'}", flush=True)
                     ASSETS_READY[0] = ok
                     with lock:
-                        for note in CLUBS[0].set_uptake(verdicts, time.time()):
+                        for note in CLUBS[0].set_uptake(verdicts, time.time(), shipped):
                             print(f"[----] {datetime.datetime.now().strftime('%H:%M:%S.%f')[:12]} clubs: {note}",
                                   flush=True)
                 with lock:
@@ -19268,12 +20074,12 @@ def main():
         threading.Thread(target=settle_timer, daemon=True).start()
     if (a.asset_update or a.asset_test) and a.answer and a.asset_uptake != "off":    # v6.41
         ASSET_UPTAKE[0] = AssetUptake(a.asset_uptake, log=boxlog)
+    asset_sets = AssetSets(a.asset_update, a.asset_test, a.asset_testers,
+                           a.asset_update_ios if isinstance(a.asset_update_ios, str) else None) \
+        if (a.asset_update or a.asset_test) and a.answer else None
     srv = CappedHTTPServer((a.bind, a.port),
                            make_handler(a.out if a.save else None, a.status, times, ghosts, schedule, trusted,
-                                        friends, build_policy,
-                                        AssetSets(a.asset_update, a.asset_test, a.asset_testers,
-                                                  a.asset_update_ios if isinstance(a.asset_update_ios, str) else None)
-                                        if (a.asset_update or a.asset_test) and a.answer else None,
+                                        friends, build_policy, asset_sets,
                                         blocklist, results, hidden, car_names,
                                         admin_key=admin_key, saves=saves,
                                         member_move=MemberMove(times, ghosts, friends, saves, results,
@@ -19288,9 +20094,14 @@ def main():
         start_details_writer(friends, lock, boxlog)
     if ghosts is not None:                      # v6.38 (#833): ghosts/checked.json every GHOST_CHECKED_WRITE_S
         start_checked_writer(ghosts, lock, boxlog)
-    savers = data_savers(times, ghosts, PLUGINS)    # v6.39 (#1008): times, ghost index, a plugin's (attest state)
+    if saves is not None:
+        saves.defer_slots()             # v7.12 (#1413 F2): slots.json by the data writer
+    savers = data_savers(times, ghosts, PLUGINS, saves)    # v6.39 (#1008): times, ghost index, a plugin's (attest state)
     if savers:
         start_data_writer(savers, lock, boxlog)
+    REPLAYS[0].start(lock)              # v7.05 (#1413 F6): replay scans outside the server lock
+    if asset_sets is not None:
+        asset_sets.start(lock)          # v7.11 (#1413 F3): asset folders scanned outside the server lock
     signal.signal(signal.SIGTERM, stop_signal)  # v6.10 (#759): systemctl stop ends like Ctrl+C
     METRICS[0].conn = srv                       # v6.05 (#739): connection refusals per 5 minutes
     mem_roots = {}

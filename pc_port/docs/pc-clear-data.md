@@ -89,6 +89,19 @@ checks and no backup. Ours:
   `work_bins` while they hold only port files.
 - **Open** opens only a version folder (never a file).
 
+## Since upstream v1.4.0: 32-bit versions
+
+Upstream `cc69c45` (merged 2026-12-03) extracts a 32-bit APK's libraries
+to `work_bins\lib\armeabi-v7a`, and **Extract now deletes** a version's
+`lib\arm64-v8a` and `lib\armeabi-v7a` before copying the new libraries
+in. Ours:
+
+- `work_bins\lib\armeabi-v7a` counts like `lib\arm64-v8a`: Extract
+  marks `work_bins`, and Delete accepts it.
+- Before Extract deletes either folder: no link or junction from
+  `versions` down to it, and it holds only `.so` files. Otherwise
+  nothing is deleted and Extract stops with "Refused: …".
+
 ## Installs made before this change
 
 Folders made by an older version have no marker. They are handled like
@@ -96,7 +109,7 @@ this:
 
 | Folder | Accepted when |
 |---|---|
-| `work_bins` | It holds only `lib\arm64-v8a\*.so` (or, for a custom `work_bins_dir`, only `*.so` files). The next **Extract** also marks it. |
+| `work_bins` | It holds only `lib\arm64-v8a\*.so` and/or `lib\armeabi-v7a\*.so` (or, for a custom `work_bins_dir`, only `*.so` files). The next **Extract** also marks it. |
 | `userdata` | It holds only port entries (`doc`, `cache`, `.depot`, `apk`, `_proc`, `doc_backup_*`, `device_uid.txt`). The next game start also marks it. |
 | `userdata` with game files in it | Only at the default path (`<exe folder>\userdata`) and only if `_proc\cpuinfo` (written by the port at every start) is there. |
 
@@ -136,3 +149,6 @@ never guessing.
    `versions\<id>` makes it refuse, nothing deleted.
 8. Since `4de1e25`: **New** a version, play it once, **Delete** it: it
    goes (with the backup zip), since **New** marks its folders.
+9. Since `cc69c45`: steps 1–4 of "Test on Windows" in
+   [details/pc-upstream-merges-details.md](details/pc-upstream-merges-details.md)
+   (32-bit Extract, Delete, a file of yours in `lib\armeabi-v7a`).

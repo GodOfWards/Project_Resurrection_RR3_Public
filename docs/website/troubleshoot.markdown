@@ -165,6 +165,11 @@ in (from the game), and in the login-code popup.
   - **Left out of a round** (popup "Update to b62 to race club rounds"):
     your phone was on an older build when the room opened. Update to b62
     or later before the next round.
+  - **"Your game hasn't loaded the data update with this championship's
+    cars yet"** when registering, or left out of a round with a popup
+    saying to load the data update: the championship uses one of our car
+    groups, and your phone doesn't have it yet. Start RR3, accept the
+    download, then close and restart RR3. Register again on the website.
   - **Round "not held":** too few drivers were in the room at the start
     (it needs half the entry list + 1). Nothing was scored; the club may
     give it a new date.

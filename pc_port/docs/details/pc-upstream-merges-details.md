@@ -5,6 +5,227 @@
 
 Summary: [../pc-upstream-merges.md](../pc-upstream-merges.md). Issue #1223.
 
+## 2026-12-03: `4de1e25` → `cc69c45` (upstream v1.4.0, "32-bit Supports")
+
+- **Base:** fork `4de1e25`, the commit the last merge followed. Checked
+  first: every file of `pc_port/port/` that differs from `4de1e25` is one
+  of ours (a `PRR:` change or our own new file); `fork-root/` is
+  unchanged upstream (`git diff 4de1e25 cc69c45` touches only `port/`).
+- **Ours:** `main` at `e92d5c6` (`pc_port/` as at `ba2d458`; the repo
+  rename in between touched nothing under `pc_port/`).
+- **Theirs:** fork `cc69c45` (2026-12-03), `git diff --stat 4de1e25
+  cc69c45`: 25 files, +4354 −841. One commit, "32-bit Supports":
+  - Dynarmic built with both frontends (`DYNARMIC_FRONTENDS "A32;A64"`);
+    `cpu_dynarmic.*` runs an ARMv7 guest (A32 JIT, a low-4GB
+    identity-mapped arena so a 32-bit guest pointer is the host pointer,
+    AAPCS32 softfp argument cursor, `CallGuestTyped`, per-thread errno in
+    the guest TLS block); `elf_loader.*` loads ELF32 (`DetectElfArch`).
+  - `bionic_libc.cpp` +1994: every shim reads arguments at guest width
+    (`GetX` zero-extends R0–R3 and stack words), ARM32 `struct stat`
+    (`BionicStat32`), guest `FILE*` stubs in the arena, `SetBionicErrno`,
+    and on ARM32 host-function versions of `memcpy`/`memmove`/`memset`/
+    `strlen`/`strcmp`/`strncmp`/`memcmp` and their `_chk` names (the
+    ARM64 JIT stubs are AArch64 code); new shims (`writev`, `lseek`,
+    `chown`, `utime`, `ftime`, `wcsftime`, `strxfrm`, math, …).
+  - `jni_env.*`, `java_firemint.cpp`, `java_offline_stubs.cpp`,
+    `input_pc.cpp`, `main.cpp`: guest calls go through `CallGuestTyped`;
+    `main.cpp` picks the CPU from the lib's ELF header.
+  - `dist_tools.*`: Extract takes `lib/arm64-v8a` or, when the APK has
+    none, `lib/armeabi-v7a`; a version's libs go to `work_bins\lib\<abi>`,
+    and Extract **deletes the other ABI's folder and the target's own**
+    before copying; `CheckGameDataStatus` reports `is_arm32`. Export save
+    falls back to `character.dat`. `config.cpp` finds either ABI folder.
+  - `vfs.*`: ARMv7 `/proc/cpuinfo`. `audio_opensl.*`, `gles_bridge.cpp`:
+    32-bit paths. `config.h`: `kPortVersion` 1.4.0.
+  - Tests: `test_bionic_vfs.cpp` (ARM32 arena, `stat`, `FILE*`),
+    `test_elf_cpu.cpp`, `test_input_resize.cpp` (ARMv7 APK, if present
+    on `D:\`).
+
+### Files
+
+| How | Files |
+|---|---|
+| Taken as upstream (we never changed them) | `audio_opensl.*`, `cpu_dynarmic.*`, `elf_loader.*`, `gles_bridge.cpp`, `input_pc.cpp`, `jni_env.*`, `vfs.h`, `tests/test_elf_cpu.cpp` |
+| Merged, clean | `CMakeLists.txt`, `bionic_libc.h`, `config.cpp`, `config.h`, `dist_tools.h`, `java_firemint.cpp`, `java_offline_stubs.cpp`, `main.cpp`, `vfs.cpp`, `tests/test_input_resize.cpp` |
+| Merged, conflicts | `bionic_libc.cpp` (4), `dist_tools.cpp` (2), `tests/test_bionic_vfs.cpp` (1) |
+| Ours only, unchanged by the merge | everything else |
+
+Then changed for our fixes (below): `bionic_libc.cpp`, `dist_tools.cpp`,
+`port_folder_marker.h`, `tests/test_bionic_vfs.cpp`,
+`tests/test_input_resize.cpp`, `tests/test_version_profiles.cpp`.
+
+### Textual conflicts
+
+**1. `bionic_libc.cpp`, after `tls_bionic_errno`.** Ours: the fortify
+helpers (`PrrFortifyFatal`, `PrrCheckBufferAccess`, `PrrCheckFdSet`).
+Theirs: `ActiveErrnoPtr`, `SetBionicErrno` (errno in the ARM32 guest's
+TLS block). **Resolved:** both.
+
+**2. `bionic_libc.cpp`, `FormatAapcs64`, `%n`.** Ours: refuse (fortify
+failure), consume the argument with `NextU64`. Theirs: write the count
+through the pointer, now at guest width. **Resolved:** ours (refused,
+nothing written), consuming the argument with `NextPtr`: on ARM32
+`NextU64` would skip to an even register and take two words, shifting
+every argument after it.
+
+**3. `bionic_libc.cpp`, `__vsnprintf_chk`.** Ours: the size check, and a
+copy of the AArch64 `va_list`. Theirs: `ArgReader::FromVaList(c,
+c.GetX(5))` (copies the AArch64 `va_list` itself; on ARM32 takes the
+by-value pointer). **Resolved:** our check, upstream's reader.
+
+**4. `bionic_libc.cpp`, `do_open`, refused path.** Ours: ENOENT for a
+read, EACCES for a write (S4). Theirs: `SetBionicErrno(13)`.
+**Resolved:** ours through `SetBionicErrno`.
+
+**5. `dist_tools.cpp`, `LoadVersionProfileMeta`, legacy profile.** Ours:
+`LegacyProfileIniPath(base)` (S4: the file is not in `userdata`). Theirs:
+`ResolveProfileWorkBinsDir(base)` for `work_bins_dir`, and
+`userdata\profile.ini`. **Resolved:** upstream's ABI lookup, our ini path.
+
+**6. `dist_tools.cpp`, `ExtractApkToVersionProfile`, same-folder branch.**
+Ours: no Online mode change. Theirs: `dst_abi`, and `if (is_prr &&
+readonly_files_dir.empty()) online_mode = true` (the S1 line removed in
+the last two merges, still upstream). **Resolved:** upstream's `dst_abi`,
+no auto-on.
+
+**7. `tests/test_bionic_vfs.cpp`, end of the anonymous namespace.** Ours:
+`TestVfsReadConfinement`, `TestFortifyChecks`. Theirs:
+`TestArm32ArenaStatAndFileStub`. **Resolved:** all three.
+
+### Merged cleanly, but undid or skipped ours
+
+**8. S6: the ARM32 `_chk` entry points had no check.** On ARM32,
+upstream registers `__memcpy_chk`, `__memmove_chk`, `__memset_chk` and
+`__strlen_chk` as the plain host functions (our checked versions are
+AArch64 code, ARM64 only). **Fixed** (`bionic_libc.cpp:1853-1885`): each
+checks first, as on ARM64 (`n > dst_len`, `len >= s_len`; same messages)
+and writes nothing when the check fails. The other `_chk` and printf
+shims are shared by both ABIs and read their sizes with `GetX`, which
+zero-extends on ARM32, so "size unknown" is `0xFFFFFFFF` and never trips
+for a 32-bit size.
+
+**9. S6: two limits at the host's width.** `__fwrite_chk` checked
+`size * count` for overflow against the host `SIZE_MAX`, and
+`__read_chk` checked `count` against `INT64_MAX`. On ARM32 bionic checks
+the guest's 32-bit `size_t` and `SSIZE_MAX` (`INT32_MAX`). **Fixed**
+(`:2734`, `:2819`): the guest's width.
+
+**10. S4: our refused-path errno went to the ARM64 variable.** Our five
+direct `tls_bionic_errno = …` writes (refused `fopen`, `open`, `stat`,
+`opendir`, `gzopen`; and `EOVERFLOW` in `PrrPutFormatted`) would leave
+the ARM32 guest's errno unchanged, so a refused path would look like a
+failure with a stale errno. **Fixed:** all through `SetBionicErrno`.
+
+**11. V4: the marker and the Delete checks knew only `lib\arm64-v8a`.**
+For a 32-bit version, `PortWorkBinsRoot(...\lib\armeabi-v7a)` returned
+the ABI folder itself, so Extract marked `armeabi-v7a` instead of
+`work_bins`, and Delete version then refused the unmarked `work_bins`
+(it holds `lib\armeabi-v7a`, not `lib\arm64-v8a`). Our Extract also still
+named `dst_arm64`, which upstream renamed (would not compile). **Fixed**
+(`port_folder_marker.h`): both ABI names are a nested root; a `work_bins`
+holds only `lib\arm64-v8a\*.so` and/or `lib\armeabi-v7a\*.so`; Extract
+marks `PortWorkBinsRoot(dst_abi)`.
+
+**12. V4: Extract's new deletes had no checks.** Upstream's
+`remove_all(other_abi)` and `remove_all(dst_abi)` (in
+`versions\<id>\work_bins\lib\`) ran on whatever is there. `<id>` is
+already a safe name (`IsSafeVersionProfileId`), so the paths stay inside
+`versions\`; but a junction at `versions`, `<id>`, `work_bins`, `lib` or
+the ABI folder would have sent `remove_all` outside the port, and a file
+the player put there went with it. **Fixed**
+(`PrrCheckAbiDirRemovable`, `dist_tools.cpp:2531`): before either
+delete, no link or junction from `versions\` down to the ABI folder, and
+the ABI folder holds only regular `*.so` files (an empty one, as **New**
+makes, is fine). If either check fails, nothing is deleted, the staging
+folder is cleaned and Extract stops with "Refused: …".
+The other new deletes are fine as they are: `ExtractArm64LibsFromApk`
+removes four fixed file names in its output folder (the staging folder,
+`versions\.staging\lib\arm64-v8a`, which Extract already empties), and
+the `remove_all` of `rr3_test_arm32_*` folders are in the tests, under
+the system temp folder.
+
+### Each PRR change against the new code
+
+| Change | Looked at | Result |
+|---|---|---|
+| Updater off | `config.h`, every update call | `kUpdaterEnabled = false` kept; `updater.cpp` and `configurator.cpp` untouched upstream; no new download code |
+| Dependencies | `CMakeLists.txt`, new `#include`s, `third_party.lock.json` | only `DYNARMIC_FRONTENDS "A32;A64"` and Dynarmic's own A32 headers. Our pin (azahar-emu/dynarmic `a466015`) has the A32 frontend: its top `CMakeLists.txt` defaults to `"A32;A64"`, `src/dynarmic/CMakeLists.txt` builds `frontend/A32/*` under `if ("A32" IN_LIST DYNARMIC_FRONTENDS)`, and every A32 name upstream uses exists there (`A32::Jit`, `Regs()`, `ExtRegs()`, `UserConfig` fields `arch_version`/`coprocessors`/`code_cache_size`/`fastmem_pointer`/`recompile_on_fastmem_failure`/`fastmem_exclusive_access`/`recompile_on_exclusive_fastmem_failure`/`define_unpredictable_behaviour`/`always_little_endian`, `Coprocessor`, `Exception`). Read, not built. **No new pin needed** |
+| TLS, S3 (redirects, proxy) | `java_offline_stubs.cpp` | one request path still: `HttpRequest` → `ExecuteWinHttpRequest` → `PrrExecuteHop`. Upstream's new `CC_HttpRequest_Class` (older libs) is a copy of the same class definition, made after all its methods are set, so it shares that path and the online gate. New callback names only. `getNetworkConnectivity` on `CC_Activity` reports by the same `online` flag |
+| S1, online mode by choice | every `online_mode = true`, new paths in `main.cpp`, `dist_tools.cpp` | upstream's auto-on in Extract (conflict 6) dropped again; `main.cpp`'s new ELF-arch step doesn't touch it; `configurator.cpp` unchanged, so the places that set it are the same as after the last merge, all by the player |
+| S4, file access | every path-taking shim, `vfs.cpp` | all still through `ResolveRead`/`ResolveWrite`/`ResolveReadDirs` (`fopen`, `open`, `stat`/`lstat`, `access`, `opendir`, `mkdir`, `rmdir`, `unlink`, `remove`, `rename`, `truncate`, `realpath`, `gzopen`). New `chown`, `utime` are no-ops returning 0, like `chmod`; `statfs`/`statvfs` fill fixed numbers; `writev`, `lseek` work on fds. `vfs.cpp` merged clean, our confinement intact (`/proc/cpuinfo` now per ABI). errno fixed (item 10) |
+| S6, bounds | every `_chk` and printf-family shim | all printf-family shims format through `FormatAapcs64` (`%n` refused on both ABIs) and the sized ones write through `PrrPutFormatted`; ARM32 `_chk` fixed (items 8, 9) |
+| 32-bit pointers | where our checks read guest memory | the ARM32 arena is identity-mapped below 4 GB, so a guest address is the host address; `GetX` zero-extends (never sign-extends) R0–R3 and stack words, `NextPtr` takes 4 bytes on ARM32; sizes compared as `size_t` after zero-extension. `fd` arguments are read with `GetW` and cast to `int`, so `0xFFFFFFFF` is −1 and refused |
+| V3 Discord pipe, V5 depot cache | `discord_rpc.cpp`, `prr_depot_stamp.h` | untouched upstream |
+| V4, deletes | every `remove`/`remove_all` upstream added | items 11, 12 |
+| Version-folder rules | `config.cpp`, `dist_tools.cpp` | `IsSafeVersionProfileId` still guards `active_version` (`config.cpp`) and every `versions\<id>` path; upstream's new `ResolveProfileWorkBinsDir` only picks between the two fixed ABI folders |
+
+### Tests
+
+- `tests/test_bionic_vfs.cpp` (Windows), new `TestArm32PrrChecks`: an
+  ARM32 runtime; `__memcpy_chk`/`__memmove_chk`/`__memset_chk` with
+  `n > dst_len` trip and write nothing, `0xFFFFFFFF` never trips;
+  `__strlen_chk`; `snprintf` with `%n%s` refuses `%n`, leaves the
+  int alone and still prints the next argument; `__vsnprintf_chk` with
+  an ARM32 `va_list` (size 17 > 16 trips, nothing written); `__fwrite_chk`
+  0x10000 × 0x10000 overflows at 32 bits; `__read_chk` count > INT32_MAX;
+  `FD_SET` fd −1 and 1024; refused `fopen` (read ENOENT, write EACCES),
+  `open`, `stat`, `access`, `opendir`, `gzopen` with errno read through
+  the guest's `__errno`; an allowed `fopen` still opens.
+- `tests/test_version_profiles.cpp` (portable): `lib\armeabi-v7a` is a
+  nested root (any case), the root is marked and not the ABI folder,
+  both ABI folders together or an empty one are accepted, `x86`, a
+  `.txt`, a subfolder, or a file in `lib` are refused, look-alikes
+  (`lib\armeabi`, `libs\armeabi-v7a`) are not nested roots.
+- `tests/test_input_resize.cpp` (Windows, only with the 3.6.0 APK on
+  `D:\`, as upstream's): after a 32-bit Extract, `work_bins` is marked;
+  a `notes.txt` in `lib\armeabi-v7a` makes a second Extract refuse and
+  keep both files; without it, Extract goes through.
+- **Run here** (clang 18, Linux): `test_version_profiles` and
+  `test_depot_stamp` pass. `test_bionic_vfs`, `test_clear_data` and
+  `test_input_resize` need Windows: not run.
+
+### Compile check
+
+**Not run.** zig (pip `ziglang` 0.17.1) downloaded, but running it was
+refused by the session's permission check, as in the last two merges.
+Only the Linux checks above ran. Not built with MSVC, not linked, not
+run.
+
+md5 after the merge: `bionic_libc.cpp` `2a7f6a054490c9e36ae3e3a0030ce0d0`,
+`dist_tools.cpp` `fd8ea0c1a213665f2bd920804c59853c`,
+`port_folder_marker.h` `5ebb775a2c5005c9c8a87ad48078f62b`,
+`java_offline_stubs.cpp` `406b52d3d590faacb3fe5022c9f71936`,
+`main.cpp` `e6ee0f23c851dc9ff0375f26f3718a97`.
+
+### Left as upstream, noted
+
+- A 32-bit lib is never "stock 14.0.1" or "patched 14.0.1" (upstream:
+  those checks are ARM64 only), so the menu-FPS unlock and the other
+  14.0.1-only patches don't apply to it.
+- The security of the new 32-bit code as a whole (the arena, the A32
+  memory callbacks, JNI on ARM32, the new shims) is reviewed in a
+  separate read-only note, not here.
+
+### Untested assumptions
+
+- `0xFFFFFFFF` is what the ARM32 NDK passes as "size unknown" to the
+  `_chk` functions (`__builtin_object_size` of `(size_t)-1` at 32 bits).
+- MSVC's `GetFileAttributesW` reports `FILE_ATTRIBUTE_REPARSE_POINT` on a
+  junction anywhere on the path we check (each folder is checked by its
+  own path, so a junction higher up is caught at its own level).
+
+### Test on Windows (when Tom builds)
+
+1. A 32-bit APK (e.g. 3.6.0): **Extract** → the version folder has
+   `work_bins\.prr-port-folder` and `lib\armeabi-v7a\*.so`; the game
+   starts. **Delete** it: it goes, with the backup zip.
+2. Put a file of your own in `versions\<id>\work_bins\lib\armeabi-v7a`,
+   **Extract** the same APK again: "Refused: …", your file and the libs
+   are still there.
+3. The 14.0.1 APK into the same version (ARM64 over ARM32): extracts,
+   `lib\armeabi-v7a` is gone, `lib\arm64-v8a` holds the new libs.
+4. `test_bionic_vfs.exe`: `[PASS] test_arm32_prr_checks`.
+
 ## 2026-12-03: `072a2b1` → `4de1e25` (upstream, after v1.3.1)
 
 - **Base:** fork `072a2b1`, the commit the last merge followed. Checked

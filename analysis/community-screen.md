@@ -5,9 +5,9 @@ endorsed or supported by Electronic Arts. Based on the latest develified.apk
 from the Project Resurrection Discord, one APK for every GPU (develified md5
 `0e8cc145c5a8b5d9e8ee9a4cb9483793`). Addresses are virtual.
 
-Issue: [#145](https://github.com/GodOfWards/Project-Real-Resurrection-RR3/issues/145).
+Issue: [#145](https://github.com/GodOfWards/Project-Resurrection-RR3/issues/145).
 Goal: point the Community screen's buttons at our own links, and maybe use
-one to open Party Play ([#126](https://github.com/GodOfWards/Project-Real-Resurrection-RR3/issues/126)).
+one to open Party Play ([#126](https://github.com/GodOfWards/Project-Resurrection-RR3/issues/126)).
 Static analysis only. Nothing patched, built or tested in game.
 
 ## Result

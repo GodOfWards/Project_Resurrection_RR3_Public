@@ -35,6 +35,18 @@ temporary file, fsynced and renamed on every change:
 `MemberLinks` (CC) holds it: `group(m)` (`[m]` when not linked),
 `primary(m)` (the lowest id), `refusal(a, b)`, `add(a, b)`, `remove(m)`.
 
+Since CC v7.13 (#1413 F8), `MemberLinks` keeps an index member → group
+(`_of`), so `group(m)` and `primary(m)` are a dict lookup. Before, each
+call walked every group. A leaderboard answer makes about four per row
+(the shadow and ban checks in `shown()`), and the box held the server
+lock for 107 s on one group answer. The index is rebuilt whenever the
+groups change: when the file is read, on `add` (a link, and a member move
+onto a linked member) and on `remove` (unlink). `groups` itself is only
+ever replaced, never changed in place. The file format is unchanged.
+With the blocklist's group hook set (`Blocklist.group`, CC's default),
+`Times.member_banned(m)` asks the blocklist once for `m`, since the hook
+already checks the whole group. Before, it asked once per group member.
+
 ## Identity and data
 
 The group's shared record is kept under the **primary's own key and id**,
@@ -107,6 +119,9 @@ name shown (OMP pages, replays, invites, mail) is the group's.
 Body `{"from": A, "to": B, "apply": false, "force": false}`, header
 `X-PRR-Admin` (the same key and checks as the member move: 401, 400, 405,
 413, 503). Runs holding the server lock, then the cloud saves lock.
+Since CC v7.06 (#1413) it copies only the members' share of the data
+(`state(members)`; [member-move-details.md](member-move-details.md),
+step 1), also for the site's `me/link/check`.
 
 1. Refusals (409, nothing written): `unknown` (an id with no key),
    `same`, `already-linked`, `linked-elsewhere` (A is in another group),
