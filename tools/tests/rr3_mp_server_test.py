@@ -40,9 +40,11 @@
   (8): a JSON header (event, league, start, players: slot, member id,
   name, car) and a <BBI kind, slot, ms> record + body per relayed 12, 54,
   14, 15 and the launch time; gzipped when every phone finished or left;
-  no address in it; invite and selector rooms and --replays off write
-  nothing; a .part left by a restart is gzipped at start-up; day folders
-  past --replay-days and the oldest files past --replay-max-mb are deleted;
+  no address in it; selector rooms and --replays off write nothing
+  (v0.59, #1565: invite rooms are recorded, "private" in the header); a .part left by a restart is gzipped at start-up; day folders
+  past --replay-days and the oldest files past --replay-max-mb are deleted
+  (v0.60, #1565: a club round's file is kept --replay-round-days, 90, and
+  goes last under the cap);
 - v0.35 (#327): with a --classes window holding a slot's car, messages 6
   and 8 of an OMP room carry flag bit 11 (one u32 per slot, the class
   number, 0 for a car in no class) between the unique id and the grid
@@ -54,6 +56,27 @@
   slot when both have --min-players and fit --max-players: one roster, the
   first class in the front slots; not with one phone in the other room,
   over --max-players, without the pair or with the finisher release off;
+- v0.56 (#1112 option B): roster_bytes() matches lobby_record's length
+  (car always counted, + 4 per slot with bit 11); 22 phones with
+  24-character names: a public OMP or selector room locks at 10 (9 with
+  bit 11) without the joiner, who gets a new room (every phone seated);
+  5 + 5 such phones with bit 11 (511 bytes) are not merged, 4 + 4 are; a
+  custom room passed over for bytes drops its size to its phones and
+  starts, the joiner overflows; a club round (no overflow) refuses with
+  47; an invite room refuses with 47 and lowers its size to the phones in
+  it; every msg 6 / 8 record is <= 502 bytes; names grown after the lock
+  are shortened at send time (longest first, logged once per room);
+- v0.57 (#1112 option E): with --split-size N a reliable payload over N
+  bytes goes out as pieces of at most N bytes with consecutive seqs, flags
+  0x05 / 0x04 ... / 0x06, every piece in unacked (503, 1004, 1111, 2161
+  bytes at 502; 64 too); up to N bytes stays one 0x07 packet; a Python copy
+  of the phone's join rule (consecutive seqs up to the bit-1 piece, any
+  arrival order) gives the payload back; --split-members splits only those
+  connections, a mixed room keeps the v0.56 budget, an all-split room takes
+  22 phones with 24-character names and bit 11 (and merges 5 + 5); one log
+  line per split message; an incoming piece is logged once per connection;
+  --split-size 0 (default) gives v0.56's packets; bad flag values are
+  refused at start;
 - on the game port (v0.4), the v0.3 test's messages 19, 29, 4, 36 make a
   room; message 59 gets the player count; with --min-players 1 the phone
   gets LOBBY_SETTINGS (name, car, its slot) and, --start-delay later,
@@ -225,10 +248,54 @@
 - v0.53 (#1310): an `mp member N` rule read with Blocklist(mp=True), as
   main() does, drops N's linked phone at message 29 like a plain rule
   ("blocked (mp member N)"); a CC-side list (mp=False) lets it in.
+- v0.58 (#1532): GRID_SEATS is rr3_custom_rooms.py's (checked below as
+  mp.GRID_SEATS); the group room checks (a "cars" entry without a list
+  refused with 47, the group named in car refusals) are in
+  tools/tests/rr3_cc_custom_rooms_test.py ("MP v0.58 group rooms").
+- v0.62 (#1524): race sessions (check_session_rooms): a run starts "fill"
+  s after its first phone with a car (one phone), a join to a started run
+  opens the next run, the window's end closes waiting runs (47) and no run
+  starts after it, rows carry "session" / "phase", a run's 57 is a row,
+  "phase" in the live file, the race room is members only with no
+  overflow and ordered by "grid", a build without omp-session gets 47.
+- v0.64 (#1565, Tom 2026-12-10; check_custom_room_replays): a custom
+  room that isn't a club round (a player's room) is recorded from its
+  race start: header "private": true, no "round", the REPLAY_MAX_S cap,
+  kept --replay-days; a session's race room is recorded, its Practice
+  and Qualy runs not; a club round's header is as before ("round" and
+  "private": true, since v0.59); a selector room is never recorded.
+- v0.66 (#1638; check_pos_stats): position stats per phone from the
+  launch time: nothing counted before it; one "OMP positions:" line per
+  phone at its real 14, its 15 or its drop, never twice, no IP; gaps over
+  400 ms and 1 s, lost and out-of-order positions by the unreliable
+  sequence, positions over --relay-rate counted; a phone with no position
+  gets "0 received"; PosStats on its own (rate, mean, no sequence).
+- v0.67 (#1227; check_custom_room_leaves): a phone leaving a custom room
+  still open is logged with its time, member, why and the count left:
+  silence past --idle ("silent for N s"), Abort, a join of another
+  entry's room ("moved to custom room ..."), a public join ("joined a
+  public room"); custom room lines (joined, taken out, started) carry the
+  time; a phone taken out for its car or leaving a started room is not
+  logged as leaving. v0.68 (#1651): the live file's "seats" keeps every
+  member seated in the room, after a leave or a 47.
+- v0.69 (#1638; check_relay_delay): relay delay per room and race: a
+  relayed position counted for its stats is timed once from serve()'s
+  receive to the send after tick(), with the socket wait when given;
+  nothing before the launch, over --relay-rate or outside serve(); one
+  "OMP relay delay:" line once every phone of the room has its "OMP
+  positions:" line, no IP; RelayDelay and ms_spread on their own; on
+  Linux a socket with SO_TIMESTAMPNS gives the arrival time to recvmsg.
+- v0.71 (#1638; check_stamp_date): [----] lines carry the date,
+  "YYYY-MM-DD HH:MM:SS.mmm" (the refusal and custom room checks match
+  it); datagram lines keep the time only.
+- v0.70 (#1638; check_receive_buffer): receive_buffer() asks for the
+  bytes given, reports what the system granted, names the sysctl when the
+  system capped it (Linux), leaves the system's with 0; --rcvbuf parses.
 
 Usage: python3 tools/tests/rr3_mp_server_test.py
 """
 import contextlib
+import datetime
 import gzip
 import io
 import json
@@ -729,9 +796,18 @@ def main():
     check_custom_rooms()
     check_repeat_rooms()
     check_club_rooms()
+    check_session_rooms()
+    check_custom_room_replays()
+    check_custom_room_leaves()
     check_race_now()
     check_public_league_cars()
     check_v055()
+    check_roster_bytes()
+    check_split()
+    check_pos_stats()
+    check_relay_delay()
+    check_receive_buffer()
+    check_stamp_date()
     print("ok")
 
 
@@ -764,8 +840,10 @@ def check_selector_grid_cap():
     assert srv.room_max(r[0]) == 14 and r[0].lobby and all(x is r[0] for x in r[:14]), "locks at 14"
     assert r[14] is not r[0] and not r[14].lobby, "the 15th phone gets a new room"
     r = fill(srv, ev(26, 3), 22, 2)                           # Spa, 22 seats
-    assert srv.room_max(r[0]) == 22 and r[0].lobby and all(x is r[0] for x in r)
-    r = fill(srv, ev(24, 3), 21, 3)                           # Bathurst, 44 seats: --max-players
+    # v0.56 (#1112): 22 "Guest" slots are 11 + 22 * 27 = 605 roster bytes: the room locks at 18 (497)
+    assert srv.room_max(r[0]) == 22 and r[0].lobby and all(x is r[0] for x in r[:18])
+    assert all(x is r[18] for x in r[18:]) and not r[18].lobby and len(r[0].players) == 18
+    r = fill(srv, ev(24, 3), 17, 3)                           # Bathurst, 44 seats: --max-players
     assert srv.room_max(r[0]) == 22 and not r[0].lobby
     r = fill(srv, 5000, 3, 4)                                 # OMP room: --max-players
     assert srv.room_max(r[0]) == 22 and not r[0].lobby
@@ -926,8 +1004,8 @@ def check_admit():
             assert game.answer(init(0x603), B) == []
         assert not any(servers in r for r in out) and B not in master.conns
         assert "10.3.0.2" in log.getvalue() and "10.2.0.1" not in log.getvalue(), log.getvalue()
-        assert re.search(r"\[----\] \d\d:\d\d:\d\d\.\d{3} OMP master denied 10\.3\.0\.2", log.getvalue()), \
-            "v0.29: refusal lines carry the time"
+        assert re.search(r"\[----\] \d{4}-\d\d-\d\d \d\d:\d\d:\d\d\.\d{3} OMP master denied 10\.3\.0\.2",
+                         log.getvalue()), "v0.29: refusal lines carry the time (v0.71: and the date)"
         # v0.29 (#614): carrier NAT. C (10.2.0.250) is in A's /24: admitted by range, on both ports
         C = ("10.2.0.250", 5003)
         master.answer(init(0x506), C)
@@ -1319,6 +1397,211 @@ def check_client_values():
         assert r.returncode != 0 and "--cars" in r.stderr, r.stderr
 
 
+def check_pos_stats():
+    """v0.66 (#1638): one "OMP positions:" line per phone and race."""
+    a, b, c = ("1.2.3.4", 1), ("1.2.3.5", 2), ("1.2.3.6", 3)
+    cids = {a: 0x11, b: 0x22, c: 0x33}
+    pos = bytes([12]) + bytes(31)
+    assert len(pos) == mp.RELAYED[12]
+
+    def room():
+        srv = mp.Server("game", min_players=3, start_delay=0)
+        for k, (addr, cid) in enumerate(cids.items()):
+            srv.answer(struct.pack("<BII", 0, 2, cid), addr)
+            srv.answer(struct.pack("<BIBI", 3, cid, 7, 0) + struct.pack("<BI", 29, M(k)) + bytes(9), addr)
+            srv.answer(struct.pack("<BIBI", 3, cid, 7, 1) + NAME, addr)
+            srv.answer(struct.pack("<BIBI", 3, cid, 7, 2) + JOIN, addr)
+        srv.tick()
+        srv.pending.clear()
+        return srv
+
+    def unrel(addr, seq, pay=pos):
+        return struct.pack("<BIBI", 3, cids[addr], 3, seq) + pay
+
+    # PosStats alone: 4 arrivals at 0, 0.2, 0.7, 1.9 s, sequences 10, 11, 13, 16 (12, 14, 15 lost)
+    st = mp.PosStats()
+    for t, q in ((0.0, 10), (0.2, 11), (0.7, 13), (1.9, 16)):
+        st.add(100 + t, q)
+    assert st.n == 4 and st.slow == 2 and st.long == 1 and round(st.gap_max) == 1200, vars(st)
+    assert st.lost() == (3, 7), st.lost()
+    line = st.line()
+    assert "4 received in 1.9 s (1.58/s), mean gap 633 ms, max 1200 ms, gaps >400 ms 2, >1000 ms 1" in line, line
+    assert "lost 3 of 7 (42.9%), out of order 0, over --relay-rate 0" in line, line
+    st.add(102.0, 12)                               # late, out of order: fills the gap
+    assert st.disorder == 1 and st.lost() == (2, 7), (st.disorder, st.lost())
+    nos = mp.PosStats()
+    nos.add(5.0)
+    assert nos.lost() is None and "lost unknown" in nos.line() and mp.PosStats().line() == "0 received"
+
+    with contextlib.redirect_stdout(io.StringIO()) as out:
+        srv = room()
+        r = srv.conns[a].room
+        assert r.launch is None
+        srv.answer(unrel(a, 0), a)                  # before the launch: not counted
+        assert not r.pos
+        r.launch = 0                                # launched long ago
+        for q in (1, 2, 4, 5):                      # 3 lost
+            srv.answer(unrel(a, q), a)
+        srv.answer(unrel(b, 7), b)
+        assert r.pos[a].n == 4 and r.pos[a].lost() == (1, 5) and r.pos[b].n == 1
+        srv.answer(struct.pack("<BIBI", 3, 0x11, 7, 20) + struct.pack("<BIII", 14, 0, 217842, 70000), a)
+        srv.answer(unrel(a, 6), a)                  # after its line: not counted, no second line
+        srv.answer(struct.pack("<BIBI", 3, 0x22, 7, 20) + struct.pack("<BI", 15, 1), b)
+        srv.forget(c)                               # C drops with no position since the launch
+        srv.forget(a)                               # A was already reported
+    log = out.getvalue()
+    lines = [x for x in log.splitlines() if "OMP positions:" in x]
+    assert len(lines) == 3, log
+    assert "slot 0 member 1000 (finished): 4 received" in lines[0] and "lost 1 of 5 (20.0%)" in lines[0], lines
+    assert "slot 1 member 1001 (left): 1 received" in lines[1], lines
+    assert "slot 2 member 900002 (dropped): 0 received" in lines[2], lines
+    assert not any("1.2.3." in x for x in lines), lines
+
+    # over --relay-rate: counted, not relayed
+    with contextlib.redirect_stdout(io.StringIO()):
+        srv = mp.Server("game", min_players=3, start_delay=0, relay_rate=2)
+        for k, (addr, cid) in enumerate(cids.items()):
+            srv.answer(struct.pack("<BII", 0, 2, cid), addr)
+            srv.answer(struct.pack("<BIBI", 3, cid, 7, 0) + struct.pack("<BI", 29, M(k)) + bytes(9), addr)
+            srv.answer(struct.pack("<BIBI", 3, cid, 7, 1) + NAME, addr)
+            srv.answer(struct.pack("<BIBI", 3, cid, 7, 2) + JOIN, addr)
+        srv.tick()
+        r = srv.conns[a].room
+        r.launch = 0
+        for q in range(4):                          # 2 over the rate (1 if the second changes meanwhile)
+            srv.answer(unrel(a, q), a)
+    st = r.pos[a]
+    assert st.n == 4 and 1 <= st.capped <= 2, vars(st)
+    print("ok: position stats per phone from the launch: one line at finish, leave or drop, lost by sequence, "
+          "no IP (v0.66, #1638)")
+
+
+def check_relay_delay():
+    """v0.69 (#1638): one "OMP relay delay:" line per room and race."""
+    a, b, c = ("1.2.3.4", 1), ("1.2.3.5", 2), ("1.2.3.6", 3)
+    cids = {a: 0x11, b: 0x22, c: 0x33}
+    pos = bytes([12]) + bytes(31)
+
+    def room(**kw):
+        srv = mp.Server("game", min_players=3, start_delay=0, **kw)
+        for k, (addr, cid) in enumerate(cids.items()):
+            srv.answer(struct.pack("<BII", 0, 2, cid), addr)
+            srv.answer(struct.pack("<BIBI", 3, cid, 7, 0) + struct.pack("<BI", 29, M(k)) + bytes(9), addr)
+            srv.answer(struct.pack("<BIBI", 3, cid, 7, 1) + NAME, addr)
+            srv.answer(struct.pack("<BIBI", 3, cid, 7, 2) + JOIN, addr)
+        srv.tick()
+        srv.pending.clear()
+        return srv
+
+    def unrel(addr, seq):
+        return struct.pack("<BIBI", 3, cids[addr], 3, seq) + pos
+
+    # alone: ms_spread and RelayDelay
+    assert mp.ms_spread([], 0) == "none"
+    assert mp.ms_spread([x / 1000 for x in range(1, 101)], 0) == "p50 50.0 ms, p95 95.0, max 100.0"
+    assert mp.ms_spread([0.001], 0.25) == "p50 1.0 ms, p95 1.0, max 250.0"     # the max past LAT_MAX
+    rd = mp.RelayDelay()
+    assert rd.line() == "0 positions timed"
+    rd.add(0.002)
+    assert rd.line() == "1 positions timed, MP receive -> send p50 2.0 ms, p95 2.0, max 2.0; socket wait " \
+                        "unknown (no kernel arrival time)", rd.line()
+    rd.add(0.004, 0.010)
+    assert "waiting in the socket p50 10.0 ms" in rd.line() and "arrival -> send p50 14.0 ms" in rd.line(), rd.line()
+
+    with contextlib.redirect_stdout(io.StringIO()) as out:
+        srv = room()
+        r = srv.conns[a].room
+        srv.rx_at, srv.rx_wait = time.monotonic(), 0.005
+        srv.answer(unrel(a, 0), a)                  # before the launch: not timed
+        assert not srv.pos_wait
+        r.launch = 0
+        srv.rx_at = None
+        srv.answer(unrel(a, 1), a)                  # outside serve(): counted, not timed
+        assert r.pos[a].n == 1 and not srv.pos_wait
+        srv.rx_at, srv.rx_wait = time.monotonic() - 0.003, 0.005
+        srv.answer(unrel(a, 2), a)
+        srv.answer(unrel(b, 1), b)
+        assert len(srv.pos_wait) == 2 and srv.pending, srv.pos_wait     # one per position, not per copy
+        srv.tick()
+        srv.pos_sent()
+        assert r.lat.n == 2 and not srv.pos_wait and all(x >= 0.003 for x in r.lat.mp), vars(r.lat)
+        assert r.lat.sock == [0.005, 0.005], r.lat.sock
+        srv.answer(struct.pack("<BIBI", 3, 0x11, 7, 20) + struct.pack("<BIII", 14, 0, 217842, 70000), a)
+        srv.answer(struct.pack("<BIBI", 3, 0x22, 7, 20) + struct.pack("<BI", 15, 1), b)
+        assert "OMP relay delay:" not in out.getvalue()     # C has no line yet
+        srv.forget(c)
+        srv.forget(a)
+    log = out.getvalue()
+    lines = [x for x in log.splitlines() if "OMP relay delay:" in x]
+    assert len(lines) == 1, log
+    assert "room event" in lines[0] and "3 phones: 2 positions timed, MP receive -> send p50 " in lines[0], lines
+    assert "waiting in the socket p50 5.0 ms" in lines[0] and "1.2.3." not in lines[0], lines
+
+    # over --relay-rate: not relayed, not timed
+    with contextlib.redirect_stdout(io.StringIO()):
+        srv = room(relay_rate=1)
+        r = srv.conns[a].room
+        r.launch = 0
+        srv.rx_at, srv.rx_wait = time.monotonic(), None
+        sec = int(time.monotonic())
+        srv.answer(unrel(a, 0), a)
+        srv.answer(unrel(a, 1), a)
+    if int(time.monotonic()) == sec:                # both in one second: the second was over the rate
+        assert len(srv.pos_wait) == 1 and r.pos[a].capped == 1, (srv.pos_wait, vars(r.pos[a]))
+
+    # the kernel's arrival time on this system (Linux): what serve() asks for
+    if mp.SO_TIMESTAMPNS is not None and hasattr(socket.socket, "recvmsg"):
+        s1, s2 = socket.socket(socket.AF_INET, socket.SOCK_DGRAM), socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        s1.bind(("127.0.0.1", 0))
+        s1.setsockopt(socket.SOL_SOCKET, mp.SO_TIMESTAMPNS, 1)
+        s2.sendto(b"x", s1.getsockname())
+        s1.settimeout(2)
+        _d, anc, _f, _a = s1.recvmsg(100, socket.CMSG_SPACE(struct.calcsize("@ll")))
+        s1.close()
+        s2.close()
+        assert any(lv == socket.SOL_SOCKET and k == mp.SO_TIMESTAMPNS for lv, k, _x in anc), anc
+    print("ok: relay delay per room and race: positions counted and relayed, receive -> send after tick(), "
+          "socket wait from the kernel, one line once every phone has its line, no IP (v0.69, #1638)")
+
+
+def check_receive_buffer():
+    """v0.70 (#1638): --rcvbuf and receive_buffer()."""
+    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    s.bind(("127.0.0.1", 0))
+    port = s.getsockname()[1]
+    system = s.getsockopt(socket.SOL_SOCKET, socket.SO_RCVBUF)
+    line = mp.receive_buffer(s, 0)
+    assert line == f"[----] receive buffer :{port}: {system} bytes (the system's, --rcvbuf 0)", line
+    line = mp.receive_buffer(s, 4096)                   # small: always granted
+    assert f"receive buffer :{port}: " in line and "(asked for 4096)" in line, line
+    big = 1 << 30                                       # above any default cap
+    line = mp.receive_buffer(s, big)
+    got = s.getsockopt(socket.SOL_SOCKET, socket.SO_RCVBUF)
+    if got < big:
+        assert f"less than the {big} asked for" in line, line
+        if sys.platform.startswith("linux"):
+            assert f"sudo sysctl -w net.core.rmem_max={big}" in line, line
+    s.close()
+    assert mp.RCVBUF_BYTES == 4 * 1024 * 1024
+    with open(mp.__file__) as f:
+        src = f.read()
+    assert '"--rcvbuf", type=int, default=RCVBUF_BYTES' in src and "print(receive_buffer(s, a.rcvbuf)" in src
+    print("ok: --rcvbuf asks for a 4 MiB receive buffer on both ports and says what the system gave, "
+          "with the sysctl when capped (v0.70, #1638)")
+
+
+def check_stamp_date():
+    """v0.71 (#1638): stamp() with the date; line() without."""
+    s = mp.stamp()
+    assert re.fullmatch(r"\d{4}-\d\d-\d\d \d\d:\d\d:\d\d\.\d{3}", s), s
+    assert s[:10] == datetime.date.today().isoformat() or s[:10] == (datetime.date.today()
+                                                                    - datetime.timedelta(days=1)).isoformat(), s
+    now = datetime.datetime.now().isoformat(timespec="milliseconds")
+    dl = mp.line(42, now, 62001, "<-", ("1.2.3.4", 5), bytes([mp.PING]) + bytes(8))
+    assert re.match(r"\[0042\] \d\d:\d\d:\d\d\.\d{3} :62001 <- ", dl), dl
+    print("ok: [----] lines carry the date, datagram lines the time only (v0.71, #1638)")
+
+
 def check_finish_release():
     """v0.30 (#359): a real 14 from a phone makes MP send that phone alone a 14 with no time for every
     player still racing; a 15 or a real 14 marks a player done; a quitter's 14 (time 0) releases nobody;
@@ -1647,13 +1930,14 @@ def check_replays():
         assert [(k, s_) for k, s_, _ in recs] == [(61, 255), (12, 0), (12, 1), (54, 0), (14, 0), (15, 1)], recs
         assert recs[1][2] == pos[1:] and struct.unpack("<hI", recs[3][2]) == (2, 148693)
         assert "recording OMP race (event 1001, 2 player(s))" in log.getvalue()
-        # invite and selector rooms, and no Replays: nothing
+        # selector rooms and no Replays: nothing; v0.59 (#1565): invite rooms are recorded
         sel = mp.Replays(folder)
         room(sel, event=-1029)
         assert not sel.races
         p = mp.Room(3, 1001, 1)
         p.private = True
-        assert not srv.replayable(p) and srv.replayable(mp.Room(3, 1001, 1))
+        assert srv.replayable(p) and srv.replayable(mp.Room(3, 1001, 1))     # v0.59 (#1565): private too
+        assert not srv.replayable(mp.Room(3, 4, 1))                        # a selector (detached) room: never
         room(None)
         # a .part left by a stopped server is gzipped at start-up
         day = os.path.join(folder, "2001-01-01")
@@ -1678,6 +1962,59 @@ def check_replays():
         left = sorted(os.listdir(os.path.join(folder, today[0])))
         assert "big1.rpl.gz" not in left and "big2.rpl.gz" in left, left
         assert cap.max_bytes == 1024 * 1024
+    check_replay_rounds()
+
+
+def check_replay_rounds():
+    """v0.60 (#1565, Tom 2026-12-09): a club round's file is kept
+    --replay-round-days (90), every other --replay-days (14); under the
+    cap every other file goes before any club round."""
+    now = 1_800_000_000
+    with tempfile.TemporaryDirectory() as folder, contextlib.redirect_stdout(io.StringIO()) as out:
+        rep = mp.Replays(folder)
+        assert (rep.days, rep.round_days) == (14, 90) == (mp.REPLAY_DAYS, mp.REPLAY_ROUND_DAYS)
+        assert rep.max_bytes == 4096 * 1024 * 1024 and mp.REPLAY_MAX_MB == 4096     # v0.61
+
+        def race(age, rnd, mt):
+            room = mp.Room(3, 1001, 1)
+            rid = rep.start(room, [("Ann", 483, 7340001)], now=1.0, unix=now - age * 86400, round_id=rnd)
+            rep.close(room, "test")
+            f = os.path.join(folder, rid[:4] + "-" + rid[4:6] + "-" + rid[6:8], rid + ".rpl.gz")
+            os.utime(f, (mt, mt))
+            return f
+
+        r13, r15, n13, n15 = race(13, None, 1), race(15, None, 2), race(13, "c1", 3), race(15, "c2", 4)
+        c89, c91 = race(89, "c3", 5), race(91, "c4", 6)
+        old = open(r15, "rb").read()
+        assert rep.prune(unix=now) == 2
+        assert [os.path.exists(f) for f in (r13, r15, n13, n15, c89, c91)] == [True, False, True, True, True, False]
+        assert "2 old file(s) deleted (14 days, club rounds 90 days, 4096 MB)" in out.getvalue(), out.getvalue()
+        # an unreadable file of an old day counts as no club round
+        open(r15, "wb").write(b"not gzip")
+        assert not rep.is_round(r15) and rep.prune(unix=now) == 1 and not os.path.exists(r15)
+        assert old and rep.is_round(c89) and not rep.is_round(r13)
+        # the cap: the other files go first (even a newer one), then the oldest club rounds
+        for f, mt in ((r13, 10), (n13, 1), (n15, 2), (c89, 3)):
+            open(f, "ab").write(bytes(300 * 1024))      # trailing bytes: gzip reads the header line only
+            os.utime(f, (mt, mt))
+        cap = mp.Replays(folder, days=14, max_mb=1)
+        assert [os.path.exists(f) for f in (r13, n13, n15, c89)] == [False, True, True, True]
+        cap.max_bytes = 700 * 1024
+        cap.prune(unix=now)
+        assert [os.path.exists(f) for f in (n13, n15, c89)] == [False, True, True], "rounds alone: oldest first"
+    old_argv = sys.argv
+    for argv in (["--replay-round-days", "0"],):
+        sys.argv = ["rr3_mp_server.py"] + argv
+        try:
+            with contextlib.redirect_stderr(io.StringIO()):
+                mp.main()
+            raise AssertionError(argv)
+        except SystemExit as e:
+            assert e.code == 2, (argv, e.code)
+        finally:
+            sys.argv = old_argv
+    print("ok: a club round's replay file is kept --replay-round-days (90), every other --replay-days (14); "
+          "under --replay-max-mb the others go first (v0.60, #1565)")
 
 
 def check_classes():
@@ -2281,7 +2618,9 @@ def check_repeat_rooms():
 
 
 def check_club_rooms():
-    """v0.52 (#1269, clubs v1): club rounds from the third rooms file."""
+    """v0.52 (#1269, clubs v1): club rounds from the third rooms file. v0.72
+    (decision 20): the entry's "grid" seats the phones in that order at the
+    start (B before A, who joined first)."""
     init = lambda i: struct.pack("<BII", 0, 2, i)
     dat = lambda i, seq, pay: struct.pack("<BIBI", 3, i, 0x07, seq) + pay
     mid = lambda m: struct.pack("<BI", mp.MSG_MEMBER_ID, m)
@@ -2299,7 +2638,8 @@ def check_club_rooms():
         json.dump({"rooms": [{"id": "c-12-3-4", "name": "GT3 Sprint Cup - R4", "open": iso(T - 900),
                               "start": iso(T), "track": 24, "laps": 12, "league": 2, "size": 2,
                               "min_players": 2, "private": True, "members": [1001, 900002, 900003], "rated": False,
-                              "contact": True, "cars": "PRR_GT3_2018_19", "round": rnd, "overflow": False}]},
+                              "contact": True, "cars": "PRR_GT3_2018_19", "round": rnd, "overflow": False,
+                              "grid": [900002, 1001]}]},
                   open(cpath, "w"))
         log = io.StringIO()
         with contextlib.redirect_stdout(log):
@@ -2323,7 +2663,9 @@ def check_club_rooms():
             room = srv.conns[A].room
             srv.answer(dat(0x801, 2, car(336)), A)
             srv.answer(dat(0x802, 2, car(337)), B)
+            assert room.players == [A, B]
             srv.tick(unix=T)                                                     # start: roster
+            assert room.players == [B, A], "v0.72: the club's grid, not join order"
             srv.tick(unix=T + 1)                                                 # race start (8): replay
             assert room.custom_state == "started" and room.started
             r = next(iter(rep.races.values()))
@@ -2343,9 +2685,295 @@ def check_club_rooms():
             rep.close(room, "test")
         text = log.getvalue()
         assert "refused: room full (no overflow)" in text and "custom room c-12-3-4/0" in text, text
+        assert "grid 900002, 1001" in text, text
         h = json.loads(gzip.open(r["path"][:-len(".part")] + ".gz").read().split(b"\n", 1)[0])
-        assert h["round"] == "c-12-3-4", h
-    print("ok: club rounds: no overflow, replay (4 h cap) and lap rows with the round, live until settled (v0.52)")
+        assert h["round"] == "c-12-3-4" and h["private"] is True, h     # v0.64: unchanged (private since v0.59)
+    print("ok: club rounds: no overflow, replay (4 h cap) and lap rows with the round, live until settled (v0.52), "
+          "seated by the entry's grid (v0.72)")
+
+
+def check_custom_room_leaves():
+    """v0.67 (#1227): leaving a custom room is logged, with the time and why."""
+    init = lambda i: struct.pack("<BII", 0, 2, i)
+    dat = lambda i, seq, pay: struct.pack("<BIBI", 3, i, 0x07, seq) + pay
+    mid = lambda m: struct.pack("<BI", mp.MSG_MEMBER_ID, m)
+    join = lambda rid, key: struct.pack("<BII", mp.MSG_JOIN_RESTRICTED, rid, key)
+    car = lambda c: struct.pack("<Bhh", mp.MSG_CAR, c, 0)
+    T = 1796000000
+    iso = lambda t: time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(t))
+    phones = [("10.14.0.%d" % k, k) for k in range(1, 7)]
+    stamp = re.compile(r"^\[----\] \d{4}-\d\d-\d\d \d\d:\d\d:\d\d\.\d{3} OMP ")      # v0.71: with the date
+    with tempfile.TemporaryDirectory() as d:
+        apath, cpath = os.path.join(d, "rooms.json"), os.path.join(d, "cars.json")
+        json.dump({"rooms": [
+            {"id": "five", "name": "Five", "open": iso(T), "track": 24, "laps": 2, "league": 1, "size": 5},
+            {"id": "other", "name": "Other", "open": iso(T), "track": 24, "laps": 2, "league": 1, "size": 5},
+            {"id": "two", "name": "Two", "open": iso(T), "track": 24, "laps": 2, "league": 1, "size": 2}]},
+            open(apath, "w"))
+        json.dump({"five": [336, 337]}, open(cpath, "w"))
+        log = io.StringIO()
+        with contextlib.redirect_stdout(log):
+            rooms = mp.CustomRoomsFile(apath, lambda t: print(t))
+            srv = mp.Server("game", start_delay=0, game_host="1.2.3.4", game_port=62001, custom_rooms=rooms,
+                            custom_cars=mp.CustomCars(cpath), idle_s=60)
+            now = time.monotonic()
+            for k, addr in enumerate(phones, 1):
+                srv.answer(init(0x900 + k), addr)
+                srv.answer(dat(0x900 + k, 0, mid(M(k))), addr)
+            srv.tick(now, unix=T)
+            five, other, two = srv.custom["five"], srv.custom["other"], srv.custom["two"]
+            A, B, C, D, E, F = phones
+            for k, addr in enumerate((A, B, C, D), 1):
+                srv.answer(dat(0x900 + k, 1, join(five["link"], five["key"])), addr)
+            room = srv.conns[A].room
+            assert room.players == [A, B, C, D], room.players
+            # A goes silent (idle), B aborts, C joins another entry's room, D a public room
+            for k, addr in enumerate((B, C, D, E, F), 2):
+                srv.conns[addr].last = now + 100
+            srv.tick(now + 61, unix=T + 1)
+            assert A not in srv.conns and room.players == [B, C, D], room.players
+            srv.answer(struct.pack("<BI", 2, 0x902), B)                  # Abort
+            assert room.players == [C, D], room.players
+            srv.answer(dat(0x903, 2, join(other["link"], other["key"])), C)
+            assert room.players == [D] and srv.conns[C].room.custom == "other"
+            srv.answer(dat(0x904, 2, struct.pack("<BBhi", mp.MSG_JOIN_PUBLIC, 3, 0, 5000)), D)
+            assert room.players == [], room.players
+            # a wrong car: taken out (logged as before, with the time); a started room's phone is no leave
+            srv.answer(dat(0x905, 1, join(five["link"], five["key"])), E)
+            srv.answer(dat(0x905, 2, car(120)), E)
+            assert srv.conns[E].room is None
+            # v0.68 (#1651): every seat stays in the live file's "seats", after a leave or a 47
+            r5 = next(r for r in srv.custom_live_data(T + 2)["rooms"] if r["entry"] == "five")
+            assert sorted(m for m, _t in r5["seats"]) == sorted(M(k) for k in range(1, 6)) and r5["members"] == [], r5
+            assert all(isinstance(t, float) and t > 1e9 for _m, t in r5["seats"]), r5["seats"]
+            srv.answer(dat(0x905, 3, join(two["link"], two["key"])), E)
+            srv.answer(dat(0x906, 1, join(two["link"], two["key"])), F)
+            srv.answer(dat(0x905, 4, car(336)), E)
+            srv.answer(dat(0x906, 2, car(337)), F)
+            started = srv.conns[E].room
+            assert started.custom_state == "started" and started.lobby, started.custom_state
+            srv.answer(struct.pack("<BI", 2, 0x906), F)                  # Abort after the start
+        text = log.getvalue()
+        lines = [l for l in text.splitlines() if "OMP custom room" in l]
+        want = [f"member {M(1)} left: silent for 60 s (3/5)",
+                f"member {M(2)} left: Abort (the phone ended the connection) (2/5)",
+                f"member {M(3)} left: moved to custom room other/0 (",
+                f"member {M(4)} left: joined a public room (0/5)"]
+        for w in want:
+            hit = [l for l in lines if w in l]
+            assert len(hit) == 1 and stamp.match(hit[0]), (w, lines)
+        assert sum(" left: " in l for l in lines) == 4, lines            # not E (taken out), not F (started)
+        for w in (f"member {M(5)} taken out: car 120", f"member {M(1)} joined (1/5)", "started with 2 phone(s)"):
+            hit = [l for l in lines if w in l]
+            assert hit and all(stamp.match(l) for l in hit), (w, lines)
+    print("ok: leaving a custom room is logged with the time and why (idle, Abort, another room, public); "
+          "custom room lines carry the time (v0.67, #1227); seats kept in the live file (v0.68, #1651)")
+
+
+def check_custom_room_replays():
+    """v0.64 (#1565, Tom 2026-12-10): a player-made custom room (not a
+    club round) is recorded, marked private; runs and selector rooms not."""
+    init = lambda i: struct.pack("<BII", 0, 2, i)
+    dat = lambda i, seq, pay: struct.pack("<BIBI", 3, i, 0x07, seq) + pay
+    mid = lambda m: struct.pack("<BI", mp.MSG_MEMBER_ID, m)
+    join = lambda rid, key: struct.pack("<BII", mp.MSG_JOIN_RESTRICTED, rid, key)
+    car = lambda c: struct.pack("<Bhh", mp.MSG_CAR, c, 0)
+    T = 1796000000
+    iso = lambda t: time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(t))
+    phones = [("10.15.0.%d" % k, k) for k in range(1, 3)]
+    with tempfile.TemporaryDirectory() as d:
+        apath = os.path.join(d, "rooms.json")
+        json.dump({"rooms": [{"id": "u-77", "name": "topspeed's room", "open": iso(T), "track": 24, "laps": 3,
+                              "league": 1, "size": 2, "private": True, "members": [1001, 900002]}]},
+                  open(apath, "w"))
+        log = io.StringIO()
+        with contextlib.redirect_stdout(log):
+            rep = mp.Replays(os.path.join(d, "replays"))
+            srv = mp.Server("game", start_delay=0, game_host="1.2.3.4", game_port=62001, replays=rep,
+                            custom_rooms=mp.CustomRoomsFile(apath, lambda t: None))
+            for k, addr in enumerate(phones, 1):
+                srv.answer(init(0xa00 + k), addr)
+                srv.answer(dat(0xa00 + k, 0, mid(M(k))), addr)
+            srv.tick(unix=T)
+            st = srv.custom["u-77"]
+            A, B = phones
+            for k, (addr, c_) in enumerate(((A, 336), (B, 337)), 1):
+                srv.answer(dat(0xa00 + k, 1, join(st["link"], st["key"])), addr)
+                srv.answer(dat(0xa00 + k, 2, car(c_)), addr)
+            room = srv.conns[A].room
+            assert room.custom == "u-77" and room.private and not room.detached and room.lobby
+            assert not srv.club_round(room) and srv.replayable(room)
+            srv.tick(unix=T + 1)                                                 # race start (8): replay
+            assert room.started and len(rep.races) == 1
+            r = next(iter(rep.races.values()))
+            assert r["max_s"] == mp.REPLAY_MAX_S
+            rep.close(room, "test")
+            # a run of a session never; a session's race room and a selector room as said
+            run = mp.Room(mp.CUSTOM_KIND, 0, 1)
+            run.private, run.custom = True, "s-1"
+            for phase, want in (("practice", False), ("qualy", False), ("race", True), (None, True)):
+                run.session_phase = phase
+                assert srv.replayable(run) is want, phase
+            assert not srv.replayable(mp.Room(3, 4, 1))                         # selector (detached)
+        assert "recording private OMP race" in log.getvalue(), log.getvalue()
+        h = json.loads(gzip.open(r["path"][:-len(".part")] + ".gz").read().split(b"\n", 1)[0])
+        assert h["private"] is True and "round" not in h and h["mp"] == mp.VERSION, h
+        assert [p["member"] for p in h["players"]] == [1001, 900002], h["players"]
+    print("ok: a player's custom room is recorded as private (no round, 14 days); runs and selector rooms "
+          "not (v0.64, #1565)")
+
+
+def check_session_rooms():
+    """v0.62 (#1524 S4-S5, S9): race sessions. Runs start "fill" s after
+    the first phone with a car (one phone is enough) or at once when every
+    registered member is in; a join to a started run opens the next run;
+    no run starts after the window; lap rows carry session and phase, a
+    run's 57 is written; "phase" in the live file; the race room is
+    members only, no overflow, ordered by "grid"; a phone whose build has
+    no omp-session gets 47 in Practice and Qualy runs only (v0.63,
+    decision 17): the race room seats it, and with no qualy time CC's grid
+    puts it at the back. v0.65 (decision 24): "member_cars": another car
+    than the member's gets 47 at once; the member's own car (A, 336) races."""
+    init = lambda i: struct.pack("<BII", 0, 2, i)
+    dat = lambda i, seq, pay: struct.pack("<BIBI", 3, i, 0x07, seq) + pay
+    mid = lambda m: struct.pack("<BI", mp.MSG_MEMBER_ID, m)
+    join = lambda rid, key: struct.pack("<BII", mp.MSG_JOIN_RESTRICTED, rid, key)
+    car = lambda c: struct.pack("<Bhh", mp.MSG_CAR, c, 0)
+    unavailable = bytes([mp.MSG_ROOM_UNAVAILABLE])
+    payloads = lambda out: [d[10:] for d in out if d[:1] == bytes([3])]
+    rosters = lambda out: {a for a, d in out if d[10:11] == bytes([mp.MSG_LOBBY_SETTINGS])}
+    T = 1796677200                                   # practice from T, qualy T+1800, race room T+3000, race T+3300
+    iso = lambda t: time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(t))
+    phones = [("10.15.0.%d" % k, k) for k in range(1, 7)]
+    A, B, C, D, E, F = phones                       # members M(1)..M(6)
+    labels = {mp.ip_key(x): "PRR b69-stable" if x == D else "PRR b70-stable" for x in phones}
+
+    class Admit:                                    # CC's admit file: every phone admitted with its label
+        def get(self, key):
+            return labels.get(key)
+    entry = {"id": "s-7", "name": "Sunday GT3", "open": iso(T), "start": iso(T + 3300), "track": 24, "laps": 5,
+             "league": 2, "size": 2, "min_players": 2, "private": True,
+             "members": [M(1), M(2), M(3), M(4), M(6)], "cars": "PRR_GT3_2018_19", "overflow": False,
+             "phases": [{"kind": "practice", "from": iso(T), "to": iso(T + 1800), "laps": 4},
+                        {"kind": "qualy", "from": iso(T + 1800), "to": iso(T + 3000), "laps": 3}],
+             "fill": 20, "member_cars": {str(M(1)): 336, str(M(6)): 336}}     # v0.65 (decision 24)
+    with tempfile.TemporaryDirectory() as d:
+        spath, lpath, laps = (os.path.join(d, f) for f in ("sessions.json", "live.json", "laps.jsonl"))
+        json.dump({"rooms": [entry]}, open(spath, "w"))
+        log = io.StringIO()
+        with contextlib.redirect_stdout(log):
+            sessions = mp.CustomRoomsFile(spath, lambda t: print(t), limit=mp.SESSION_ENTRIES_MAX)
+            rep = mp.Replays(os.path.join(d, "replays"))
+            srv = mp.Server("game", start_delay=0, game_host="1.2.3.4", game_port=62001, laps_path=laps,
+                            custom_live=lpath, admit=Admit(), replays=rep, session_build=70,
+                            custom_rooms=mp.CustomRoomsSet(None, None, None, sessions))
+            for k, addr in enumerate(phones, 1):
+                srv.answer(init(0x900 + k), addr)
+                srv.answer(dat(0x900 + k, 0, mid(M(k))), addr)
+            srv.tick(unix=T)
+            st = srv.custom["s-7"]
+            link, key = st["link"], st["key"]
+            live = json.load(open(lpath))["rooms"]
+            assert [(r["phase"], r["state"], r["laps"]) for r in live] == [("practice", "open", 4)], live
+            # a phone on b69 (no omp-session) and a non-member get 47
+            assert unavailable in payloads(srv.answer(dat(0x904, 1, join(link, key)), D))
+            assert unavailable in payloads(srv.answer(dat(0x905, 1, join(link, key)), E))
+            # A alone: the run waits for a car, then starts "fill" s later with one phone
+            srv.answer(dat(0x901, 1, join(link, key)), A)
+            run1 = srv.conns[A].room
+            assert run1.session_phase == "practice" and run1.fill_unix is None
+            srv.answer(dat(0x901, 2, car(336)), A)
+            assert run1.fill_unix == T + 20 and not run1.lobby
+            srv.tick(unix=T + 1)
+            assert json.load(open(lpath))["rooms"][0]["fill_at"] == T + 20
+            srv.tick(unix=T + 19)
+            assert not run1.lobby
+            out = srv.tick(unix=T + 20)
+            assert run1.lobby and run1.custom_state == "started" and rosters(out) == {A}, out
+            # MP keeps an open room of the phase (the link finds it); B joins it, a started run is never joined
+            run2 = next(r for r in st["rooms"] if r.custom_state == "open")
+            assert run2.session_phase == "practice" and run2 is not run1
+            srv.answer(dat(0x902, 1, join(link, key)), B)
+            assert srv.conns[B].room is run2
+            # a run fills when every registered member is in with a car: here size 2 = B and C, not all: fill
+            srv.answer(dat(0x902, 2, car(337)), B)
+            srv.answer(dat(0x903, 1, join(link, key)), C)
+            out = srv.answer(dat(0x903, 2, car(336)), C)
+            assert not run2.lobby and run2.fill_unix == T + 20 + 20
+            # C joins again while its run waits: same run; a third phone goes to the next run (run3)
+            srv.answer(dat(0x906, 1, join(link, key)), F)
+            run3 = srv.conns[F].room
+            assert run3 is not run2 and run3.session_phase == "practice" and run2.players == [B, C]
+            # lap rows: session and phase; a run's 57 is written
+            srv.record_lap(run1, srv.conns[A], 0, struct.pack("<BhI", 54, 1, 91234))
+            srv.record_lap(run1, srv.conns[A], 0, struct.pack("<BBI", 57, 1, 5000))
+            rows = [json.loads(x) for x in open(laps).read().splitlines()]
+            assert [(r["msg"], r["session"], r["phase"], r["member"]) for r in rows] == \
+                [(54, "s-7", "practice", 1001), (57, "s-7", "practice", 1001)], rows
+            assert rows[0]["best_ms"] == 91234 and (rows[1]["on"], rows[1]["ms"]) == (1, 5000), rows
+            assert "round" not in rows[0] and not srv.replayable(run1)
+            # the window closes: the waiting runs close (47), no new run starts
+            srv.pending.clear()
+            out = srv.tick(unix=T + 1800)
+            assert run2.custom_state == "closed" and run3.custom_state == "closed" and srv.conns[B].room is None
+            assert any(a == F and d[10:] == unavailable for a, d in out)
+            assert not run2.lobby and run1.custom_state == "started"
+            live = json.load(open(lpath))["rooms"]
+            q = [r for r in live if r["state"] == "open"]
+            assert [(r["phase"], r["laps"]) for r in q] == [("qualy", 3)], live
+            # qualy: the b69 phone is refused in a qualy run too (decision 17)
+            assert unavailable in payloads(srv.answer(dat(0x904, 2, join(link, key)), D))
+            assert srv.conns[D].room is None
+            # qualy: a run with a phone that never picks a car never starts; between phases none
+            srv.answer(dat(0x906, 2, join(link, key)), F)
+            assert srv.conns[F].room.session_phase == "qualy" and srv.conns[F].room.fill_unix is None
+            # v0.65 (decision 24): F's session car is 336: another car gets 47 at once; then F rejoins
+            assert unavailable in payloads(srv.answer(dat(0x906, 3, car(337)), F))
+            assert srv.conns[F].room is None
+            srv.answer(dat(0x906, 4, join(link, key)), F)
+            srv.conns[F].car = None
+            srv.tick(unix=T + 3000)                 # qualy over: the race room opens
+            assert srv.conns[F].room is None
+            race = [r for r in st["rooms"] if r.session_phase == "race"]
+            assert len(race) == 1 and race[0].custom_state == "open" and race[0].size == 2
+            # the race: any build (v0.63, decision 17: D on b69 is seated), members only, no overflow
+            # (C is refused), ordered by grid at the start: D has no qualy time, CC put it last
+            for addr, n, c_ in ((D, 3, 337), (A, 3, 336)):
+                srv.answer(dat(0x900 + phones.index(addr) + 1, n, join(link, key)), addr)
+                srv.answer(dat(0x900 + phones.index(addr) + 1, n + 1, car(c_)), addr)
+            assert race[0].players == [D, A], race[0].players
+            assert unavailable in payloads(srv.answer(dat(0x903, 3, join(link, key)), C))
+            entry["grid"] = [1001, M(4)]
+            json.dump({"rooms": [entry]}, open(spath, "w"))
+            os.utime(spath, (time.time() + 5, time.time() + 5))
+            sessions.checked = 0
+            out = srv.tick(unix=T + 3300)
+            assert race[0].lobby and race[0].players == [A, D], race[0].players
+            assert [d[10:11] for a, d in out if a == D][:1] == [bytes([mp.MSG_LOBBY_SETTINGS])]
+            assert srv.replayable(race[0]) is True           # v0.64 (#1565): every custom room's race
+            srv.lap_line(race[0], M(4), 0, {"msg": 54, "laps": 1, "best_ms": 90000})
+            row = json.loads(open(laps).read().splitlines()[-1])
+            assert (row["session"], row["phase"]) == ("s-7", "race"), row
+            assert unavailable in payloads(srv.answer(dat(0x906, 5, join(link, key)), F)), "started: no joins"
+        text = log.getvalue()
+        for want in ("refused: build PRR b69-stable has no omp-session (sessions need Android b70 or later)",
+                     "member 900005 is not on the private room's list", "practice run starts in 20 s",
+                     "practice run starts with 1 phone(s)", "opened as the next practice run",
+                     "closed: the practice window ended: no new run starts", "session phase practice -> qualy",
+                     "opened for the session's race", "refused: room full (no overflow)",
+                     f"grid 1001, {M(4)}", "session: practice",
+                     f"taken out: car 337 is not member {M(6)}'s session car 336"):
+            assert want in text, (want, text)
+    assert srv.session_car("s-7", M(1)) == 336 and srv.session_car("s-7", M(2)) is None     # v0.65
+    # --omp-session-build 0: no build has it, every run join gets 47 (the race room still seats members)
+    srv0 = mp.Server("game", session_build=0)
+    assert "no build has omp-session" in srv0.session_build_why(A)
+    assert text.count("refused: build PRR b69-stable has no omp-session") == 2, "practice and qualy, not the race"
+    # labels unknown to MP (no gate, no admit file): not checked
+    assert mp.Server("game", session_build=70).session_build_why(A) is None
+    print("ok: race sessions: runs after fill with one phone, next run, window end, rows with session and phase, "
+          "57 rows, phase in the live file, race room members only, no overflow, grid order, build 47 in runs only, "
+          "any build in the race room (v0.63), the session car (v0.65, #1524)")
 
 
 def check_race_now():
@@ -2660,6 +3288,369 @@ def check_public_league_cars():
         srv.answer(dat(0xb01, 2, jn(5000)), A)
         assert srv.conns[A].room is not None
     print("ok: public OMP rooms refuse a car of another league (v0.51, #1271)")
+
+
+
+def check_roster_bytes():
+    """v0.56 (#1112 option B): the roster record (msg 6 / 8) stays within
+    ROSTER_MAX (502) in every room type, 22 phones with 24-character names."""
+    init = lambda i: struct.pack("<BII", 0, 2, i)
+    ev = lambda track, laps: -1000 - 4096 * track - 16 * laps
+    long_name = lambda k: f"Player{k:02d}".ljust(24, "x")
+    # the count matches lobby_record, with and without bit 11 (1 player: 2 slots)
+    for names in (["Guest"], ["A", "B" * 24], [long_name(k) for k in range(9)], ["Guest"] * 18):
+        players = [(n, 336, 5000 + i) for i, n in enumerate(names)]
+        assert len(mp.lobby_record(6, players, 0)) == mp.roster_bytes(names), names
+        assert len(mp.lobby_record(8, players, 0, [1] * len(names))) == mp.roster_bytes(names, True), names
+    most = lambda n, cls: max(k for k in range(1, 44) if mp.roster_bytes(["x" * n] * k, cls) <= mp.ROSTER_MAX)
+    assert [most(n, False) for n in (5, 8, 9, 24)] == [18, 16, 15, 10], "the spec's room sizes"
+    assert [most(n, True) for n in (5, 8, 9, 24)] == [15, 14, 14, 9]
+    assert mp.roster_bytes(["x" * 24] * 10) == 471
+
+    class Cls:                                      # every car class 1; leagues 1 and 2 paired
+        def of(self, cars):
+            return [1] * len(cars), ["A"]
+
+        def pairs(self, now=None):
+            return [(1, 2)]
+
+    def phones(srv, n, base, name=long_name):
+        out = []
+        for k in range(n):
+            addr = (f"10.{base}.{k // 4}.{k % 4 + 1}", 7000 + k)
+            srv.answer(init(base * 1000 + k), addr)
+            c = srv.conns[addr]
+            c.member, c.name, c.car = 30000 + base * 100 + k, name(k), 336
+            out.append(addr)
+        return out
+
+    def records(srv, out=()):
+        """Every msg 6 / 8 record sent so far (pending and out), by length."""
+        ds = list(out) + [d for _a, d in srv.pending]
+        return [len(d) - 10 for d in ds if d[:1] == bytes([3]) and d[10] in (mp.MSG_LOBBY_SETTINGS, mp.MSG_START_RACE)]
+
+    def seated(srv, addrs):
+        return all(srv.conns[a].room is not None and a in srv.conns[a].room.players for a in addrs)
+
+    # public OMP and selector: lock at 10 without the joiner, the joiner gets a new room; bit 11: 9
+    for event, classes, size in ((5000, None, 10), (ev(26, 3), None, 10), (5000, Cls(), 9), (ev(26, 3), Cls(), 10)):
+        srv = mp.Server("game", min_players=2, max_players=22, fill_s=30, classes=classes)
+        log = io.StringIO()
+        with contextlib.redirect_stdout(log):
+            addrs = phones(srv, 22, 31)
+            out = []
+            for a in addrs:
+                out += srv.join(a, srv.conns[a], 3, event)
+        rooms = [srv.conns[a].room for a in addrs]
+        assert seated(srv, addrs), "every phone seated"
+        assert [len(r.players) for r in dict.fromkeys(rooms)] == [size, size, 22 - 2 * size], (event, size)
+        assert rooms[0].lobby and rooms[size].lobby and not rooms[-1].lobby
+        got = records(srv, out)
+        assert got and max(got) <= mp.ROSTER_MAX, (event, max(got))
+        text = log.getvalue()
+        assert "roster bytes" in text and f"locked at {size}: roster " in text, text
+        assert f"roster {max(got)}/{mp.ROSTER_MAX} bytes" in text, text
+
+    # merged-class rooms: 5 + 5 with bit 11 is 511 bytes: no merge; 4 + 4 merges
+    for n, joined in ((5, False), (4, True)):
+        srv = mp.Server("game", min_players=2, max_players=22, fill_s=30, classes=Cls(), start_delay=60)
+        log = io.StringIO()
+        with contextlib.redirect_stdout(log):
+            a1, a2 = phones(srv, n, 32), phones(srv, n, 33)
+            for evt, league, addrs in ((8003, 1, a1), (8002, 2, a2)):
+                r = srv.rooms[(3, evt, league)] = mp.Room(3, evt, league)
+                for a in addrs:
+                    r.players.append(a)
+                    srv.conns[a].room = r
+            srv.lock(srv.rooms[(3, 8003, 1)])
+        room = srv.conns[a1[0]].room
+        assert (len(room.players) == 2 * n) == joined and (room.merged is not None) == joined, (n, room.players)
+        got = records(srv)
+        assert got and max(got) <= mp.ROSTER_MAX, max(got)
+        assert joined or "over the roster bytes (511/502)" in log.getvalue(), log.getvalue()
+
+    # custom rooms: with overflow every phone is seated; a club round (no overflow) refuses
+    T = 1796000000
+    iso = lambda t: time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(t))
+    with tempfile.TemporaryDirectory() as d:
+        apath = os.path.join(d, "rooms.json")
+        json.dump({"rooms": [
+            {"id": "big", "name": "Big", "open": iso(T), "track": 26, "laps": 3, "league": 1, "size": 22},
+            {"id": "club", "name": "Club", "open": iso(T), "start": iso(T + 600), "track": 26, "laps": 3,
+             "league": 1, "size": 22, "overflow": False}]}, open(apath, "w"))
+        log = io.StringIO()
+        with contextlib.redirect_stdout(log):
+            srv = mp.Server("game", start_delay=0, custom_rooms=mp.CustomRoomsFile(apath, print),
+                            custom_live=os.path.join(d, "live.json"))
+            srv.tick(unix=T)
+            big, club = srv.custom["big"], srv.custom["club"]
+            addrs = phones(srv, 22, 34)
+            out = []
+            for a in addrs:
+                out += srv.join_custom(a, srv.conns[a], big["link"], big["key"])
+        rooms = list(dict.fromkeys(srv.conns[a].room for a in addrs))
+        assert seated(srv, addrs) and [len(r.players) for r in rooms] == [10, 10, 2], [len(r.players) for r in rooms]
+        assert [r.size for r in rooms] == [10, 10, 22] and [r.custom_state for r in rooms] == ["started"] * 2 + ["open"]
+        got = records(srv, out)
+        assert got and max(got) <= mp.ROSTER_MAX, max(got)
+        text = log.getvalue()
+        assert "over the roster bytes (517/502): size 22 -> 10" in text and "opened as overflow: the entry's rooms " \
+            "are full (roster bytes)" in text and "started with 10 phone(s): roster sent, roster 471/502" in text, text
+        srv.pending = []
+        log = io.StringIO()
+        with contextlib.redirect_stdout(log):
+            addrs = phones(srv, 22, 35)
+            outs = [srv.join_custom(a, srv.conns[a], club["link"], club["key"]) for a in addrs]
+            sent = srv.tick(unix=T + 600)
+        room = srv.conns[addrs[0]].room
+        assert len(club["rooms"]) == 1 and room.players == addrs[:10] and room.custom_state == "started"
+        assert all(srv.conns[a].room is None and bytes([mp.MSG_ROOM_UNAVAILABLE]) in [d[10:] for d in o]
+                   for a, o in zip(addrs[10:], outs[10:]))
+        got = records(srv, [d for _a, d in sent])
+        assert got and max(got) <= mp.ROSTER_MAX, max(got)
+        assert "refused: room full: roster bytes (no overflow)" in log.getvalue(), log.getvalue()
+
+    # invite room for 22: the 11th phone gets 47, size 22 -> 10, the 10 start
+    srv = mp.Server("game", start_delay=60)
+    log = io.StringIO()
+    with contextlib.redirect_stdout(log):
+        addrs = phones(srv, 22, 36)
+        host = srv.conns[addrs[0]]
+        srv.make_private(addrs[0], host, 3, 22)
+        room = next(iter(srv.private.values()))
+        outs = [srv.join_private(a, srv.conns[a], room.room_id, room.pass_key) for a in addrs]
+    assert room.players == addrs[:10] and room.size == 10 and room.lobby and room.room_id not in srv.private
+    assert all(bytes([mp.MSG_ROOM_UNAVAILABLE]) in [d[10:] for d in o] for o in outs[10:])
+    got = records(srv, [d for o in outs for d in o])
+    assert got and max(got) <= mp.ROSTER_MAX, max(got)
+    text = log.getvalue()
+    assert "refused: room full: roster bytes (517/502)" in text and "size 22 -> 10 (roster bytes)" in text, text
+
+    # send-time guard: 18 "Guest" rooms lock at 497 bytes; then every name grows to 24 characters
+    srv = mp.Server("game", min_players=2, max_players=22, fill_s=30, start_delay=60)
+    with contextlib.redirect_stdout(io.StringIO()):
+        addrs = phones(srv, 19, 37, name=lambda k: None)
+        for a in addrs:
+            srv.join(a, srv.conns[a], 3, 5000)
+    room = srv.conns[addrs[0]].room
+    assert room.lobby and len(room.players) == 18 and records(srv) == [497] * 18, records(srv)
+    for k, a in enumerate(room.players):
+        srv.conns[a].name = long_name(k)
+    log = io.StringIO()
+    with contextlib.redirect_stdout(log):
+        sent = srv.roster(room, mp.MSG_START_RACE) + srv.roster(room, mp.MSG_START_RACE)
+    got = [len(d) - 10 for _a, d in sent]
+    assert max(got) <= mp.ROSTER_MAX and min(got) >= mp.ROSTER_MAX - 17, got
+    rec = sent[0][1][10:]
+    names, i = [], 11
+    for _ in range(18):
+        name, i = mp.read_string(rec, i + 1)
+        names.append(name)
+        i += 1 + 6 + 1 + 4 + 4 + 4
+    assert all(1 <= len(n) <= 24 for n in names) and max(map(len, names)) - min(map(len, names)) <= 1, names
+    assert log.getvalue().count("shortened") == 1 and "roster 839/502 bytes" in log.getvalue(), log.getvalue()
+    print("ok: the roster record stays within 502 bytes in public, selector, merged, custom, club and invite "
+          "rooms; the send-time guard shortens names (v0.56, #1112)")
+
+def phone_join(datagrams, expected):
+    """The phone's fmRUDP receiver (0x1468ce0), in Python: reliable Data
+    packets kept by seq; from the expected seq over consecutive seqs, a
+    piece without bit 1 waits for the next, the bit-1 piece ends the
+    message (bit 0 not checked). Returns (messages, next expected seq)."""
+    queue = {}
+    for d in datagrams:
+        _t, _cid, flags, seq = struct.unpack_from("<BIBI", d)
+        if flags & mp.RELIABLE and seq >= expected:
+            queue.setdefault(seq, (flags, d[10:]))
+    out = []
+    while True:
+        seq, parts = expected, []
+        while seq in queue and not queue[seq][0] & mp.PIECE_LAST:
+            parts.append(queue[seq][1])
+            seq += 1
+        if seq not in queue:
+            return out, expected                    # a gap: wait for more
+        parts.append(queue[seq][1])
+        out.append(b"".join(parts))
+        expected = seq + 1
+
+
+def check_split():
+    """v0.57 (#1112 option E): MP splits big reliable messages into fmRUDP
+    pieces, as the phone does (analysis/mp-player-limit.md 10)."""
+    import random
+    init = lambda i: struct.pack("<BII", 0, 2, i)
+    long_name = lambda k: f"Player{k:02d}".ljust(24, "x")
+    addr = ("10.57.0.1", 7000)
+
+    # sizes, flags, seqs, unacked; one piece up to the split size; the join gives the payload back
+    for size, cases in ((502, ((503, 2), (1004, 2), (1111, 3), (2161, 5), (502, 1), (40, 1))),
+                        (64, ((65, 2), (200, 4), (1111, 18), (64, 1)))):
+        srv = mp.Server("game", split_size=size)
+        srv.answer(init(5701), addr)
+        c = srv.conns[addr]
+        for n, pieces in cases:
+            payload = bytes([mp.MSG_START_RACE]) + bytes(random.randrange(256) for _ in range(n - 1))
+            first = c.seq
+            log = io.StringIO()
+            with contextlib.redirect_stdout(log):
+                ds = srv.data(addr, payload)
+            assert len(ds) == pieces, (size, n, len(ds))
+            heads = [struct.unpack_from("<BIBI", d) for d in ds]
+            assert all(t == mp.DATA and cid == 5701 for t, cid, _f, _s in heads)
+            assert [s for *_x, s in heads] == list(range(first, first + pieces)) and c.seq == first + pieces
+            flags = [f for _t, _c, f, _s in heads]
+            assert flags == ([0x07] if pieces == 1 else [0x05] + [0x04] * (pieces - 2) + [0x06]), flags
+            assert all(len(d) - 10 <= size for d in ds) and b"".join(d[10:] for d in ds) == payload
+            assert all(c.unacked[s][0] == d for (*_x, s), d in zip(heads, ds))
+            text = log.getvalue()
+            if pieces > 1:
+                assert text.strip().endswith(f"OMP msg 8 to 10.57.0.1:7000: {n} bytes in {pieces} pieces "
+                                             f"(seq {first}..{first + pieces - 1})"), text
+            else:
+                assert text == "", text
+            for order in (ds, ds[::-1], random.sample(ds, len(ds))):
+                assert phone_join(order, first) == ([payload], first + pieces)
+            assert phone_join(ds[:-1], first) == ([], first), "the phone waits for the last piece"
+        # an ack takes one piece out; the others are resent on their own
+        ds = srv.data(addr, bytes(300 if size == 64 else 1200))
+        seqs = [struct.unpack_from("<I", d, 6)[0] for d in ds]
+        srv.answer(struct.pack("<BII", mp.DATA_ACK, 5701, seqs[1]), addr)
+        assert seqs[1] not in c.unacked and all(s in c.unacked for s in seqs if s != seqs[1])
+
+    # --split-size 0 (default): v0.56's one 0x07 packet, whatever the size; never "all split"
+    srv = mp.Server("game")
+    srv.answer(init(5702), addr)
+    c = srv.conns[addr]
+    for n in (5, 503, 2161):
+        payload = bytes([mp.MSG_LOBBY_SETTINGS]) + bytes(n - 1)
+        seq = c.seq
+        assert srv.data(addr, payload) == [struct.pack("<BIBI", mp.DATA, 5702, 0x07, seq) + payload]
+    assert not srv.split_room([addr])
+
+    # --split-members: only those connections split
+    srv = mp.Server("game", split_size=64, split_members={30001})
+    a1, a2 = ("10.57.1.1", 7001), ("10.57.1.2", 7002)
+    for k, a in enumerate((a1, a2)):
+        srv.answer(init(5710 + k), a)
+        srv.conns[a].member = 30001 + k
+    with contextlib.redirect_stdout(io.StringIO()):
+        assert len(srv.data(a1, bytes(200))) == 4 and len(srv.data(a2, bytes(200))) == 1
+    assert srv.split_room([a1]) and not srv.split_room([a1, a2])
+
+    # an incoming piece is logged once per connection (not joined); 0x07 and 0x03 are not
+    srv = mp.Server("game")
+    srv.answer(init(5720), addr)
+    log = io.StringIO()
+    with contextlib.redirect_stdout(log):
+        for flags, seq in ((0x07, 0), (0x03, 0), (0x05, 1), (0x06, 2), (0x05, 3)):
+            srv.answer(struct.pack("<BIBI", mp.DATA, 5720, flags, seq) + bytes([mp.MSG_PLAYER_COUNT]), addr)
+    assert log.getvalue().count("piece of a split message") == 1 and "flags 0x05 (seq 1" in log.getvalue(), \
+        log.getvalue()
+
+    class Cls:                                      # every car class 1; leagues 1 and 2 paired
+        def of(self, cars):
+            return [1] * len(cars), ["A"]
+
+        def pairs(self, now=None):
+            return [(1, 2)]
+
+    def phones(srv, n, base, member=lambda k: None):
+        out = []
+        for k in range(n):
+            a = (f"10.{base}.{k // 4}.{k % 4 + 1}", 7000 + k)
+            srv.answer(init(base * 1000 + k), a)
+            c = srv.conns[a]
+            c.member, c.name, c.car = 30000 + base * 100 + k, long_name(k), 336
+            out.append(a)
+        return out
+
+    def rosters(srv, out, addrs):
+        """Every phone's msg 6 / 8 records, joined as the phone does."""
+        sent = {a: [] for a in addrs}
+        for a, d in out + srv.pending:
+            sent.setdefault(a, []).append(d)
+        recs = []
+        for a in addrs:
+            msgs, _ = phone_join(sent[a], 0)
+            recs += [m for m in msgs if m[0] in (mp.MSG_LOBBY_SETTINGS, mp.MSG_START_RACE)]
+        return recs
+
+    def names_of(rec):
+        flags, _me, n, _slots = struct.unpack_from("<IIbb", rec, 1)
+        names, i = [], 11
+        for _ in range(n):
+            name, i = mp.read_string(rec, i + 1)
+            names.append(name)
+            i += 1 + 6 + 1 + 4 + 4 + 4 + (4 if flags & mp.LOBBY_CLASS else 0)
+        return flags, names
+
+    # all split (--split-size 502, every phone): 22 phones with 24-character names and bit 11, one room
+    srv = mp.Server("game", min_players=2, max_players=22, fill_s=30, start_delay=0, classes=Cls(), split_size=502)
+    log = io.StringIO()
+    with contextlib.redirect_stdout(log):
+        addrs = phones(srv, 22, 41)
+        out = []
+        for a in addrs:
+            out += [(a, d) for d in srv.join(a, srv.conns[a], 3, 5000)]
+        out += srv.tick()
+    room = srv.conns[addrs[0]].room
+    assert room.lobby and room.players == addrs, len(room.players)
+    recs = rosters(srv, out, addrs)
+    assert recs and all(len(r) == 1111 for r in recs), sorted({len(r) for r in recs})
+    flags, names = names_of(recs[0])
+    assert flags & mp.LOBBY_CLASS and names == [long_name(k) for k in range(22)], names
+    text = log.getvalue()
+    assert "roster bytes" not in text and "shortened" not in text, text
+    assert "OMP msg 6 to 10.41.0.1:7000: 1111 bytes in 3 pieces" in text, text
+
+    # all split via --split-members (every phone named): the same; the first phone not named: v0.56's
+    # budget (10); the last one not named: the 21 split phones lock without it (it would make the room mixed)
+    for left_out, size in ((None, 22), (0, 10), (21, 21)):
+        members = {30000 + 42 * 100 + k for k in range(22) if k != left_out}
+        srv = mp.Server("game", min_players=2, max_players=22, fill_s=30, split_size=502, split_members=members)
+        log = io.StringIO()
+        with contextlib.redirect_stdout(log):
+            addrs = phones(srv, 22, 42)
+            for a in addrs:
+                srv.join(a, srv.conns[a], 3, 5000)
+        rooms = list(dict.fromkeys(srv.conns[a].room for a in addrs))
+        assert len(rooms[0].players) == size and rooms[0].lobby, (left_out, [len(r.players) for r in rooms])
+        assert ("roster bytes" in log.getvalue()) == (left_out is not None), log.getvalue()
+
+    # merged-class rooms, all split: 5 + 5 with bit 11 (511 bytes) merge; one phone not split: no merge (v0.56)
+    for left_out, joined in ((None, True), (9, False)):
+        members = {30000 + (43 + k // 5) * 100 + k % 5 for k in range(10) if k != left_out}
+        srv = mp.Server("game", min_players=2, max_players=22, fill_s=30, classes=Cls(), start_delay=60,
+                        split_size=502, split_members=members)
+        log = io.StringIO()
+        with contextlib.redirect_stdout(log):
+            a1, a2 = phones(srv, 5, 43), phones(srv, 5, 44)
+            for evt, league, group in ((8003, 1, a1), (8002, 2, a2)):
+                r = srv.rooms[(3, evt, league)] = mp.Room(3, evt, league)
+                for a in group:
+                    r.players.append(a)
+                    srv.conns[a].room = r
+            srv.lock(srv.rooms[(3, 8003, 1)])
+        room = srv.conns[a1[0]].room
+        assert (len(room.players) == 10) == joined and (room.merged is not None) == joined, (left_out, room.players)
+        assert joined or "over the roster bytes (511/502)" in log.getvalue(), log.getvalue()
+
+    # flag checks at start
+    for argv in (["--split-size", "503"], ["--split-size", "63"], ["--split-members", "1,2"],
+                 ["--split-size", "64", "--split-members", "x"]):
+        old = sys.argv
+        sys.argv = ["rr3_mp_server.py"] + argv
+        try:
+            with contextlib.redirect_stderr(io.StringIO()):
+                mp.main()
+            raise AssertionError(argv)
+        except SystemExit as e:
+            assert e.code == 2, (argv, e.code)
+        finally:
+            sys.argv = old
+    print("ok: --split-size sends big reliable messages as fmRUDP pieces the phone joins; --split-members; "
+          "an all-split room has no roster byte budget (v0.57, #1112)")
 
 
 if __name__ == "__main__":

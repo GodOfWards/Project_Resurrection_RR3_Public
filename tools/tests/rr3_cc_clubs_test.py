@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Checks tools/rr3_clubs.py v1.3 and its use in tools/rr3_cc_server.py
-v7.10 (issue #1269, clubs v1 core and the tracks / car groups follow-up)
+"""Checks tools/rr3_clubs.py v1.11 and its use in tools/rr3_cc_server.py
+v7.45 (issue #1269, clubs v1 core and the tracks / car groups follow-up)
 with made-up data (no game, no network):
 - the pure parts: classify (finished by time, running by laps then the
   last lap's time, dnf, dsq, dns), apply_penalties (time, dsq, a result
@@ -9,7 +9,11 @@ with made-up data (no game, no network):
   rounds from drops_from, a DSQ never dropped, countback, withdrawn
   drivers keep their points), result_rows (a quitter and a disconnected
   phone are DNF, a phone with laps but no finish is running, noshow and
-  missing entrants DNS, left-out drivers DNS with the reason), pay_league,
+  missing entrants DNS, left-out drivers DNS with the reason; v1.10: a
+  "left" row with a cut_ms at or after the first finisher's time was cut
+  off by the 30 s countdown: running, by laps, with a note; no time, an
+  earlier time or no finisher: DNF), pay_league, start_grid (v1.11:
+  standings, reverse top N, manual, random; seeded draws),
   the .ics feed (v1.2, #1362: its UIDs name CC's --site-host);
 - hosts and clubs: only a host creates (at most 3), names checked (no
   links, length), request / approve (with its popup), invite / accept,
@@ -26,16 +30,26 @@ with made-up data (no game, no network):
   covers every PRR_ group of tools/rr3-omp-groups.json; --asset-uptake-
   report's "Car groups" lines; CC's hourly verdicts (clubs_group_verdicts);
   set_uptake keeps a passed group (shown to staff);
-- car groups per entrant (v1.3, decision 19): shipped_lists / phone_state;
-  a PRR_ group is usable once shipped (a date and a list offered since)
-  and balanced or approved, while the global check still fails; an EA
-  group needs approval only; options lists the waiting groups with why;
-  registering and an admin adding an entrant need one of the member's
-  phones (link group) to have loaded it, with point 3's message; the
-  dashboard's "loaded by X of Y"; the championship page's needs_update;
-  the window serves the group only to a passing entrant on a phone that
-  loaded it; room open leaves out an entrant who no longer passes (DNS,
-  popup);
+- car groups (v1.3, decision 19): shipped_lists; a PRR_ group is usable once shipped (a date and a list offered since),
+  while the global check still fails; v1.4: no staff approval, a wide
+  stock PR spread is noted in why but doesn't block, an EA group is never
+  usable nor listed, admin/groups is gone (404), an approval left in an
+  older data file is ignored; options lists the waiting groups with why;
+  v1.5: no per-entrant uptake check: registering works with no
+  --asset-uptake record of the member, the dashboard has no
+  "group_loaded", entrants no "needs_update", the window serves the
+  group to every entrant (the phone CC passes is ignored), room open
+  leaves nobody out for the data update;
+- v1.8 (Tom 2026-12-10): the Admin tab's groups (admin/clubs) have no
+  "on_phones" / "on_phones_why"; a passing verdict is still kept in
+  uptake_ready;
+- car groups (v1.6, Tom 2026-12-08): an EA group is usable when balanced
+  (every car has a stock PR, spread at most 0.5, no ship date), refused
+  with the spread (or the cars without a PR) otherwise; options and the
+  staff view list the balanced EA groups (with "name" and "ea") but not
+  the others, sorted by name; a championship on the 2024 F1 group pays
+  like its PR band; group_title: PRR_ prefix dropped, the name table
+  ("F1 2024"), a make the cars share, else the key with spaces;
 - championships: car groups ready, 5 running per club, entry cap,
   register needs a club member on b62+ (unknown build refused), withdraw;
   "Next season" duplicates;
@@ -48,10 +62,18 @@ with made-up data (no game, no network):
   32 to entrants only; the two popups (reminder, room open) once each,
   change popups once; edits in the last 24 h use the one reschedule;
   cancel; not held below the minimum; reschedule once, then drop;
+- the starting grid (v1.11, decision 20): round_grid checks, set in the
+  last 24 h without a reschedule, frozen with the room (manual order, a
+  left-out driver dropped, the rest a draw), refused after; the room
+  entry's "grid", the round page's start_grid and the grid_frozen log
+  line; standings and reverse after a held round; the championship
+  default (checked, copied to the next season, a draw in its round 1);
+  a new date clears the grid;
 - settling through CC: StartMatch on a club room stores round_settle
   (10 min after the first finisher, else estimated length + 30 min), the
   settled record is copied into the round (finished, running by laps,
-  DNS), standings follow, penalties change them, the 7-day lock (staff
+  DNS; CC v7.44: an own status-2 row with a time is stored as cut_ms and
+  the car is running, cut off), standings follow, penalties change them, the 7-day lock (staff
   exempt);
 - the API through web_answer: public clubs, club, championship, round,
   .ics (text/calendar bytes), options; logged in me/clubs, POST needs
@@ -76,9 +98,18 @@ CFG = {"week": 7, "seconds": 604800, "cars": "G1", "period": 300, "leagues": ["G
        "races": [{"name": "Bathurst", "track": 24, "laps": 3}, {"name": "Laguna Seca", "track": 21, "laps": 3},
                  {"name": "Sebring", "track": 202, "laps": 3}]}
 PR = {101: ("GT Car A", 60.1), 102: ("GT Car B", 60.4), 201: ("Fast A", 100.0), 202: ("Fast B", 98.0),
-      301: ("Slow A", 30.0), 302: ("Slow B", 30.2)}
-GROUPS = {"PRR_GT3_TEST": [101, 102], "PRR_WIDE": [201, 202], "EA_GROUP": [301, 302], "G1": [301], "G2": [101],
-          "G3": [201]}
+      301: ("Slow A", 30.0), 302: ("Slow B", 30.2), 303: ("Slow C", 31.0),
+      401: ("2024 Mercedes-AMG F1 W15", 90.1), 402: ("2024 Ferrari SF-24", 90.5)}
+# v1.6: EA_GROUP is unbalanced (spread 1.0), OMP_V1310_TOURNAMENT_006 balanced (0.4), EA_NO_PR has a car
+# without a stock PR; G1-G3 (one car each, the OMP schedule's) are balanced EA groups too
+GROUPS = {"PRR_GT3_TEST": [101, 102], "PRR_WIDE": [201, 202], "EA_GROUP": [301, 302, 303], "G1": [301], "G2": [101],
+          "G3": [201], "OMP_V1310_TOURNAMENT_006": [401, 402], "EA_NO_PR": [401, 999]}
+EA_OK = ["OMP_V1310_TOURNAMENT_006", "G1", "G2", "G3"]                 # v1.6: listed, by name ("F1 2024", "G1", ...)
+
+
+def prr(gs):
+    """The PRR_ keys of a group list, in its order."""
+    return [g["key"] for g in gs if not g["key"].startswith("EA") and g["key"] not in EA_OK]
 
 
 def row(m, st, t=None, laps=0, at=None, best=None):
@@ -116,7 +147,10 @@ def check_tables():
     assert old[24]["name"] == "Bathurst" and old[101]["name"] == "Bathurst Circuit (101)", "v1.0 without the table"
     shipped = clubs.load_group_shipped(os.path.join(tables, "omp-group-shipped.csv"))
     ours = [k for k in json.load(open(os.path.join(HERE, "..", "rr3-omp-groups.json"))) if k.startswith("PRR_")]
-    assert sorted(ours) == sorted(shipped), "every PRR_ group in rr3-omp-groups.json has a ship date"
+    # every PRR_ group has a ship date, except one added and not shipped yet: the deploy coordinator
+    # adds its omp-group-shipped.csv row when it ships (PRR_GT3_2018_22, #1270 decision 5 update)
+    assert set(shipped) <= set(ours), "a ship date for a group not in rr3-omp-groups.json"
+    assert set(ours) - set(shipped) <= {"PRR_GT3_2018_22"}, "every PRR_ group in rr3-omp-groups.json has a ship date"
     assert shipped["PRR_GT3_2018_19"] == clubs.parse_start("2026-12-01T00:00Z")
     print("ok: track names, grid rows, left-out ids, group ship dates")
 
@@ -143,33 +177,43 @@ def check_uptake():
     print("ok: group_uptake per group")
 
 
-def check_member_pure():
-    """v1.3: shipped_lists, phone_state and Clubs.member_group with linked
-    phones (a Ctx of its own)."""
+def check_shipped_pure():
+    """v1.3: shipped_lists; v1.5: a shipped group passes group_ready with no
+    per-member record (no member_group / phone_state any more)."""
     T, D = 1796083200, 86400
     up = {"since": T - 10 * D, "seen": {}, "lists": {
         "old": {"offered": T - 5 * D, "members": {"1": {"pack": T - 5 * D, "restart": T - 5 * D}}},
-        "new": {"offered": T + 60, "members": {"2": {"offered": T + 60, "pack": T + 100, "restart": T + 200},
-                                               "3": {"offered": T + 70, "pack": T + 90},
-                                               "4": {"offered": T + 70}}}}}
+        "new": {"offered": T + 60, "members": {}}}}
     assert [id(e) for e in clubs.shipped_lists(up, T)] == [id(up["lists"]["new"])]
     assert len(clubs.shipped_lists(up, T - 6 * D)) == 2 and clubs.shipped_lists(None, T) == []
-    assert [clubs.phone_state(up, m, T) for m in (1, 2, 3, 4, 5)] == ["none", "loaded", "offered", "offered", "none"]
-    assert clubs.phone_state(up, 1, T - 6 * D) == "loaded", "the old list carries an older group"
-    ctx = clubs.Ctx(groups=lambda: GROUPS, car_pr=PR, uptake=lambda: up,
-                    phones=lambda m: {3: [3, 2], 2: [3, 2]}.get(m, [m]))
-    cc = clubs.Clubs(ctx=ctx)
+    cc = clubs.Clubs(ctx=clubs.Ctx(groups=lambda: GROUPS, car_pr=PR, uptake=lambda: up))
     cc.set_uptake({}, T, {"PRR_GT3_TEST": T})
-    assert cc.member_group("PRR_GT3_TEST", 2) == (True, "")
-    assert cc.member_group("PRR_GT3_TEST", 3) == (True, ""), "a linked phone loaded it"
-    assert not cc.member_group("PRR_GT3_TEST", 3, phone=3)[0], "but not the phone that syncs"
-    assert cc.member_group("PRR_GT3_TEST", 3, phone=2) == (True, "")
-    assert not cc.member_group("PRR_GT3_TEST", 4)[0] and not cc.member_group("PRR_GT3_TEST", 1)[0]
-    assert cc.member_group("EA_GROUP", 5) == (True, ""), "EA groups: no check"
-    assert "can't tell" in cc.member_group("PRR_WIDE", 2)[1], "no ship date"
-    ctx.uptake = lambda: None
-    assert not cc.member_group("PRR_GT3_TEST", 2)[0], "tracking off: nobody passes"
-    print("ok: per-entrant group check (lists since shipping, phones, linked phones)")
+    assert cc.group_ready("PRR_GT3_TEST") == (True, "PRR_ group, shipped"), "nobody has loaded it: still usable"
+    assert not hasattr(cc, "member_group") and not hasattr(clubs, "phone_state")
+    print("ok: shipped groups usable by everyone (no per-entrant check)")
+
+
+def check_ea_groups():
+    """v1.6 (#1269, Tom 2026-12-08): ea_ready (balanced = every car has a
+    stock PR and the spread is at most 0.5, the bound included) and
+    group_title (PRR_ prefix dropped, the name table, a make the cars
+    share, else the key)."""
+    info = lambda cars, pr: clubs.group_info("EA_X", cars, pr)
+    pr = {1: ("2023 Porsche 911 GT3 Cup", 70.0), 2: ("2023 Porsche 718 Cayman", 70.5),
+          3: ("2021 Porsche 911 RSR", 70.2), 4: ("2023 BMW M4 GT4", 70.1), 5: ("Mystery car", 70.0)}
+    assert clubs.ea_ready(info([1, 2], pr)) == (True, "EA group, balanced (stock PR spread 0.5)"), "0.5 is allowed"
+    assert clubs.ea_ready(info([1, 2, 3], {**pr, 2: ("x", 70.51)}))[0] is False
+    assert clubs.ea_ready(info([1, 9], pr)) == \
+        (False, "EA group: no stock PR for car(s) 9 in car-pr.csv, so its balance can't be checked")
+    assert clubs.ea_ready(info([], pr)) == (False, "EA group with no cars")
+    title = lambda key, cars=(): clubs.group_info(key, list(cars), pr)["name"]
+    assert title("PRR_F1_2020") == "F1 2020" and clubs.group_title("PRR_GT3_2018_19") == "GT3 2018 19"
+    assert title("OMP_V1310_TOURNAMENT_006", [4]) == "F1 2024", "the table wins over the cars"
+    assert title("EA_X", [1, 2]) == "2023 Porsche" and title("EA_X", [1, 3]) == "Porsche", "a shared make"
+    assert title("EA_X", [1, 4]) == "EA X" and title("EA_X", [1, 5]) == "EA X" and title("EA_X") == "EA X"
+    assert clubs.group_title(None) == "" and clubs.is_prr("PRR_A") and not clubs.is_prr("OMP_V1") \
+        and not clubs.is_prr(None)
+    print("ok: EA groups: balance rule and readable names")
 
 
 def check_pure():
@@ -220,17 +264,42 @@ def check_pure():
         {"member": 13, "status": "dnf", "code": 3, "car": 102, "laps_ms": [101000] * 4},
         {"member": 14, "status": "left", "code": 2, "car": 102, "laps_ms": [101000] * 2},
         {"member": 15, "status": "noshow", "car": 101},
-        {"member": 16, "status": "dnf", "code": 0, "car": 101, "laps_ms": [102000] * 4}]}
-    rr = clubs.result_rows(rec, [11, 12, 13, 14, 15, 16, 17], {}, {"18": "left out: old build"})
+        {"member": 16, "status": "dnf", "code": 0, "car": 101, "laps_ms": [102000] * 4},
+        # v1.10: cut off by the game's 30 s countdown (own status-2 row with the winner's time + 30 s)
+        {"member": 19, "status": "left", "code": 2, "car": 101, "laps_ms": [104000] * 4, "cut_ms": 530000},
+        {"member": 20, "status": "left", "code": 2, "car": 101, "laps_ms": [104000] * 4, "cut_ms": 499000}]}
+    rr = clubs.result_rows(rec, [11, 12, 13, 14, 15, 16, 17, 19, 20], {}, {"18": "left out: old build"})
     got = [(r["member"], r["status"], r["pos"]) for r in rr]
-    assert got == [(11, "finished", 1), (12, "running", 2), (16, "running", 3), (13, "dnf", None),
-                   (14, "dnf", None), (15, "dns", None), (17, "dns", None), (18, "dns", None)], got
+    assert got == [(11, "finished", 1), (12, "running", 2), (16, "running", 3), (19, "running", 4),
+                   (13, "dnf", None), (14, "dnf", None), (20, "dnf", None), (15, "dns", None), (17, "dns", None),
+                   (18, "dns", None)], got
     assert rr[1]["laps"] == 4 and rr[-1]["note"] == "left out: old build"
+    assert rr[3]["laps"] == 4 and rr[3]["note"] == "cut off 30 s after the leader", rr[3]
+    # a cut-off car with no lap rows is still running (0 laps, last of the running); no finisher: no cut-off
+    rr = clubs.result_rows({"laps": 5, "players": [rec["players"][0], dict(rec["players"][6], laps_ms=[])]}, [], {}, {})
+    assert [(r["member"], r["status"], r["laps"]) for r in rr] == [(11, "finished", 5), (19, "running", 0)], rr
+    rr = clubs.result_rows({"laps": 5, "players": [rec["players"][6]]}, [], {}, {})
+    assert rr[0]["status"] == "dnf", "a cut-off needs a finisher's time"
     assert clubs.pay_league([60.1, 60.4]) == 2 and clubs.pay_league([30]) == 1 and clubs.pay_league([100]) == 3
     assert clubs.clean_text("see www.x.com", 40)[1] == "name: no links"
     assert clubs.clean_text("x" * 41, 40)[1] == "name: at most 40 characters"
     assert clubs.week_of(1796688000 + 43200) == 1796601600      # Tue 2026-12-08 12:00 -> Mon 2026-12-07
-    print("ok: classification, penalties, points, standings, result rows")
+    # v1.11 (decision 20, point 10): start_grid
+    sg = clubs.start_grid
+    drv, ranked = [1, 2, 3, 4, 5, 6, 7], [5, 3, 1, 7, 99]       # 99 isn't racing: ignored; 2, 4, 6 unranked
+    rest = sg("standings", 0, drv, ranked, seed="r-1")[4:]
+    assert sg("standings", 0, drv, ranked, seed="r-1")[:4] == [5, 3, 1, 7] and sorted(rest) == [2, 4, 6]
+    assert sg("standings", 0, drv, ranked, seed="r-1") == sg("standings", 0, drv, ranked, seed="r-1"), "seeded"
+    assert sg("reverse", 3, drv, ranked, seed="r-1") == [1, 3, 5, 7] + rest
+    assert sg("reverse", 0, drv, ranked, seed="r-1") == [7, 1, 3, 5] + rest, "0 = all the ranked"
+    assert sg("reverse", 9, drv, ranked, seed="r-1") == [7, 1, 3, 5] + rest, "N over the ranked = all"
+    assert sg("manual", 0, drv, ranked, [6, 42, 1], seed="r-1") == [6, 1, 5, 3, 7] + [m for m in rest if m != 6]
+    assert sg("manual", 0, drv, ranked, None, seed="r-1") == sg("standings", 0, drv, ranked, seed="r-1")
+    rnd = sg("random", 0, drv, ranked, seed="r-1")
+    assert sorted(rnd) == drv and rnd == sg("random", 0, drv, [], seed="r-1") and rnd != drv
+    assert sorted(sg("standings", 0, drv, [], seed="r-2")) == drv, "round 1: a draw of everyone"
+    assert sg("standings", 0, [], ranked) == []
+    print("ok: classification, penalties, points, standings, result rows, start_grid")
 
 
 def main():
@@ -241,7 +310,8 @@ def main():
         check_pure()
         check_tables()
         check_uptake()
-        check_member_pure()
+        check_shipped_pure()
+        check_ea_groups()
         with tempfile.TemporaryDirectory() as d:
             check_report(d)
         with tempfile.TemporaryDirectory() as d:
@@ -391,55 +461,65 @@ def check_flow(d):
     code, data, _ = adm(host, cid, "champ_create", {"name": "GT3 Sprint Cup", "cars": "PRR_GT3_TEST"})
     assert code == 400 and "no asset update with it has been offered" in data["error"], data
     opts = web("GET", "clubs/options")[1]
-    assert opts["groups"] == [] and {g["key"] for g in opts["waiting"]} == {"PRR_GT3_TEST", "PRR_WIDE"}, opts
-    wide = next(g for g in opts["waiting"] if g["key"] == "PRR_WIDE")
-    assert "spread 2.0 over 0.5" in wide["why"] and "on every phone" not in wide["why"], wide
+    # v1.4: PRR_WIDE (kept on every phone) is ready although its spread is wide: a reference only
+    assert prr(opts["groups"]) == ["PRR_WIDE"] and [g["key"] for g in opts["waiting"]] == ["PRR_GT3_TEST"], opts
+    wide = next(g for g in opts["groups"] if g["key"] == "PRR_WIDE")
+    assert "spread 2.0 (wider than the 0.5 reference)" in wide["why"] and "approv" not in json.dumps(opts), wide
+    assert (wide["name"], wide["ea"]) == ("WIDE", False), wide
+    # v1.6: balanced EA groups are listed (ready, by name), unbalanced ones and ones missing a stock PR are not
+    assert '"EA_GROUP"' not in json.dumps(opts) and "EA_NO_PR" not in json.dumps(opts), "v1.6: not balanced: not listed"
+    assert [g["key"] for g in opts["groups"]] == ["OMP_V1310_TOURNAMENT_006", "G1", "G2", "G3", "PRR_WIDE"], \
+        [g["key"] for g in opts["groups"]]
+    f1 = opts["groups"][0]
+    assert (f1["name"], f1["ea"], f1["spread"], f1["why"]) == \
+        ("F1 2024", True, 0.4, "EA group, balanced (stock PR spread 0.4)"), f1
     assert [t["track"] for t in opts["tracks"][:4]] == [102, 24, 101, 198], opts["tracks"][:4]   # circuit, time
     assert {"track": 29, "name": "Brands Hatch Indy (noon)"}.items() <= opts["tracks_out"][0].items(), opts["tracks_out"]
     assert all(t["track"] != 29 for t in opts["tracks"])
-    # v1.3: a list offered since the group shipped; most club members loaded it, M14 only downloaded it
-    LIST = UP["lists"]["a" * 32] = {"offered": SHIP + 3600, "members": {}}
-    for n in (4, 5, 6, 7, 8, 9, 11, 12, 13, 15, 16):
-        LIST["members"][str(M[n])] = {"offered": SHIP + 3600, "pack": SHIP + 3700, "restart": SHIP + 4000}
-    LIST["members"][str(M[14])] = {"offered": SHIP + 3600, "pack": SHIP + 3700}
-    assert cc.group_ready("PRR_GT3_TEST") == (True, "PRR_ group, shipped, spread within 0.5")
+    # v1.3: a list offered since the group shipped; v1.5: nobody's record is looked at (none here)
+    UP["lists"]["a" * 32] = {"offered": SHIP + 3600, "members": {}}
+    assert cc.group_ready("PRR_GT3_TEST") == (True, "PRR_ group, shipped")
     assert "PRR_GT3_TEST" not in cc.data["uptake_ready"], "the global check still fails: not needed"
     sv = web("GET", "admin/clubs", staff)[1]
     g = next(x for x in sv["groups"] if x["key"] == "PRR_GT3_TEST")
-    assert g["ready"] and g["on_phones"] is None and "4077" in g["on_phones_why"] and g["shipped"] == SHIP, g
+    assert g["ready"] and g["shipped"] == SHIP, g
+    assert "on_phones" not in g and "on_phones_why" not in g, "v1.8: no global verdict on the Admin tab"
+    g = next(x for x in sv["groups"] if x["key"] == "OMP_V1310_TOURNAMENT_006")
+    assert g["ready"] and g["ea"] and g["name"] == "F1 2024" and g["shipped"] is None, g    # v1.6: no ship date
+    assert "EA_GROUP" not in [x["key"] for x in sv["groups"]], sv["groups"]
     opts = web("GET", "clubs/options")[1]
-    assert [g["key"] for g in opts["groups"]] == ["PRR_GT3_TEST"], opts["groups"]
+    assert prr(opts["groups"]) == ["PRR_GT3_TEST", "PRR_WIDE"], opts["groups"]
     assert "loaded" not in json.dumps(opts["groups"]), "no per-member data in the public options"
     cc.set_uptake({"PRR_GT3_TEST": (True, "on every phone: 9 recent racer(s) loaded it")}, NOW[0])
     cc.set_uptake({"PRR_GT3_TEST": (False, "not on every phone yet: a new player")}, NOW[0] + 60)
     assert "PRR_GT3_TEST" in cc.data["uptake_ready"], "the global verdict is kept once passed (staff)"
     assert cc.shipped == {"PRR_GT3_TEST": SHIP, "PRR_WIDE": SHIP}, "no ship dates given: kept"
-    code, data, _ = adm(host, cid, "champ_create", {"name": "Wide", "cars": "PRR_WIDE"})
-    assert code == 400 and "spread" in data["error"], data
+    # v1.4: no staff approval; an unbalanced EA group (v1.6) is refused even with an approval left in an older file
+    assert web("POST", "admin/groups", staff, {"key": "EA_GROUP", "approve": True})[0] == 404
+    cc.data["groups"] = {"EA_GROUP": {"by": staff, "at": NOW[0]}}
     code, data, _ = adm(host, cid, "champ_create", {"name": "EA", "cars": "EA_GROUP"})
-    assert code == 400 and "staff approval" in data["error"], data
-    assert web("POST", "admin/groups", staff, {"key": "EA_GROUP", "approve": True})[0] == 200
-    assert adm(host, cid, "champ_create", {"name": "EA", "cars": "EA_GROUP"})[0] == 200
+    assert code == 400 and data["error"] == ("car group: EA group: stock PR spread 1.0 is over 0.5 (EA groups need a "
+                                             "balanced grid)"), data
+    assert cc.data["groups"] == {"EA_GROUP": {"by": staff, "at": NOW[0]}}, "an old approval is left as it is"
+    code, data, _ = adm(host, cid, "champ_create", {"name": "EA", "cars": "EA_NO_PR"})
+    assert code == 400 and "no stock PR for car(s) 999" in data["error"], data
+    assert cc.group_ready("NOT_A_GROUP") == (False, "not in the current asset set (the server's --omp-data)")
+    # v1.6 (#1269, Tom 2026-12-08): a balanced EA group needs no ship date; its pay league is its PR band
+    assert cc.group_ready("OMP_V1310_TOURNAMENT_006") == (True, "EA group, balanced (stock PR spread 0.4)")
+    assert adm(host, cid, "champ_create", {"name": "Wide", "cars": "PRR_WIDE"})[0] == 200
     code, data, _ = adm(host, cid, "champ_create", {"name": "GT3 Sprint Cup", "cars": "PRR_GT3_TEST",
                                                      "points": "f1", "drops": 1, "drops_from": 3})
     assert code == 200, data
     hid = data["id"]
-    for i in range(3):
+    code, data, _ = adm(host, cid, "champ_create", {"name": "F1 2024 Cup", "cars": "OMP_V1310_TOURNAMENT_006"})
+    assert code == 200 and cc.pay("OMP_V1310_TOURNAMENT_006") == 3, data       # v1.6: stock PR 90.5: A League
+    for i in range(2):
         assert adm(host, cid, "champ_create", {"name": f"C{i}", "cars": "PRR_GT3_TEST"})[0] == 200
     code, data, _ = adm(host, cid, "champ_create", {"name": "Sixth", "cars": "PRR_GT3_TEST"})
     assert code == 409 and "at most 5" in data["error"], data
     key = f"{cid}-{hid}"
-    code, data, _ = web("POST", f"me/championships/{key}/register", M[14], {})
-    assert code == 409 and data["error"] == (
-        "Your game hasn't loaded the data update with this championship's cars yet. Accept the download when "
-        "RR3 starts, restart RR3, then register again."), data
-    code, data, _ = web("POST", f"me/championships/{key}/register", M[17], {})
-    assert code == 409 and "hasn't loaded the data update" in data["error"], "no record: refused"
     code, data, _ = web("GET", f"clubs/{cid}/admin", host)
-    assert data["group_loaded"]["PRR_GT3_TEST"] == {"loaded": 11, "members": len(data["members"])}, \
-        data["group_loaded"]
-    assert data["group_loaded"]["PRR_WIDE"]["loaded"] == 11 and "EA_GROUP" not in data["group_loaded"]
-    LIST["members"][str(M[14])]["restart"] = SHIP + 5000                # restarted RR3
+    assert "group_loaded" not in data, "v1.5: no per-member uptake on the dashboard"
     code, data, _ = web("POST", f"me/championships/{key}/register", other, {})
     assert code == 403, "not a club member"
     code, data, _ = web("POST", f"me/championships/{key}/register", M[10], {})
@@ -518,25 +598,47 @@ def check_flow(d):
     assert code == 409 and "already rescheduled once" in data["error"], data
     items, _n = cc.news_items(M[5], NOW[0], server.popup_item, lambda k, m: False)
     assert any(b"Rescheduled" in x for x in items), "change popup"
-    # v1.3: M15's record is gone before the window (no record: doesn't pass any more)
-    del LIST["members"][str(M[15])]
-    ent = {x["name"]: x["needs_update"] for x in web("GET", f"championships/{key}")[1]["entrants"]}
-    assert ent["Driver15"] and not ent["Driver5"], ent
+    # v1.5: no per-entrant uptake fields on the pages
+    assert all(set(x) == {"name"} for x in web("GET", f"championships/{key}")[1]["entrants"])
     dash = web("GET", f"clubs/{cid}/admin", host)[1]
     hv = next(x for x in dash["champs"] if x["id"] == hid)
-    assert [e["needs_update"] for e in hv["entrant_ids"] if e["member"] == M[15]] == [True], hv["entrant_ids"]
-    # room open: entry list freezes, the old build and M15 are left out
-    NOW[0] = S - 900
-    assert cc.window(M[15], NOW[0] - 60) is None, "the window skips an entrant who doesn't pass"
-    assert cc.window(M[5], NOW[0] - 60, M[5]) is not None and cc.window(M[5], NOW[0] - 60, M[17]) is None, \
-        "only a phone that loaded the group"
-    notes = cc.tick(NOW[0])
-    assert any("entry list frozen, 9 driver(s), min 6, 2 left out" in n for n in notes), notes
+    assert all("needs_update" not in e for e in hv["entrant_ids"]), hv["entrant_ids"]
+    # v1.11 (decision 20): the round's grid, editable until the room opens, not a reschedule
+    assert adm(host, cid, "round_grid", {"champ": hid, "round": rid, "grid_mode": "fastest"})[0] == 400
+    code, data, _ = adm(host, cid, "round_grid", {"champ": hid, "round": rid, "grid_mode": "reverse", "grid_n": 1})
+    assert code == 400 and data["field"] == "grid_n", data
+    code, data, _ = adm(host, cid, "round_grid", {"champ": hid, "round": rid, "grid_mode": "manual",
+                                                  "grid_manual": [M[5], other]})
+    assert code == 400 and "only the championship's entrants" in data["error"], data
+    code, data, _ = adm(host, cid, "round_grid", {"champ": hid, "round": rid, "grid_mode": "manual",
+                                                  "grid_manual": [M[5], M[9], M[4]]})
     r = cc.data["clubs"][str(cid)]["champs"][str(hid)]["rounds"][str(rid)]
-    assert r["left_out"] == {str(M[9]): "left out: club rounds need Android b62 or later (you have b61)",
-                             str(M[15]): "left out: needs the data update"}, r
+    assert code == 200 and data["grid_mode"] == "manual" and r["moved"] == 1, (data, r["moved"])
+    assert web("GET", f"championships/{key}")[1]["calendar"][0]["grid_mode"] == "manual"
+    dash = web("GET", f"clubs/{cid}/admin", host)[1]
+    rv = next(x for x in dash["champs"] if x["id"] == hid)["rounds"][0]
+    assert [x["member"] for x in rv["grid_manual"]] == [M[5], M[9], M[4]] and rv["grid_own"]["grid_mode"] == "manual"
+    assert rv["start_grid"] is None, "no grid before the room opens"
+    # room open: entry list freezes, only the old build is left out (v1.5: nobody for the data update)
+    NOW[0] = S - 900
+    assert cc.window(M[15], NOW[0] - 60) is not None, "v1.5: every entrant gets the group, no record needed"
+    assert cc.window(M[5], NOW[0] - 60, M[17]) is not None, "v1.5: the phone CC passes is ignored"
+    notes = cc.tick(NOW[0])
+    assert any("entry list frozen, 10 driver(s), min 6, 1 left out" in n for n in notes), notes
+    r = cc.data["clubs"][str(cid)]["champs"][str(hid)]["rounds"][str(rid)]
+    assert r["left_out"] == {str(M[9]): "left out: club rounds need Android b62 or later (you have b61)"}, r
+    # v1.11: the grid froze with the room: the manual order (M9 is left out), then the rest (no round held: a draw)
+    assert r["order"][:2] == [M[5], M[4]] and sorted(r["order"]) == sorted(r["grid"]) and M[9] not in r["order"], r
+    assert r["grid_label"] == "manual", r["grid_label"]
+    code, data, _ = adm(host, cid, "round_grid", {"champ": hid, "round": rid, "grid_mode": "random"})
+    assert code == 409 and "frozen" in data["error"], data
+    cc.write_rooms(roomsf, NOW[0])
+    assert next(x for x in json.load(open(roomsf))["rooms"] if x["id"] == rkey)["grid"] == r["order"]
+    page = web("GET", f"rounds/{rkey[2:]}")[1]
+    assert page["start_grid"][:2] == ["Driver5", "Driver4"] and page["grid_mode"] == "manual", page
+    assert any(x["action"] == "grid_frozen" and x["by"] == "server" for x in page["changes"]), page["changes"]
     items, _n = cc.news_items(M[15], NOW[0], server.popup_item, lambda k, m: False)
-    assert any(b"Load the data update to race this round" in x for x in items), items
+    assert not any(b"data update" in x for x in items), items
     items, _n = cc.news_items(M[9], NOW[0], server.popup_item, lambda k, m: False)
     assert any(b"Update to b62" in x for x in items)
     items, _n = cc.news_items(M[5], NOW[0], server.popup_item, lambda k, m: False)
@@ -553,7 +655,8 @@ def check_flow(d):
         assert out[i + 4:i + 4 + n] == b"PRR_GT3_TEST"
         i += 4 + n
     assert adm(host, cid, "round_cancel", {"champ": hid, "round": rid})[0] == 409, "the one move is used"
-    print("ok: room entry at T - 24 h, freeze at open, the car-list window, popups, one reschedule")
+    print("ok: room entry at T - 24 h, freeze at open, the car-list window, popups, one reschedule, "
+          "the manual grid (v1.11)")
 
     # --- racing and settling through CC ------------------------------------------------------------
     racers = [M[n] for n in (4, 5, 6, 7, 8, 11, 12, 13)]
@@ -577,10 +680,14 @@ def check_flow(d):
     assert st.settle_at(m) == S + 1800, "10 min after the first finisher"
     cc.tick(S + 60)
     assert r["state"] == "racing"
-    # the match settles: 3 finish, 2 running (laps), 1 quits, 1 disconnects, 1 never loads
+    # the match settles: 3 finish, 2 running (laps; M8 cut off by the countdown), 1 quits, 1 disconnects,
+    # 1 never loads
     fin = {M[4]: 900000, M[5]: 901000, M[6]: 905000}
     m["reports"] = {str(M[4]): [[v, 1, fin[v], 0] if v in fin else [v, 2 if v == M[11] else 3 if v == M[12] else 0,
                                                                        0xFFFFFFFF, 0] for v, _c in rows]}
+    # CC v7.44 / clubs v1.10: M8's own phone was cut off by the 30 s countdown (status 2, winner + 30 s)
+    m["reports"][str(M[8])] = [[v, 2, 930000, 0] if v == M[8] else list(x)
+                               for x in m["reports"][str(M[4])] for v in [x[0]]]
     m["first_report"] = S + 1200
     server.OMP_LAPS[0].noshows = lambda *_a, **_k: {M[13]}
     server.OMP_LAPS[0].join = lambda mm, players, now=None: [
@@ -594,10 +701,24 @@ def check_flow(d):
     assert r["state"] == "held" and cc.data["clubs"][str(cid)]["champs"][str(hid)]["group_fixed"]
     rec = st.records[-1]
     assert rec["room"] == rkey and rec["private"] and rec.get("round") is True
+    cut = {q["member"]: q.get("cut_ms") for q in rec["players"]}
+    assert cut[M[8]] == 930000 and cut[M[11]] is None, "only the own status-2 row with a time is kept"
+    assert next(q for q in rec["players"] if q["member"] == M[8])["status"] == "left", "the record keeps the status"
+    assert next(x for x in r["result"]["rows"] if x["member"] == M[8])["note"] == "cut off 30 s after the leader"
     code, data, _ = web("GET", f"championships/{key}")
     assert code == 200 and [(x["name"], x["points"]) for x in data["standings"][:5]] == [
         ("Driver4", 25), ("Driver5", 18), ("Driver6", 15), ("Driver7", 12), ("Driver8", 10)], data["standings"]
     assert "Player" not in [x["name"] for x in data["entrants"]], "M20 isn't entered"
+    # v1.11 (point 10): standings and reverse orders from the held round; a driver with no result last
+    hh = cc.data["clubs"][str(cid)]["champs"][str(hid)]
+    assert cc.ranked_members(hh)[:5] == [M[4], M[5], M[6], M[7], M[8]], cc.ranked_members(hh)
+    g, label = cc.grid_for(hh, {}, r["grid"] + [M[25]], "k", NOW[0])
+    assert g[:5] == [M[4], M[5], M[6], M[7], M[8]] and g[-1] == M[25] and label == "standings", (g, label)
+    g, label = cc.grid_for(hh, {"grid_mode": "reverse", "grid_n": 3}, r["grid"] + [M[25]], "k", NOW[0])
+    assert g[:5] == [M[6], M[5], M[4], M[7], M[8]] and g[-1] == M[25], g
+    assert label == "reverse standings, top 3", label
+    g, label = cc.grid_for(hh, {"grid_mode": "manual"}, r["grid"], "k", NOW[0])
+    assert label == "manual (no order set): standings" and g[:2] == [M[4], M[5]], (g, label)
     # penalties: 10 s to the winner, a DSQ, then removed
     assert adm(host, cid, "penalty_add", {"champ": hid, "round": rid, "member": M[4], "type": "time",
                                           "ms": 10000, "why": "track limits"})[0] == 200
@@ -620,12 +741,20 @@ def check_flow(d):
 
     # --- not held, reschedule once, drop; next season; .ics; API ------------------------------------
     NOW[0] = S + 2 * 86400
+    code, data, _ = adm(host, cid, "champ_edit", {"champ": hid, "grid_mode": "reverse", "grid_n": 23})
+    assert code == 400 and data["field"] == "grid_n", data
+    assert adm(host, cid, "champ_edit", {"champ": hid, "grid_mode": "reverse", "grid_n": 4})[0] == 200
+    assert web("GET", f"championships/{key}")[1]["grid_mode"] == "reverse"
     hid2 = adm(host, cid, "champ_next", {"champ": hid})[1]["id"]
     assert cc.data["clubs"][str(cid)]["champs"][str(hid2)]["season"] == 2
+    h2 = cc.data["clubs"][str(cid)]["champs"][str(hid2)]
+    assert (h2["grid_mode"], h2["grid_n"]) == ("reverse", 4), "v1.11: the next season keeps the grid"
     assert adm(host, cid, "champ_next", {"champ": hid})[0] == 409, "one next season"
     for n in (4, 5, 6):
         assert web("POST", f"me/championships/{cid}-{hid2}/register", M[n], {})[0] == 200
     S2 = NOW[0] + 2 * 86400
+    code, data, _ = adm(host, cid, "round_create", dict(good, champ=hid2, start=clubs.iso(S2), grid_mode="pole"))
+    assert code == 400 and data["field"] == "grid_mode", data
     rid2 = adm(host, cid, "round_create", dict(good, champ=hid2, start=clubs.iso(S2)))[1]["id"]
     r2 = cc.data["clubs"][str(cid)]["champs"][str(hid2)]["rounds"][str(rid2)]
     k2 = f"c-{cid}-{hid2}-{rid2}"
@@ -633,11 +762,14 @@ def check_flow(d):
     with open(live, "w") as f:
         json.dump({"rooms": [{"entry": k2, "state": "closed", "members": [], "changed": S2}]}, f)
     server.CUSTOM_ROOMS[0].mtime = None
+    assert r2["grid_label"] == "reverse standings, top 4 (no round held yet: random draw)", r2["grid_label"]
+    assert sorted(r2["order"]) == sorted([M[4], M[5], M[6]]), r2["order"]
     assert any("not held (below the minimum" in n for n in cc.tick(S2 + 30)), r2
     NOW[0] = S2 + 60
     code, data, _ = adm(host, cid, "round_reschedule", {"champ": hid2, "round": rid2,
                                                         "start": clubs.iso(S2 + 3 * 86400)})
     assert code == 200 and r2["state"] == "scheduled" and r2["moved"] == 1, data
+    assert r2["order"] is None and r2["grid_label"] is None, "v1.11: a new date, a new grid"
     cc.tick(S2 + 3 * 86400 - 900)
     cc.tick(S2 + 3 * 86400 + 30)
     assert r2["state"] == "not_held"
@@ -655,14 +787,14 @@ def check_flow(d):
     code, data, _ = web("GET", f"clubs/{cid}")
     assert code == 200 and {"name": "Player", "role": "member"} in data["member_list"], data
     assert data["member_list"][0] == {"name": "Driver2", "role": "owner"} and "owner_member" not in data, data
-    assert web("GET", "clubs/options")[1]["groups"][0]["key"] in ("EA_GROUP", "PRR_GT3_TEST")
+    assert prr(web("GET", "clubs/options")[1]["groups"])[0] == "PRR_GT3_TEST"
     code, data, _ = web("GET", "me/clubs", M[5])
     assert code == 200 and data["clubs"][0]["role"] == "member" and data["can_race"], data
     assert web("GET", "me/clubs")[0] == 401
     assert web("GET", "admin/clubs", host)[0] == 403
     code, data, _ = web("GET", "admin/clubs", staff)
-    assert code == 200 and data["hosts"][0]["member"] == host and any(g["key"] == "EA_GROUP" and g["approved"]
-                                                                      for g in data["groups"]), data
+    assert code == 200 and data["hosts"][0]["member"] == host and \
+        prr(data["groups"]) == ["PRR_GT3_TEST", "PRR_WIDE"] and "approved" not in data["groups"][0], data
     code, data, _ = web("GET", f"clubs/{cid}/admin", host)
     assert code == 200 and data["role"] == "owner" and any(x["member"] == M[4] for x in data["members"]), data
     assert web("GET", f"clubs/{cid}/admin", M[5])[0] == 403

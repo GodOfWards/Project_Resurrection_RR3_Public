@@ -161,7 +161,9 @@ It should print `Signer #1 certificate SHA-256 digest:
   on `content.example.org`.
 - Whether b42 and b61 stay downloadable.
 - Who adds the b42 SHA-256 and the b61 hashes to `builds.csv` (build
-  coordinator), and whether b61's row should name its URL.
+  coordinator), and whether b61's row should name its URL. **b61: done
+  2026-12-09** (hashes and URL in its row; the file is gone, 404). The b42
+  SHA-256: done 2026-12-09 (file re-hashed, same SHA-256 as above).
 - Where the hash list lives on the site (next to each link, or one table).
 - The AppVerifier steps come from its README. They haven't been tried on a
   phone, so try them before publishing.

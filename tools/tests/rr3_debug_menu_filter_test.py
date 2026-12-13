@@ -9,7 +9,18 @@ code tools/asm/rr3_debug_menu_filter.s) in an arm64 emulator (unicorn:
   that counter one higher, so every index stays the same as in the full
   menu.
 - Labels are libc++ std::strings, short (in place) and long (pointer).
-- v13 (default, issue #1139) is v12 plus Career > Super Group > ... >
+- v15 (default, issue #1473) is v14 with both bench entries readable: the
+  menu refresh's path at 0xe330ec branches to new code (0xfeeb0c), run in
+  an emulator for entries 58, 59 and others with the game's bytes
+  +0x16ea1 / +0x16ea2 at 0 and 1: 58 and 59 reach the refresh's set-text
+  (0xe32f20) with "One Car: ON/OFF" / "Random Opp: ON/OFF", every other
+  entry goes on at 0xe330f0 with the replaced `cmp w22, #0x2b`'s flags.
+  Filter, labels and the rest as v14; v14 leaves both sites develified.
+- v14 (`--trim-version 14`, issue #1473) is v13 plus Car > ALL ONE CAR and Car >
+  RANDOM OPPONENT CARS (the AI bench's switches, entries 58 and 59; the
+  label of 59 ends ": YES" / ": NO"); near misses stay hidden. Every other
+  site is v13's.
+- v13 (`--trim-version 13`, issue #1139) is v12 plus Career > Super Group > ... >
   Reset Events: the pairs keep labels starting "Career|Super Group: " and
   ending "|Reset Events" (its Unlock / Set Active / ... rows, Early Access
   and near misses stay hidden). EA's three Set Progress callbacks (Super
@@ -273,7 +284,15 @@ V9_KEPT = (BASE + CHAR_KEPT4 + GIVE_LEVELS + CLEAR_MONEY + WALLET + V6_ON + VIP 
            + ["Quests|Reload jobs data"] + CAR8_ON + CUST8 + PARTY + OURS)
 V9_HIDDEN = (HIDDEN8 + [x for x in CHAR_HIDDEN7 if x not in WALLET] + CHAR_KEPT[:2] + V5_HIDDEN + V6_HIDDEN
              + V7_HIDDEN + TT8_HIDDEN + CM_HIDDEN + OTHER8_HIDDEN + WALLET_HIDDEN)
-for version, kept, hidden in ((13, V9_KEPT + ADD_VP + SG_RESET, V9_HIDDEN + VP_HIDDEN + SG_HIDDEN),
+# v14: the AI bench's two Car switches (entries 58, 59; static labels, 59 with its value)
+BENCH = ["Car|ALL ONE CAR", "Car|RANDOM OPPONENT CARS: NO", "Car|RANDOM OPPONENT CARS: YES"]
+BENCH_HIDDEN = ["Car|ALL ONE CA", "Car|ALL ONE", "Car|ALL ", "Car|RANDOM OPPONENT CAR", "Car|RANDOM",
+                "Car|ALL one CAR", "Car|Random Opponent Cars: NO", "ALL ONE CAR", "RANDOM OPPONENT CARS: NO"]
+for version, kept, hidden in ((15, V9_KEPT + ADD_VP + SG_RESET + BENCH,
+                               [x for x in V9_HIDDEN if x not in BENCH] + VP_HIDDEN + SG_HIDDEN + BENCH_HIDDEN),
+                              (14, V9_KEPT + ADD_VP + SG_RESET + BENCH,
+                               [x for x in V9_HIDDEN if x not in BENCH] + VP_HIDDEN + SG_HIDDEN + BENCH_HIDDEN),
+                              (13, V9_KEPT + ADD_VP + SG_RESET, V9_HIDDEN + VP_HIDDEN + SG_HIDDEN + BENCH),
                               (12, V9_KEPT + ADD_VP, V9_HIDDEN + VP_HIDDEN + SG_RESET + SG_HIDDEN),
                               (11, V9_KEPT + ADD_VP, V9_HIDDEN + VP_HIDDEN + SG_RESET),
                               (10, V9_KEPT + ADD_VP, V9_HIDDEN + VP_HIDDEN + SG_RESET),
@@ -323,6 +342,9 @@ for version, kept, hidden in ((13, V9_KEPT + ADD_VP + SG_RESET, V9_HIDDEN + VP_H
     if version >= 8:
         assert struct.unpack_from("<128I", d, T.FILTER2_AT) == T.FILTER2_DEVELIFIED, version
         assert struct.unpack_from("<I", d, 0xE266D8)[0] == 0x1407194A, version   # b 0xfecc00
+        want = T.FILTER14 if version >= 14 else T.FILTER10 if version >= 10 else None
+        if want:                                  # v14: two Car prefixes more, same code
+            assert struct.unpack_from(f"<{len(want)}I", d, T.FILTER8_AT) == want, version
     else:
         assert struct.unpack_from("<256I", d, T.FILTER8_AT) == T.FILTER8_DEVELIFIED, version
     # v10's pair check has its own slice (0xfed600..0xfed700); every other version leaves it develified
@@ -340,7 +362,7 @@ for version, kept, hidden in ((13, V9_KEPT + ADD_VP + SG_RESET, V9_HIDDEN + VP_H
 # v1's old place) stays (the tool used to clear it back to develified, #590); v7 -> v8 also turns the Car
 # Market call back on
 latest = build(T.TRIM_LATEST)
-for old in (6, 7, 8, 9, 10, 11, 12):
+for old in (6, 7, 8, 9, 10, 11, 12, 13, 14):
     src, out = os.path.join(tempfile.mkdtemp(), "old.so"), os.path.join(tempfile.mkdtemp(), "new.so")
     open(src, "wb").write(build(old))
     r = subprocess.run([sys.executable, os.path.join(HERE, "..", "rr3_debug_menu.py"), "patch", src, out,
@@ -419,7 +441,7 @@ def set_progress_args(d, callback, slider):
 
 
 # v13: every Set Progress row is reset-only and reads "Reset Events"
-for version in (13, 12):
+for version in (15, 14, 13, 12):
     d = build(version)
     for site in T.RESET_ONLY:
         n = len(site[1])
@@ -429,4 +451,50 @@ for version in (13, 12):
         for slider in (0.0, 0.5, 1.0):
             got = set_progress_args(d, callback, slider)
             assert got == ((0, 507) if version >= 13 else (int(slider * 100), 507)), (version, hex(callback), slider, got)
+
+GAME = 0x71000000                                     # the game object (its bytes +0x16ea1, +0x16ea2)
+
+
+def menu_value(d, index, one_car, random_opp):
+    """Run the refresh from 0xe330ec for button `index`; return ("text", C
+    string in x1) at the set-text 0xe32f20, or ("next", NZCV) at 0xe330f0."""
+    mu = emulator(d)
+    mu.mem_map(0x1F6D000, 0x1000)                     # GOT page
+    mu.mem_write(0x1F6DC88, struct.pack("<Q", STR))   # GOT -> pointer to the game object
+    mu.mem_map(GAME, 0x20000)
+    mu.mem_write(STR, struct.pack("<Q", GAME))
+    mu.mem_write(GAME + 0x16EA1, bytes([one_car, random_opp]))
+    mu.reg_write(R.UC_ARM64_REG_X22, index)
+    mu.reg_write(R.UC_ARM64_REG_SP, STK)
+    pc = 0xE330EC
+    for _ in range(40):
+        if pc == 0xE32F20:
+            x1 = mu.reg_read(R.UC_ARM64_REG_X1)
+            return "text", bytes(mu.mem_read(x1, 32)).split(b"\0")[0].decode()
+        if pc == 0xE330F0:
+            return "next", mu.reg_read(R.UC_ARM64_REG_NZCV)
+        mu.emu_start(pc, 0, count=1)
+        pc = mu.reg_read(R.UC_ARM64_REG_PC)
+    raise AssertionError(hex(pc))
+
+
+def nzcv_cmp(a, b):
+    """NZCV of `cmp wA, #b` (32-bit)."""
+    r = (a - b) & 0xFFFFFFFF
+    return ((r >> 31) << 31) | ((r == 0) << 30) | ((a >= b) << 29) | ((((a ^ b) & (a ^ r)) >> 31) << 28)
+
+
+# v15: entries 58 and 59 show their switch; every other entry runs the replaced cmp
+for version in (15, 14):
+    d = build(version)
+    for site in T.BENCH_VALUES:
+        n = len(site[1])
+        assert struct.unpack_from(f"<{n}I", d, site[0]) == (site[2] if version >= 15 else site[1]), (version, hex(site[0]))
+    if version < 15:
+        continue
+    for one, rnd in ((0, 0), (1, 0), (0, 1), (1, 1)):
+        assert menu_value(d, 58, one, rnd) == ("text", "One Car: " + ("ON" if one else "OFF")), (one, rnd)
+        assert menu_value(d, 59, one, rnd) == ("text", "Random Opp: " + ("ON" if rnd else "OFF")), (one, rnd)
+        for index in (0, 21, 43, 57, 60, 61, 85, 86, 185):
+            assert menu_value(d, index, one, rnd) == ("next", nzcv_cmp(index, 0x2B)), (index, one, rnd)
 print("all checks passed")

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Checks rr3_cc_server.py v6.04 / v6.11 (#471) / v6.17 (#821) / v6.82 (#1254): StartMatch field 6 turns car
+"""Checks rr3_cc_server.py v6.04 / v6.11 (#471) / v6.17 (#821) / v6.82 (#1254) / v7.21 (#471): StartMatch field 6 turns car
 contact on (rr3_omp_contact.py, omp-contact@v1) for an OMP event with
 "contact": true, only when every starter is a member whose latest Android
 build is at least --omp-contact-build; contact rooms are never rated.
@@ -16,6 +16,8 @@ build is at least --omp-contact-build; contact rooms are never rated.
 - the open match and its settled record carry "contact": true; with
   ratings on, a contact room gets no rating snapshot and is not rated,
   a plain room still gets one.
+- v7.21: the defaults are 58 and 15 (the first builds with
+  omp-contact@v2); the cases below set the thresholds themselves.
 - v6.17 (#821): `contact_groups` (patterns, file-wide or per event) turns
   contact on for a room whose group matches: `cars` without leagues, the
   starters' served league's group with leagues, none for starters in
@@ -79,6 +81,12 @@ def main():
             assert "contact must be true or false" in str(e), e
         per = load(d, dict(CFG, events=[{"name": "NASCAR", "contact": True}, {"name": "GT4"}]), "e.json")
         assert per["_events"][0]["contact"] is True and "contact" not in per["_events"][1]
+
+        # v7.21: defaults = the first builds with omp-contact@v2
+        assert server.OMP_CONTACT_BUILD == [58] and server.OMP_CONTACT_IOS_BUILD == [15], \
+            (server.OMP_CONTACT_BUILD, server.OMP_CONTACT_IOS_BUILD)
+        server.OMP_CONTACT_BUILD[0], server.OMP_CONTACT_IOS_BUILD[0] = 57, 0
+        print("ok: defaults --omp-contact-build 58, --omp-contact-ios-build 15")
 
         server.MEMBER_BUILDS.clear()
         for m, label in ((101, "PRR b57-stable"), (102, "PRR b58-beta"), (103, "PRR b56-stable"),

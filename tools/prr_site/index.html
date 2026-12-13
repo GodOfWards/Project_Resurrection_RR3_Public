@@ -52,6 +52,12 @@
   room) or a Create a room form (league, track, laps, players, start,
   private with PRR friends) from /prr/api/me/rooms "create"; private rooms
   a friend made for them, with Join; admins get Delete on player rooms.
+  Any track, any car group (#1532, needs rr3_cc_server.py v7.19 and
+  rr3_mp_server.py v0.58): the form has Cars (every shipped PRR_ group;
+  with rr3_cc_server.py v7.20 also every balanced EA group, by name)
+  and Track (every online race layout; Players is capped at the track's
+  grid seats), no League. A room with "cars" shows the group's name
+  instead of the class and never the "pick X League first" hint.
   Rooms card (#1109 option A, needs rr3_cc_server.py v6.60 and
   rr3_mp_server.py v0.43): the admin's custom rooms and scheduled sessions
   from the public /prr/api/rooms (no login), polled every 15 s while the
@@ -161,10 +167,29 @@
   #round/<club>-<champ>-<round>: its results. #clubadmin/<id>: the club
   admin dashboard (clubs/<id>/admin and POST clubs/<id>/admin/<action>):
   members and requests, championships, rounds, results and penalties,
-  settings. The Admin tab adds hosts, car group approvals and staff club
-  tools (admin/clubs, admin/hosts, admin/groups, admin/clubs/<action>).
+  settings. The Admin tab adds hosts, the car groups' state and staff club
+  tools (admin/clubs, admin/hosts, admin/clubs/<action>; clubs v1.4: no
+  car group approval; clubs v1.5: no per-driver data update check).
   Times: rounds are set in UTC; every time is shown in UTC and in the
   viewer's local time. Names only through textContent.
+  Race sessions (#1524, needs rr3_cc_server.py v7.29, rr3_sessions.py v1.0,
+  rr3_clubs.py v1.7 and rr3_mp_server.py v0.62; untested in game; since
+  CC v7.31 / sessions v1.1 any build registers and the entry panel shows
+  runs_why when the member has no phone with the session patch; since CC
+  v7.32 / sessions v1.2 (decision 24) Register takes a car of the group
+  (car_choices) and the entry panel shows and changes the driver's car
+  (me/sessions/<id>/car) until car_lock_at):
+  #session/<id> (s-N one-off, c-club-champ-round a round with Practice or
+  Qualy): the timeline with countdowns, Register / Withdraw and the join
+  link (me/sessions/<id>, registered members while a phase or the race
+  room is open), the runs now, Practice and Qualy best laps (flagged laps
+  "penalty in this lap", laps that don't count and why), the grid once
+  Qualy closed, the race result; refreshed every 15 s while shown. Staff
+  see member ids (admin/sessions/<id>), Remove / Put back a lap, Cancel
+  and the edit form. The Rooms card lists sessions (public /prr/api/sessions);
+  the round page links its session page; the round editor has Practice,
+  Qualy, gap and laps per run; the Admin tab has the one-off sessions and
+  the create form (server admin only, decision 22).
 -->
 <style>
   /* Everything is scoped to #prr: on the site this sits inside the theme's page,
@@ -348,6 +373,7 @@
   <h2>Rooms</h2>
   <div id="room-make" hidden></div>
   <ul id="room-list"></ul>
+  <div id="room-sessions" hidden></div>
   <p class="tag">Races set up by the PRR team or by players (logged in, build b62 or later: Create a room).
     Only players of a room's league can race in it. On build b62 or later, log in and tap Join: the room pops up
     the next time you open or restart Real Racing 3; tap View Content, then Confirm, and pick a car of the
@@ -622,8 +648,10 @@
 <section id="v-champ" hidden><div id="cl-champ"></div></section>
 <section id="v-round" hidden><div id="cl-round"></div></section>
 <section id="v-clubadmin" hidden><div id="cl-admin"></div></section>
+<section id="v-session" hidden><div id="ss-page"></div></section>
 
 <section id="v-admin" hidden>
+  <div id="adm-sessions"></div>
   <div id="adm-clubs"></div>
   <h2>Held results</h2>
   <p class="tag">Times the server held (#606): shown only to their owner, no gold, until approved.
@@ -1332,8 +1360,10 @@ async function roomPost(path, body) {
   return data;
 }
 
+// #1532 (CC v7.19): a room with its own car group shows the group's name ("F1 2020 cars")
+const roomCars = (r) => r.group_name ? r.group_name + " cars" : (r.class || "league " + r.league);
 const roomLine = (r) => (r.track_name || "track " + r.track) + ", " + r.laps + (r.laps === 1 ? " lap" : " laps")
-  + " · " + (r.class || "league " + r.league);
+  + " · " + roomCars(r);
 let makeOpen = false;                   // the form is showing: the 15 s reload leaves it alone
 
 function renderMake() {
@@ -1360,7 +1390,7 @@ function renderMake() {
     box.append(p);
   } else if (!info.allowed) {
     box.append(el("p", "Creating a room needs build " + gameBuild() + " or later on Android.", "tag"));
-  } else if (info.leagues.length) {
+  } else if ((info.groups || []).length && (info.tracks || []).length) {     // #1532: any track, any shipped group
     const b = el("button", "Create a room");
     b.onclick = () => { makeOpen = true; box.replaceChildren(makeForm(info)); };
     box.append(b);
@@ -1387,10 +1417,17 @@ function makeForm(info) {
   const number = (min, max, v) => {
     const i = el("input"); i.type = "number"; i.min = min; i.max = max; i.value = v; i.required = true; return i;
   };
-  const league = pick("League", select(info.leagues.map((x) => [x.league, x.class])));
-  const track = pick("Track", select([]));
+  // #1532 (CC v7.19): any online track and any shipped car group; no league (the group sets the payout)
+  const cars = pick("Cars", select(info.groups.map((g) => [g.key, g.name + " (" + g.cars + (g.cars === 1 ? " car)" : " cars)")])));
+  const track = pick("Track", select(info.tracks.map((t) => [t.track, t.name])));
   const laps = pick("Laps", number(info.laps[0], info.laps[1], 3));
   const size = pick("Players", number(info.size[0], info.size[1], info.size[2]));
+  track.onchange = () => {             // a track with fewer grid seats takes fewer players
+    const t = info.tracks.find((x) => String(x.track) === track.value);
+    size.max = t ? t.size : info.size[1];
+    if (+size.value > +size.max) size.value = size.max;
+  };
+  track.onchange();
   const mins = [5, 10, 15, 30, 60, 90, 120].filter((m) => m * 60 >= info.start[0] && m * 60 <= info.start[1]);
   const start = pick("Start", select([["", "when the room is full"]].concat(mins.map((m) => [m, "in " + m + " min"]))));
   const privL = el("label");
@@ -1405,26 +1442,14 @@ function makeForm(info) {
   if (!(joinInfo.friends || []).length) fr.append(el("span", "No PRR friends yet (Friends tab).", "tag"));
   f.append(fr);
   priv.onchange = () => { fr.hidden = !priv.checked; };
-  const fill = () => {
-    const lg = info.leagues.find((x) => String(x.league) === league.value) || info.leagues[0];
-    track.replaceChildren(...lg.tracks.map((t) => { const o = el("option", t.name); o.value = t.track; return o; }));
-    laps.value = lg.tracks[0] ? lg.tracks[0].laps : 3;
-  };
-  league.onchange = fill;
-  track.onchange = () => {
-    const lg = info.leagues.find((x) => String(x.league) === league.value) || info.leagues[0];
-    const t = lg.tracks.find((x) => String(x.track) === track.value);
-    if (t) laps.value = t.laps;
-  };
-  fill();
-  f.append(el("p", "Only players of the room's league can race in it. Rooms are unrated.", "tag"));
+  f.append(el("p", "Everyone races the group's cars, whatever their league. Rooms are unrated.", "tag"));
   const go = el("button", "Create"); go.type = "submit";
   const cancel = el("button", "Cancel"); cancel.type = "button";
   cancel.onclick = () => { makeOpen = false; renderMake(); };
   f.append(go, " ", cancel);
   f.onsubmit = async (ev) => {
     ev.preventDefault();
-    const body = { league: +league.value, track: +track.value, laps: +laps.value, size: +size.value,
+    const body = { cars: cars.value, track: +track.value, laps: +laps.value, size: +size.value,
       start: start.value ? Math.floor(Date.now() / 1000) + 60 * +start.value : null, private: priv.checked,
       members: [...fr.querySelectorAll("input:checked")].map((c) => +c.value) };
     go.disabled = true;
@@ -1463,7 +1488,7 @@ function countdown(t) {
 }
 
 function tickCountdowns() {
-  for (const c of document.querySelectorAll("#room-list [data-t]")) c.textContent = countdown(+c.dataset.t);
+  for (const c of document.querySelectorAll("#room-list [data-t], #ss-page [data-t]")) c.textContent = countdown(+c.dataset.t);
 }
 
 const ROOM_STATE = { upcoming: "opens in ", opening: "opening", open: "open", started: "racing", closed: "closed" };
@@ -1485,7 +1510,7 @@ async function loadRooms() {
   for (const room of data.rooms || []) {
     const li = el("li");
     li.append(el("b", room.name), " · " + (room.track_name || "track " + room.track) + ", "
-      + room.laps + (room.laps === 1 ? " lap" : " laps") + " · " + (room.class || "league " + room.league));
+      + room.laps + (room.laps === 1 ? " lap" : " laps") + " · " + roomCars(room));
     const when = el("div", null, "tag");
     if (room.state === "upcoming") {
       const c = el("span"); c.dataset.t = room.open;
@@ -1498,8 +1523,8 @@ async function loadRooms() {
       when.append(ROOM_STATE[room.state] || room.state);
     }
     li.append(when);
-    if (me && joinInfo && joinInfo.league && room.league && room.league !== joinInfo.league
-        && room.state !== "started" && room.state !== "closed") {
+    if (me && joinInfo && joinInfo.league && room.league && room.league !== joinInfo.league && !room.cars
+        && room.state !== "started" && room.state !== "closed") {     // #1532: a group room's league doesn't matter
       // CC v6.80 (#1109): car select shows the phone's own league; Join here switches it for this room
       li.append(el("div", "This room races " + (room.class || "league " + room.league) + " cars; your league is "
         + "CBA"[joinInfo.league - 1] + ". Join here switches you for this room. In the game's ROOMS tab, pick "
@@ -1564,6 +1589,7 @@ async function loadRooms() {
     }
     list.append(li);
   }
+  loadRoomSessions().catch(() => {});      // #1524: race sessions under the rooms
   const mine = !$("room-make").hidden;
   if (!(data.rooms || []).length && !mine) list.append(el("li", "No rooms right now."));
   $("rooms").hidden = !roomsShown();
@@ -1967,7 +1993,6 @@ $("cl-optout").onclick = async () => {
 // --- Clubs (#1269, CC v6.89) ----------------------------------------------------------
 let clOpts = null;                      // clubs/options (groups, tracks, limits), loaded once
 let clMe = null;                        // me/clubs while logged in
-let clLoaded = null;                    // clubs v1.3: the admin dashboard's group_loaded (per club), else null
 async function cget(path) {             // public GET with the server's own error text
   const r = await fetch("/prr/api/" + path, { credentials: "same-origin" });
   const data = await r.json().catch(() => ({}));
@@ -2054,6 +2079,11 @@ function form(fields, label, send, after) {
 }
 const val = (c) => c.type === "checkbox" ? c.checked : c.tagName === "SELECT" ? c.value : c.value.trim();
 const int = (c) => parseInt(val(c), 10);
+// clubs v1.11 (#1269 decision 20): the starting grid modes
+const GRIDS = [["standings", "Standings (leader first)"], ["reverse", "Reverse standings"], ["manual", "Manual order"],
+               ["random", "Random draw"]];
+const gridText = (mode, n) => (GRIDS.find((g) => g[0] === (mode || "standings")) || GRIDS[0])[1]
+  + (mode === "reverse" && n ? ", top " + n : "");
 function utcInputs(t) {                 // date + time inputs read as UTC, with the local time under them
   const d = input("date", t ? new Date(t * 1000).toISOString().slice(0, 10) : "");
   const h = input("time", t ? new Date(t * 1000).toISOString().slice(11, 16) : "21:00");
@@ -2135,15 +2165,14 @@ function trackSelect(cur) {
   });
   return searchSelect(groups, cur, "Search: circuit, night, 22+ ...");
 }
-const groupText = (g) => g.key + " · " + g.cars.length + (g.cars.length === 1 ? " car" : " cars") + " · stock PR "
+// clubs v1.6 (CC v7.20, #1269): groups carry a readable "name" (EA groups too); older servers: the key
+const gname = (g) => g.name || g.key;
+const groupText = (g) => gname(g) + " · " + g.cars.length + (g.cars.length === 1 ? " car" : " cars") + " · stock PR "
   + (g.pr_min === null ? "?" : g.pr_min + "-" + g.pr_max);
-// clubs v1.3 (#1269 decision 19): "loaded by X of Y club members" (club admin pages only)
-const loadedText = (g) => (clLoaded && clLoaded[g.key]) ? " · loaded by " + clLoaded[g.key].loaded + " of "
-  + clLoaded[g.key].members + " club members" : "";
-const groupHay = (g) => [g.key, g.key.replace(/_/g, " ")].concat(g.cars.map((c) => c.name)).join(" ");
+const groupHay = (g) => [gname(g), g.key, g.key.replace(/_/g, " ")].concat(g.cars.map((c) => c.name)).join(" ");
 // ready groups first; groups not ready yet greyed out (disabled) with the reason; search by key or car name
 function groupSelect(cur) {
-  const ready = (clOpts ? clOpts.groups : []).map((g) => [g.key, groupText(g) + loadedText(g), false, null, groupHay(g)]);
+  const ready = (clOpts ? clOpts.groups : []).map((g) => [g.key, groupText(g), false, null, groupHay(g)]);
   const wait = (clOpts && clOpts.waiting ? clOpts.waiting : []).map((g) => [g.key, groupText(g) + " · not ready", true, g.why,
                                                                            groupHay(g) + " not ready"]);
   if (cur && !ready.some((o) => o[0] === cur)) ready.unshift([cur, cur]);
@@ -2152,17 +2181,17 @@ function groupSelect(cur) {
 // the cars of each group and why the waiting ones aren't ready (under the championship form)
 function groupNotes() {
   const box = el("details", null, "full");
-  box.append(el("summary", "Car groups: cars, stock PR, who has them, why some aren't ready"));
+  box.append(el("summary", "Car groups: cars, stock PR, why some aren't ready"));
   const ul = el("ul", null, "cl-list");
   for (const g of [...(clOpts ? clOpts.groups : []), ...(clOpts && clOpts.waiting ? clOpts.waiting : [])]) {
     const li = el("li", null, g.ready ? "" : "cl-off");
-    li.append(el("b", g.key), " · " + g.cars.map((c) => c.name + (c.pr === null ? "" : " " + c.pr)).join(", "));
-    li.append(el("div", (g.ready ? "Ready: " + g.why : "Not ready: " + g.why) + loadedText(g), "tag"));
+    li.append(el("b", gname(g)), " · " + g.cars.map((c) => c.name + (c.pr === null ? "" : " " + c.pr)).join(", "));
+    li.append(el("div", g.ready ? "Ready: " + g.why : "Not ready: " + g.why, "tag"));
     ul.append(li);
   }
   if (!ul.children.length) ul.append(el("li", "No car group yet.", "tag"));
-  ul.append(el("li", "A PRR_ group is checked per driver: each one needs the data update with it on their phone "
-    + "(accept the download when RR3 starts, then restart RR3) to register or be added. EA groups are on every phone.", "tag"));
+  ul.append(el("li", "A ready group is on every driver's game: RR3 downloads the data update with it before "
+    + "it goes online.", "tag"));
   box.append(ul);
   return box;
 }
@@ -2320,11 +2349,12 @@ async function showChamp(key) {
   box.append(crumbs, el("h2", h.name + " · Season " + h.season));
   const chips = el("div", null, "chips");
   const pr = h.cars.pr_min === null ? "" : " · stock PR " + h.cars.pr_min + "-" + h.cars.pr_max;
-  for (const t of [h.cars.key + " · " + h.cars.cars.length + " cars" + pr, "Pays like " + h.pay,
+  for (const t of [gname(h.cars) + " · " + h.cars.cars.length + " cars" + pr, "Pays like " + h.pay,
                    { full_grid: "Full grid points", f1: "F1 points", custom: "Custom points" }[h.points]
                      + (h.fl_bonus ? " + fastest lap" : ""),
                    h.drops ? h.drops + " drop round" + (h.drops === 1 ? "" : "s") + (h.drops_from ? " from round " + h.drops_from : "") : "No drop rounds",
                    "Entry " + h.entrants.length + " / " + h.cap + (h.entry === "pick" ? " · picked by the admins" : ""),
+                   "Grid: " + gridText(h.grid_mode, h.grid_n),
                    h.status === "finished" ? "Finished" : "Running"]) {
     chips.append(el("span", t, "chip"));
   }
@@ -2389,13 +2419,13 @@ async function showChamp(key) {
     li.append(r.state === "held" ? link("R" + r.n + " · " + r.track_name, "#round/" + key + "-" + r.id)
               : el("b", "R" + r.n + " · " + r.track_name), " · " + r.laps + " laps");
     li.append(el("div", utc(r.start) + " · " + local(r.start) + " your time · " + (STATE[r.state] || r.state)
-      + (r.note ? " (" + r.note + ")" : ""), "tag"));
+      + (r.note ? " (" + r.note + ")" : "") + " · grid: " + r.grid_mode, "tag"));
     cal.append(li);
   }
   if (!h.calendar.length) cal.append(el("li", "No round yet.", "tag"));
   right.append(cal);
   right.append(el("h3", "Entry list"));
-  right.append(el("p", h.entrants.map((x) => x.name + (x.needs_update ? " (needs the data update)" : "")).join(", ")
+  right.append(el("p", h.entrants.map((x) => x.name).join(", ")
     || "Nobody yet.", "tag"));
   right.append(el("h3", "Changes by admins"));
   const ch = el("ul");
@@ -2416,7 +2446,13 @@ async function showRound(key) {
                 link(r.champ.name, "#champ/" + ckey), " > Round " + r.n);
   box.append(crumbs, el("h2", "Round " + r.n + " · " + r.track_name + " · " + r.laps + " laps"));
   box.append(el("p", both(r.start) + " · " + (STATE[r.state] || r.state) + (r.note ? " (" + r.note + ")" : "")
-    + " · contact " + (r.contact ? "on" : "off") + (r.min_players ? " · needed " + r.min_players + " to start" : ""), "tag"));
+    + " · contact " + (r.contact ? "on" : "off") + (r.min_players ? " · needed " + r.min_players + " to start" : "")
+    + " · grid: " + r.grid_mode, "tag"));
+  if (r.session) {                                      // #1524: Practice and Qualy before the race
+    const sp = el("p", sessionPlan(r.session.phases, r.session.race_open, r.start) + " ", "tag");
+    sp.append(link("Session page (times, grid)", "#session/" + r.key));
+    box.append(sp);
+  }
   const cols = el("div", null, "cl-cols"), left = el("div"), right = el("div");
   left.append(el("h3", "Results"));
   const wrap = el("div", null, "wide"), t = el("table");
@@ -2438,6 +2474,12 @@ async function showRound(key) {
   if (r.result && r.result.note) left.append(el("p", r.result.note, "tag"));
   left.append(el("p", "Results are final 10 min after the first finisher; cars still running then are classified by "
     + "laps completed and score for their place.", "tag"));
+  const gp = panel("Starting grid");                     // clubs v1.11: frozen when the room opens
+  if (r.start_grid) {
+    const ol = el("ol");
+    for (const n of r.start_grid) ol.append(el("li", n));
+    gp.append(el("p", r.grid_mode, "tag"), ol);
+  } else gp.append(el("p", "Set when the room opens (" + r.grid_mode + ").", "tag"));
   const dns = res.filter((y) => y.status === "dns");
   const dp = panel("Did not start");
   dp.append(el("p", dns.length ? dns.map((x) => x.name + (x.note && x.note !== "did not start" ? " (" + x.note + ")" : "")).join(", ")
@@ -2451,7 +2493,7 @@ async function showRound(key) {
   for (const x of r.changes) ul.append(el("li", local(x.t) + " · " + x.by + ": " + x.action.replace(/_/g, " "), "tag"));
   if (!ul.children.length) ul.append(el("li", "None.", "tag"));
   pp.append(ul);
-  right.append(dp, pp);
+  right.append(gp, dp, pp);
   cols.append(left, right);
   box.append(cols);
 }
@@ -2462,7 +2504,6 @@ async function showClubAdmin(id) {
   if (!me) { box.append(el("p", "Log in from the game first.", "tag")); return; }
   await options();
   const d = await api("clubs/" + id + "/admin");
-  clLoaded = d.group_loaded || null;
   const reload = () => showClubAdmin(id);
   const act = (what, body) => cpost("clubs/" + id + "/admin/" + what, body);
   const owner = d.role === "owner" || d.staff;
@@ -2515,7 +2556,9 @@ async function showClubAdmin(id) {
                 fl: input("checkbox"), drops: input("number", h ? h.drops : 0, { min: 0, max: 20 }),
                 from: input("number", h ? h.drops_from : 0, { min: 0, max: 99 }),
                 entry: select([["open", "Open: members register"], ["pick", "Admins pick the entry list"]], h ? h.entry : "open"),
-                cap: input("number", h ? h.cap : 22, { min: 2, max: 22 }), desc: el("textarea") };
+                cap: input("number", h ? h.cap : 22, { min: 2, max: 22 }), desc: el("textarea"),
+                grid: select(GRIDS, h ? h.grid_mode : "standings"),
+                gn: input("number", h ? h.grid_n : 0, { min: 0, max: 22 }) };
     c.fl.checked = !!(h && h.fl_bonus);
     c.desc.value = h ? h.desc : "";
     if (h && !d.staff) c.name.disabled = true;      // renaming is staff's
@@ -2523,7 +2566,8 @@ async function showClubAdmin(id) {
   };
   const champBody = (c) => {
     const b = { cars: c.cars.value, points: c.points.value, fl_bonus: c.fl.checked, drops: int(c.drops),
-                drops_from: int(c.from), entry: c.entry.value, cap: int(c.cap), desc: val(c.desc) };
+                drops_from: int(c.from), entry: c.entry.value, cap: int(c.cap), desc: val(c.desc),
+                grid_mode: c.grid.value, grid_n: int(c.gn) || 0 };
     if (!c.name.disabled) b.name = val(c.name);
     if (b.points === "custom") b.custom = val(c.custom).split(/[ ,]+/).filter(Boolean).map(Number);
     return b;
@@ -2531,7 +2575,9 @@ async function showClubAdmin(id) {
   const champForm = (c) => [["name", "Name", c.name], ["cars", "Car group (ready groups)", c.cars], ["points", "Points", c.points],
                             ["custom", "Custom points (P1, P2, ...)", c.custom], ["fl", "+1 for the fastest lap", c.fl],
                             ["drops", "Drop rounds", c.drops], ["from", "Drops count from round", c.from],
-                            ["entry", "Entry", c.entry], ["cap", "Entry cap", c.cap], ["desc", "Description", c.desc, true]];
+                            ["entry", "Entry", c.entry], ["cap", "Entry cap", c.cap],
+                            ["grid", "Starting grid (each round can change it)", c.grid],
+                            ["gn", "Reverse grid: top N (0 = everyone)", c.gn], ["desc", "Description", c.desc, true]];
   for (const h of d.champs) {
     const p = panel(h.name + " · Season " + h.season + (h.deleted ? " (deleted)" : ""));
     p.append(el("p", h.status + " · " + h.entrants.length + " / " + h.cap + " entered · " + h.calendar.length + " rounds", "tag"));
@@ -2546,7 +2592,7 @@ async function showClubAdmin(id) {
     // entrants
     const el2 = el("ul", null, "cl-list");
     for (const e of h.entrant_ids) {
-      const li = el("li", e.name + " · since " + local(e.at) + (e.needs_update ? " · needs the data update" : "") + " ");
+      const li = el("li", e.name + " · since " + local(e.at) + " ");
       li.append(btn("Take off", async () => { await act("entrant_remove", { champ: h.id, member: e.member }); await reload(); }));
       el2.append(li);
     }
@@ -2559,10 +2605,12 @@ async function showClubAdmin(id) {
     for (const r of h.rounds) {
       const li = el("li");
       li.append(el("b", "R" + r.n + " · " + r.track_name + " · " + r.laps + " laps"), " · " + utc(r.start) + " ("
-        + local(r.start) + ") · " + (STATE[r.state] || r.state) + (r.moved ? " · rescheduled once" : ""));
-      if (r.left_out && Object.keys(r.left_out).length) li.append(el("div", Object.keys(r.left_out).length + " left out (old build, blocked or no data update)", "tag"));
+        + local(r.start) + ") · " + (STATE[r.state] || r.state) + (r.moved ? " · rescheduled once" : "")
+        + " · grid: " + r.grid_mode);
+      if (r.left_out && Object.keys(r.left_out).length) li.append(el("div", Object.keys(r.left_out).length + " left out (old build or blocked)", "tag"));
       const ra = el("div");
       if (["scheduled", "listed"].includes(r.state)) ra.append(roundForm(r, h, act, reload, "Save changes"));
+      if (["scheduled", "listed"].includes(r.state) && !r.start_grid) ra.append(gridForm(r, h, act, reload));
       if (["scheduled", "listed", "open"].includes(r.state)) {
         ra.append(btn("Cancel round", async () => { await act("round_cancel", { champ: h.id, round: r.id }); await reload(); },
                       "Cancel this round? It counts as its one reschedule."));
@@ -2616,10 +2664,53 @@ function roundForm(r, h, act, reload, label) {
   const contact = select([["true", "On"], ["false", "Off (ghosted)"]], r ? String(r.contact) : "true");
   const dateL = el("span"); dateL.append(when.d, " ", when.h, " ", when.note);
   const what = !r ? "round_create" : ["not_held", "cancelled"].includes(r.state) ? "round_reschedule" : "round_edit";
-  return form([["track", "Track", tr], ["laps", "Laps", laps], ["start", "Date and time (UTC)", dateL],
-                ["lead", "Room opens", lead], ["contact", "Car contact", contact]], label, () => act(what, {
+  const ss = (r && r.session) || {};                    // #1524 (clubs v1.7): optional Practice and Qualy
+  const pmin = input("number", ss.practice_min || 0, { min: 0, max: 120 });
+  const qmin = input("number", ss.qualy_min || 0, { min: 0, max: 60 });
+  const gmin = input("number", ss.grid_min || 5, { min: 3, max: 15 });
+  const plaps = input("number", ss.practice_laps || 5, { min: 1, max: 20 });
+  const qlaps = input("number", ss.qualy_laps || 3, { min: 1, max: 20 });
+  return form([["track", "Track", tr], ["laps", "Laps", laps], ["start", "Race start (UTC)", dateL],
+                ["lead", "Room opens (no Practice / Qualy)", lead], ["contact", "Car contact", contact],
+                ["pmin", "Practice, minutes before Qualy (0 = none, 10-120)", pmin],
+                ["qmin", "Qualy, minutes (0 = none, 5-60): best lap sets the grid", qmin],
+                ["gmin", "Gap after the last phase, minutes (3-15)", gmin],
+                ["plaps", "Laps per Practice run", plaps], ["qlaps", "Laps per Qualy run", qlaps]], label, () => act(what, {
     champ: h.id, round: r ? r.id : undefined, track: int(tr), laps: int(laps), start: when.iso(), lead: int(lead),
-    contact: contact.value === "true" }), reload);
+    contact: contact.value === "true", practice_min: int(pmin), qualy_min: int(qmin), grid_min: int(gmin),
+    practice_laps: int(plaps), qualy_laps: int(qlaps) }), reload);
+}
+function gridForm(r, h, act, reload) {   // clubs v1.11 (#1269 decision 20): the round's grid until the room opens
+  const own = r.grid_own || {};
+  const mode = select([["", "The championship's (" + gridText(h.grid_mode, h.grid_n) + ")"]].concat(GRIDS), own.grid_mode || "");
+  const n = input("number", own.grid_n || 0, { min: 0, max: 22 });
+  const order = (r.grid_manual || []).map((x) => x.member);
+  for (const e of h.entrant_ids) if (!order.includes(e.member)) order.push(e.member);
+  const names = {};
+  for (const e of h.entrant_ids) names[e.member] = e.name;
+  for (const x of r.grid_manual || []) names[x.member] = names[x.member] || x.name;
+  const box = el("div");
+  const draw = () => {
+    box.replaceChildren();
+    const ol = el("ol");
+    order.forEach((m, i) => {
+      const li = el("li", (names[m] || m) + " ");
+      li.append(btn("\u2191", async () => { if (i) { [order[i - 1], order[i]] = [order[i], order[i - 1]]; draw(); } }),
+                btn("\u2193", async () => { if (i < order.length - 1) { [order[i + 1], order[i]] = [order[i], order[i + 1]]; draw(); } }));
+      ol.append(li);
+    });
+    if (!order.length) ol.append(el("li", "No entrant yet.", "tag"));
+    box.append(ol);
+  };
+  draw();
+  const wrap = el("div");
+  wrap.append(el("h4", "Starting grid (frozen when the room opens)"),
+              el("p", "Manual order (used when the grid is Manual order; P1 first):", "tag"), box);
+  wrap.append(form([["mode", "Grid", mode], ["n", "Reverse grid: top N (0 = everyone)", n]], "Save grid",
+    () => act("round_grid", { champ: h.id, round: r.id, grid_mode: mode.value || null,
+                              grid_n: mode.value === "reverse" ? (int(n) || 0) : null,
+                              grid_manual: mode.value === "manual" ? order : null }), reload));
+  return wrap;
 }
 function penaltyForm(r, h, act, reload, staff) {
   const wrap = el("div");
@@ -2669,21 +2760,18 @@ async function loadAdminClubs() {       // the Admin tab's clubs part (staff)
   box.append(hl, form([["m", "Grant the host role (member id)", hm]], "Grant",
                       () => cpost("admin/hosts", { member: int(hm), grant: true }), reload));
   box.append(el("h2", "Clubs: car groups"));
-  box.append(el("p", "Ready (usable by championships): in --omp-data; a PRR_ group also shipped (a date in "
-    + "omp-group-shipped.csv and an asset list offered since) and either a stock PR spread of 0.5 or less or approved "
-    + "here; an EA group needs approval only. Each entrant's phone is checked when they register (clubs v1.3). "
-    + "On every phone (the global check, kept once passed) is shown for public rooms only. "
+  box.append(el("p", "Ready (usable by championships): a PRR_ group in --omp-data that has shipped (a date in "
+    + "omp-group-shipped.csv and an asset list offered since). The stock PR spread is a reference only (0.5 or less "
+    + "is tight); no approval is needed (clubs v1.4). An EA group is usable when "
+    + "balanced: stock PR spread 0.5 or less, no ship date (clubs v1.6); unbalanced EA groups aren't listed. Entrants' phones aren't checked "
+    + "for the group (clubs v1.5: RR3 downloads the update before it goes online). "
     + "Newest asset list READY: " + (d.assets_ready ? "yes" : "no") + " (shown only).", "tag"));
   const gw = el("div", null, "wide"), gt = el("table");
-  gt.innerHTML = "<thead><tr><th>Group</th><th class=num>Cars</th><th>Stock PR</th><th>Ready</th><th></th></tr></thead>";
+  gt.innerHTML = "<thead><tr><th>Group</th><th class=num>Cars</th><th>Stock PR</th><th>Ready</th></tr></thead>";
   const gb = el("tbody");
   for (const g of d.groups) {
-    const b = g.approved ? btn("Unapprove", async () => { await cpost("admin/groups", { key: g.key, approve: false }); await reload(); })
-      : btn("Approve", async () => { await cpost("admin/groups", { key: g.key, approve: true }); await reload(); },
-            "Approve " + g.key + " for club championships?");
-    gb.append(row([g.key, { v: g.cars, num: true }, g.pr_min === null ? "" : g.pr_min + "-" + g.pr_max + " (spread " + g.spread + ")",
-                   (g.ready ? "yes" : "no") + ": " + g.why + (g.on_phones ? " (on every phone since " + local(g.on_phones.at) + ")"
-                     : g.on_phones_why ? " (every phone: " + g.on_phones_why + ")" : ""), b]));
+    gb.append(row([g.key + (g.name ? " (" + g.name + ")" : ""), { v: g.cars, num: true }, g.pr_min === null ? "" : g.pr_min + "-" + g.pr_max + " (spread " + g.spread + ")",
+                   (g.ready ? "yes" : "no") + ": " + g.why]));   // clubs v1.8: no "every phone" verdict
   }
   gt.append(gb); gw.append(gt); box.append(gw);
   box.append(el("h2", "Clubs: all"));
@@ -2712,6 +2800,233 @@ async function loadAdminClubs() {       // the Admin tab's clubs part (staff)
   box.append(cl);
 }
 
+// --- race sessions (#1524): Practice -> Qualy -> Race ----------------------------
+let sessionTimer = null;
+const PHASE = { practice: "Practice", qualy: "Qualy", race: "Race" };
+const SSTATE = { scheduled: "scheduled", practice: "Practice open", qualy: "Qualy open",
+                 gridding: "race room open", racing: "racing", held: "held", not_held: "not held",
+                 cancelled: "cancelled" };
+function sessionPlan(phases, raceOpen, start) {
+  const hm = (t) => new Date(t * 1000).toISOString().slice(11, 16);
+  return phases.map((x) => PHASE[x.kind] + " " + hm(x.from) + "-" + hm(x.to) + " UTC (" + x.laps + " laps a run)")
+    .concat(["race room " + hm(raceOpen), "race " + hm(start) + " UTC"]).join(" · ");
+}
+async function loadRoomSessions() {         // the Rooms card's list of sessions
+  const box = $("room-sessions");
+  const d = await cget("sessions");
+  box.replaceChildren();
+  if (!(d.sessions || []).length) { box.hidden = true; return; }
+  box.append(el("h3", "Race sessions (Practice, Qualy, Race)"));
+  const ul = el("ul");
+  for (const x of d.sessions) {
+    const li = el("li");
+    li.append(link(x.name, "#session/" + x.id), " · " + (x.track_name || "track " + x.track) + ", " + x.laps
+      + " laps · " + (SSTATE[x.state] || x.state) + " · " + x.registered + "/" + x.size + " registered · starts "
+      + utc(x.t0));
+    ul.append(li);
+  }
+  box.append(ul);
+  box.hidden = false;
+}
+function lapTable(tb, staff, id, phase, reload) {
+  const wrap = el("div", null, "wide"), t = el("table");
+  t.innerHTML = "<thead><tr><th class=num>Pos</th><th>Driver</th><th class=num>Best lap</th><th>Note</th></tr></thead>";
+  const body = el("tbody");
+  tb.rows.forEach((x, i) => {
+    const cells = [{ v: i + 1, num: true }, x.name, { v: ms(x.best_ms), num: true }, x.flag || ""];
+    const r = row(cells);
+    if (staff) r.lastChild.append(" ", btn("Remove", async () => {
+      await cpost("admin/sessions/" + id + "/remove_lap", { member: x.member, phase, t: x.t }); await reload(); }));
+    body.append(r);
+  });
+  if (!tb.rows.length) empty(body, 4, "No lap yet.");
+  t.append(body); wrap.append(t);
+  const out = el("div");
+  out.append(wrap);
+  if (tb.flagged.length) {
+    out.append(el("p", "Penalty in this lap (counts unless staff remove it): "
+      + tb.flagged.map((x) => x.name + " " + ms(x.ms)).join(", "), "tag"));
+  }
+  if (tb.dropped.length) {
+    const p = el("p", "Laps that don't count: ", "tag");
+    for (const x of tb.dropped) {
+      p.append(x.name + " " + ms(x.ms) + " (" + x.why + ")");
+      if (staff && x.why === "removed by staff") p.append(" ", btn("Put back", async () => {
+        await cpost("admin/sessions/" + id + "/restore_lap", { member: x.member, phase, t: x.t }); await reload(); }));
+      p.append("; ");
+    }
+    out.append(p);
+  }
+  return out;
+}
+async function showSession(id, first) {
+  const box = $("ss-page");
+  const staff = !!(me && me.admin);
+  const d = staff ? await api("admin/sessions/" + id) : await cget("sessions/" + id);
+  let mine = null;
+  if (me) { try { mine = await api("me/sessions/" + id); } catch (e) { mine = null; } }
+  const reload = () => showSession(id, false);
+  box.replaceChildren();
+  const crumbs = el("p", null, "crumbs");
+  crumbs.append(link("Rooms", "#rooms/all"), " > " + d.name);
+  if (d.round) crumbs.append(" · ", link("Championship", "#champ/" + d.round.club + "-" + d.round.champ));
+  box.append(crumbs, el("h2", d.name + " · " + (d.track_name || "Track " + d.track) + " · " + d.laps + " laps"));
+  box.append(el("p", (SSTATE[d.state] || d.state) + " · " + (d.group_name || d.cars) + " · contact in the race "
+    + (d.contact ? "on" : "off") + " · " + d.registered + "/" + d.size + " registered", "tag"));
+  const tl = el("ul");                                  // the timeline, with countdowns
+  for (const x of d.phases) {
+    const li = el("li", PHASE[x.kind] + ": " + both(x.from) + " to " + utc(x.to) + ", " + x.laps + " laps a run ");
+    const c = el("span", null, "tag"); c.dataset.t = d.now < x.from ? x.from : x.to;
+    li.append(c, el("span", d.now < x.from ? " to go" : d.now < x.to ? " left" : "", "tag"));
+    tl.append(li);
+  }
+  const ro = el("li", "Race room opens: " + utc(d.race_open));
+  const rs = el("li", "Race: " + both(d.start) + " ");
+  const c2 = el("span", null, "tag"); c2.dataset.t = d.start; rs.append(c2);
+  tl.append(ro, rs);
+  box.append(tl);
+  if (d.warning) box.append(el("p", d.warning, "cl-err"));
+  // registration and the join link
+  const act = panel("Your entry");
+  if (!me) act.append(el("p", "Log in from the game to register.", "tag"));
+  else if (mine) {
+    if (mine.registered) {
+      act.append(el("p", "You are registered." + (mine.out ? " (" + mine.out + ")" : ""), "tag"));
+      if (mine.link) {
+        const a = link("Join now", mine.link); a.className = "join";
+        act.append(a, el("p", "Pick a car of the session's group. Practice and Qualy runs start "
+          + "a short time after the first car is picked, even with one driver; your best Qualy lap sets the grid.", "tag"));
+      }
+      if (!d.round && !["racing", "held", "not_held", "cancelled"].includes(d.state)) {
+        act.append(btn("Withdraw", async () => { await cpost("me/sessions/" + id + "/withdraw"); await reload(); },
+                       "Withdraw from " + d.name + "?"));
+      }
+    } else if (d.round) {
+      act.append(el("p", "The championship's entrants race this round: register on the championship page.", "tag"));
+    } else if (mine.can_register) {
+      // decision 24: the car is picked at Register (the session's group)
+      const pickR = select((d.car_choices || []).map(x => [x.car, x.name]), "");
+      act.append(lbl("Your car (one car for every phase)", pickR),
+        btn("Register", async () => {
+          await cpost("me/sessions/" + id + "/register", {car: Number(pickR.value)}); await reload(); }));
+    } else if (mine.why) act.append(el("p", "You can't register: " + mine.why + ".", "cl-err"));
+    if (mine.registered && !["held", "not_held", "cancelled"].includes(d.state)) {
+      // decision 24: one car per driver; change it until the first phase opens (a first pick any time)
+      if (mine.car !== null && mine.car !== undefined) act.append(el("p", "Your car: " + mine.car_name
+        + (mine.car_locked ? " (locked: the session has started)" : " (you can change it until "
+        + utc(mine.car_lock_at) + ")") + ". Any other car is refused in game.", "tag"));
+      else act.append(el("p", "Pick your car: you race it in every phase. Without a pick, any car of the "
+        + "group is let in.", "cl-err"));
+      if (!mine.car_locked && (d.car_choices || []).length) {
+        const pickC = select(d.car_choices.map(x => [x.car, x.name]), mine.car);
+        act.append(lbl("Car", pickC), btn(mine.car === null || mine.car === undefined ? "Pick car" : "Change car",
+          async () => { await cpost("me/sessions/" + id + "/car", {car: Number(pickC.value)}); await reload(); }));
+      }
+    }
+    if (mine.runs_ok === false && mine.runs_why) act.append(el("p", mine.runs_why + ".", "tag"));
+  }
+  box.append(act);
+  const cols = el("div", null, "cl-cols"), left = el("div"), right = el("div");
+  for (const k of ["qualy", "practice"]) {
+    if (!d.tables[k]) continue;
+    left.append(el("h3", PHASE[k] + " best laps"));
+    left.append(lapTable(d.tables[k], staff, id, k, reload));
+  }
+  if (d.grid.length) {
+    left.append(el("h3", "Grid"));
+    const ol = el("ol");
+    for (const g of d.grid) ol.append(el("li", g.name));
+    left.append(ol, el("p", "Qualy time first; drivers without one by their online rating, then by registration.", "tag"));
+  }
+  if (d.result) {
+    left.append(el("h3", "Race result"));
+    const wrap = el("div", null, "wide"), t = el("table");
+    t.innerHTML = "<thead><tr><th class=num>Pos</th><th>Driver</th><th class=num>Time</th><th class=num>Best lap</th>"
+      + "<th>Note</th></tr></thead>";
+    const body = el("tbody");
+    for (const x of d.result.rows) {
+      body.append(row([{ v: x.pos || "\u2013", num: true }, x.name, { v: x.status === "finished" ? ms(x.time_ms)
+        : (CLSTATUS[x.status] || x.status), num: true }, { v: ms(x.best_ms), num: true }, x.note || ""]));
+    }
+    t.append(body); wrap.append(t); left.append(wrap);
+  }
+  const rp = panel("Runs now");
+  const ul = el("ul");
+  for (const r of d.runs) {
+    ul.append(el("li", (PHASE[r.phase] || "Room") + ": " + (r.state === "started" ? "racing" : "waiting") + " · "
+      + (r.names.join(", ") || "nobody yet") + (r.fill_at ? " · starts " + inMin(r.fill_at) : "")));
+  }
+  if (!ul.children.length) ul.append(el("li", "None.", "tag"));
+  rp.append(ul);
+  const dp = panel("Registered drivers");
+  dp.append(el("p", d.drivers.map((x) => x.name + (x.out ? " (" + x.out + ")" : "")).join(", ") || "Nobody yet.", "tag"));
+  right.append(rp, dp);
+  if (staff && !d.round && !["held", "not_held", "cancelled", "racing"].includes(d.state)) {
+    const sp = panel("Admin");
+    sp.append(btn("Cancel the session", async () => { await cpost("admin/sessions/" + id + "/cancel"); await reload(); },
+                  "Cancel " + d.name + "?"));
+    if (d.state === "scheduled") sp.append(sessionForm(d, reload));
+    right.append(sp);
+  }
+  cols.append(left, right);
+  box.append(cols);
+  tickCountdowns();
+  if (first && !sessionTimer) sessionTimer = setInterval(() => {
+    if (!document.hidden && (location.hash.slice(1) || "").split("/")[0] === "session") showSession(id, false).catch(() => {});
+  }, 15000);                                            // S8: refresh every 15 s, as Rooms
+}
+function sessionForm(d, reload) {                       // the admin's create / edit form (decision 22)
+  const name = input("text", d ? d.name : "", { maxlength: 60 });
+  const tr = trackSelect(d ? d.track : (clOpts.tracks[0] || {}).track);
+  const gr = groupSelect(d ? d.cars : undefined);
+  const laps = input("number", d ? d.laps : 5, { min: 1, max: 20 });
+  const size = input("number", d ? d.size : 8, { min: 2, max: 22 });
+  const contact = select([["false", "Off (ghosted)"], ["true", "On"]], d ? String(d.contact) : "false");
+  const rated = select([["false", "Unrated"], ["true", "Rated"]], d ? String(d.rated) : "false");
+  const when = utcInputs(d ? d.t0 : null);
+  const dateL = el("span"); dateL.append(when.d, " ", when.h, " ", when.note);
+  const L = (d && d.lengths) || {};
+  const pmin = input("number", L.practice_min !== undefined ? L.practice_min : 30, { min: 0, max: 120 });
+  const qmin = input("number", L.qualy_min !== undefined ? L.qualy_min : 20, { min: 0, max: 60 });
+  const gmin = input("number", L.grid_min || 5, { min: 3, max: 15 });
+  const plaps = input("number", L.practice_laps || 5, { min: 1, max: 20 });
+  const qlaps = input("number", L.qualy_laps || 3, { min: 1, max: 20 });
+  return form([["name", "Name", name, true], ["track", "Track", tr], ["cars", "Car group", gr],
+               ["laps", "Race laps (1-20)", laps], ["size", "Drivers (size)", size], ["contact", "Contact in the race", contact],
+               ["rated", "Race rating", rated], ["t0", "First phase starts (UTC)", dateL],
+               ["pmin", "Practice minutes (0 = none, 10-120)", pmin], ["qmin", "Qualy minutes (0 = none, 5-60)", qmin],
+               ["gmin", "Gap before the race, minutes (3-15)", gmin], ["plaps", "Laps per Practice run", plaps],
+               ["qlaps", "Laps per Qualy run", qlaps]], d ? "Save" : "Create session", async () => {
+    const body = { name: val(name), track: int(tr), cars: val(gr), laps: int(laps), size: int(size),
+                   contact: contact.value === "true", rated: rated.value === "true", t0: when.iso(),
+                   practice_min: int(pmin), qualy_min: int(qmin), grid_min: int(gmin),
+                   practice_laps: int(plaps), qualy_laps: int(qlaps) };
+    const res = await cpost(d ? "admin/sessions/" + d.id + "/edit" : "admin/sessions/create", body);
+    if (res.warning) alert(res.warning);
+    if (!d && res.id) location.hash = "#session/" + res.id;
+  }, reload);
+}
+async function loadAdminSessions() {        // the Admin tab: one-off sessions (server admin only, decision 22)
+  const box = $("adm-sessions");
+  box.replaceChildren();
+  if (!me || !me.admin) return;
+  await options();
+  const d = await cget("sessions");
+  box.append(el("h2", "Race sessions"));
+  const ul = el("ul", null, "cl-list");
+  for (const x of d.sessions.filter((y) => y.kind === "session")) {
+    const li = el("li");
+    li.append(link(x.name, "#session/" + x.id), " · " + utc(x.t0) + " · " + (SSTATE[x.state] || x.state)
+      + " · " + x.registered + "/" + x.size);
+    ul.append(li);
+  }
+  if (!ul.children.length) ul.append(el("li", "No session yet.", "tag"));
+  box.append(ul, el("p", "A session is Practice → Qualy → Race; Practice and Qualy are optional. Drivers register "
+    + "on the session page (any build; Practice and Qualy runs need an Android build with the session patch). Championship rounds get their Practice and Qualy "
+    + "in the round editor.", "tag"));
+  box.append(sessionForm(null, () => loadAdminSessions()));
+}
+
 // --- addresses ------------------------------------------------------------------
 async function route() {
   showJoinOne();
@@ -2733,10 +3048,11 @@ async function route() {
   }
   const view = { results: "results", match: "match", ratings: "ratings", wtt: "wtt", players: "players", player: "player", me: "me",
                  friends: "friends", cloud: "cloud", admin: "admin", clubs: "clubs", club: "club", champ: "champ",
-                 round: "round", clubadmin: "clubadmin" }[tab] || "results";
+                 round: "round", clubadmin: "clubadmin", session: "session" }[tab] || "results";
   for (const s of document.querySelectorAll("#prr section")) s.hidden = s.id !== "v-" + view;
   const navTab = { match: "results", player: "players", club: "clubs", champ: "clubs", round: "clubs",
-                   clubadmin: "clubs" }[view] || view;
+                   clubadmin: "clubs", session: "rooms" }[view] || view;
+  if (view !== "session" && sessionTimer) { clearInterval(sessionTimer); sessionTimer = null; }
   for (const a of document.querySelectorAll("#prr nav a")) a.className = a.dataset.tab === navTab ? "on" : "";
   say("");
   try {
@@ -2748,7 +3064,12 @@ async function route() {
     else if (view === "me") { await showMine(false); await loadLeague(); await loadTimes(); }
     else if (view === "friends") await refresh();
     else if (view === "cloud") { $("cl-next").hidden = true; await loadCloud(); }
-    else if (view === "admin") { loadAdminClubs().catch((e) => say(e.message)); await loadAdmin(); }
+    else if (view === "admin") {
+      loadAdminClubs().catch((e) => say(e.message));
+      loadAdminSessions().catch((e) => say(e.message));
+      await loadAdmin();
+    }
+    else if (view === "session") await showSession(arg, true);
     else if (view === "clubs") await showClubs();
     else if (view === "club") await showClub(arg);
     else if (view === "champ") await showChamp(arg);

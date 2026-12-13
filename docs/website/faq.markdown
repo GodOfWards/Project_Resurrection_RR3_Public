@@ -185,12 +185,14 @@ They race in your league, so it must be open for them. Private races
 don't change ratings.
 
 ### What are rooms?
-Online races the team sets up: a track, laps, a league and a start time.
-On b62: Online Multiplayer → **ROOMS** tab → **JOIN** → accept → pick a
-car of that league. Or **Join** on the dashboard's **Rooms** card. Some
-rooms are joined just by tapping **Race Now** in their league. Full
-rules: [Game Documentation](/docs/#310-rooms). *Not confirmed in game
-yet.*
+Online races with a name, a track, laps, a start time and their cars: a
+league's cars, or a car group of their own (any of our car groups, on any
+track). The team sets some up; players can make their own on the
+website. On b62: Online Multiplayer → **ROOMS** tab → **JOIN** → accept →
+pick one of the room's cars. Or **Join** on the dashboard's **Rooms**
+card. Some rooms are joined just by tapping **Race Now** in their league.
+Full rules: [Game Documentation](/docs/#310-rooms). *Not confirmed in
+game yet.*
 
 ### What are clubs and championships?
 New: players run their own championships on the website. A **club** runs

@@ -421,7 +421,7 @@ entry for those races.
     file, which is appended to `--omp-results` with CC stopped. Tom
     approves the dry run first.
 
-### Room size and grid spots (`rr3_mp_server.py` v0.42, issue #1112)
+### Room size, grid spots and roster bytes (`rr3_mp_server.py` v0.42, v0.56, v0.57, issue #1112)
 
 - A race puts each car on the track spot whose `gridPosition` equals
   its grid place (MP sends slot + 1). A car whose place has no spot starts
@@ -435,6 +435,54 @@ entry for those races.
   invite rooms and undecoded events keep `--max-players`.
 - **Public OMP rooms:** `--max-players 22` fits every track in the
   rotation (Tom, 2026-11-25, option A of #1112; a box start-line change).
+- **Roster byte cap (v0.56, Tom 2026-12-07, option B):** the phone reads
+  at most 512 bytes of a datagram, so the roster (msg 6 / 8) must stay at
+  or under 502 bytes (`ROSTER_MAX`; past it the phones read stale slots:
+  "Duplicate players", `analysis/mp-player-limit.md` §8). MP counts each
+  room's roster: 11 + per slot 22 + the name (car always counted), + 4 per
+  slot when the room could get the class bit. Every room type keeps to it:
+  - public OMP and Race Selector rooms: a room the next phone doesn't fit
+    locks without it, and that phone gets a new room;
+  - two leagues' rooms (v0.46) are not joined over the cap;
+  - custom, site and club rooms: "space" means a seat under `size` that
+    also fits the cap ([custom-rooms.md](custom-rooms.md));
+  - invite rooms: a phone that doesn't fit gets 47, and the room's size
+    drops to the phones in it, so it starts;
+  - a name that grows after the join (a late msg 19): MP shortens the
+    longest names when it builds the roster, logged once per room.
+
+  The lock line says `locked at N: roster X/502 bytes`. Room sizes:
+
+  | Names | Players | With class bit |
+  |---|---|---|
+  | 5 ("Guest") | 18 | 15 |
+  | 8–9 | 15–16 | 14 |
+  | 24 (MP's cap) | 10 | 9 |
+
+  With it, `--max-players` goes back to 22 (the grid seats); the byte cap
+  decides below that. Untested in game. Details:
+  [multiplayer-details.md](details/multiplayer-details.md) §5n.
+- **Split messages (v0.57, Tom 2026-12-07, option E):** the phone's own
+  network layer (fmRUDP) sends a reliable message over 502 bytes as
+  pieces and joins pieces it receives (`analysis/mp-player-limit.md`
+  §10). With `--split-size N` MP does the same: a reliable message over N
+  bytes goes out as pieces of N bytes (flags first 0x05, middle 0x04, last
+  0x06; consecutive sequence numbers; each resent on its own). Then the
+  roster has no byte limit, and a room is only as big as `room_max()`
+  (22 on every rotation track).
+  - `--split-size 0` (default): off, v0.56 byte for byte. `502`: on.
+    `64`–`501`: test sizes, to split small messages on purpose. Over 502
+    is refused at start.
+  - `--split-members ID,ID,...`: split only for these members; the others
+    get one piece, as before. For a test on the live box.
+  - A room whose phones **all** get split messages has no byte cap; any
+    other room keeps the v0.56 cap above.
+  - Log: `OMP msg 8 to A: 1111 bytes in 3 pieces (seq n..n+2)`; a piece
+    *from* a phone is logged once per connection (MP doesn't join them;
+    phones send small messages).
+
+  Untested in game (pending in-game tests in #259). Details:
+  [multiplayer-details.md](details/multiplayer-details.md) §5o.
 - Untested with more than 2 phones: the box CPU (about n × (n − 1) × 4.5
   relayed messages a second per room) and the results screen with a full
   room.
@@ -478,7 +526,8 @@ hands out.
   joins in game. Friend invite popups carry the link on b62+ too. Older
   builds join from the site (Join via Chrome).
 - Custom rooms stay out of the Race Now pool, the status counts (a
-  separate `custom` count), the laps file and the replays.
+  separate `custom` count) and the laps file. Their races are recorded
+  as private replays since MP v0.64 (#1565; below).
 - Untested in game. Summary: [custom-rooms.md](custom-rooms.md); every
   step: [details/custom-rooms-details.md](details/custom-rooms-details.md).
 
@@ -703,18 +752,21 @@ GTI XL Sport; 27.5, 28.3, 23.7). The fourth is `PRR_NASCAR_NEXTGEN_2023`
 Camaro ZL1 NASCAR only (556, 557, 558; stock PR 46.7, against 45.3 for the
 2022 cars in `PRR_NASCAR_NEXTGEN`, which stays as it is). EA has no
 NASCAR group, so an event using it gives iPhones the week's EA group for
-that league (`ios_leagues`). No schedule may use it before the asset
-download check says READY (below). The fifth is `PRR_MC_GT4_LMP3` (#327
+that league (`ios_leagues`). No schedule may use it before its asset
+list has shipped (below). The fifth is `PRR_MC_GT4_LMP3` (#327
 D6, Tom 2026-11-16), the first multiclass group: LMP3 (603 Ligier JS
 P320, 598 Duqueine D08 LMP3; stock PR 78.83, 78.46) and GT4 (336 Mercedes
 AMG GT4, 333 Porsche 718 Cayman GT4 Clubsport, 334 Aston Martin Vantage
-GT4, 337 Audi R8 LMS GT4, 335 Chevrolet Camaro GT4R; 48.32 to 48.7). The
-Ligier is first, so a player who owns none of the seven is lent an LMP3.
-Its 7 cars are one more than any group so far (no limit known, untested).
-iPhones get `OMP_V800_TOURNAMENT_003`, EA's group of the same five GT4s,
-and race as GT4. Classes and results per class are server work still
-being designed in #327; no schedule may use the group before the asset
-download check says READY (below). The sixth is `PRR_LMP3` (#1212, Tom
+GT4, 337 Audi R8 LMS GT4, 335 Chevrolet Camaro GT4R, and since the
+2026-12-07 group file 369 BMW M4 GT4 (#327, Tom 2026-12-06: the fastest
+GT4 in the AI bench, #1433); 48.32 to 48.7). The Ligier is first, so a
+player who owns none of the eight is lent an LMP3. Its 8 cars are the
+most of any group (no limit known, untested). Until 2026-12-06 its GT4s
+were EA's five in `OMP_V800_TOURNAMENT_003`, so that iPhones on that EA
+group raced the same cars; i15 iPhones get our groups now, and an iPhone
+on the EA group would lack the M4 GT4. Classes and results per class are server work still
+being designed in #327; no schedule may use the group before its asset
+list has shipped (below). The sixth is `PRR_LMP3` (#1212, Tom
 2026-11-28): the two LMP3 cars alone (603 Ligier JS P320 first, the loan
 car; 598 Duqueine D08 LMP3; stock PR 78.83 and 78.46, spread 0.37). It is
 League B's group in a week where League B and League C share rooms
@@ -734,14 +786,18 @@ our groups, a phone whose loaded `onlinemp.dat` doesn't have it crashes
 on the OMP card instead of showing "no event". The game reads the file
 only at start, so this also happens in the session that downloads it.
 So a new group goes into the asset set first, and a week names it only
-when the **asset download check** says so (CC v6.41, Tom 2026-11-23,
-replacing the earlier 7-day wait): `rr3_cc_server.py
---asset-uptake-report` lists every member in an OMP race of the last 14
-days and prints `READY: yes` only when each of them who got the new list
-has downloaded its pack and started the game again since. Players on
-another list (testers, iPhones) and players not seen since the list
-shipped don't block (their next start downloads it). Details:
-[asset-uptake.md](asset-uptake.md). Since 2026-11-08 every player's asset set
+once that asset list has shipped. **No uptake check** (Tom 2026-12-07,
+#1269, #1212): a new asset list can't be declined; the game holds every
+phone on the asset download screen (like the first download) until it
+has the files, so a group that has shipped is on every phone that can
+reach online. The one gap: a phone already in game when the list ships
+may only be held at its next start, not at its next sync (untested,
+#259). So the procedure is: **ship the list at least a day before the
+first week (or club round) that names the group.** From 2026-11-23 to
+2026-12-07 (CC v6.41) a week named a new group only once
+`rr3_cc_server.py --asset-uptake-report` printed `READY: yes`; the
+report stays, as information only (who has downloaded and loaded the
+list): [asset-uptake.md](asset-uptake.md). Since 2026-11-08 every player's asset set
 holds the first two groups; no week names them yet (first planned: a
 Sunday special, #477). `PRR_L1_MODERN_MUSCLE` goes into the asset set
 first; league 1 switches to it a week later (#705).
@@ -750,11 +806,13 @@ first; league 1 switches to it a week later (#705).
 balanced group per real-world class, for the league rotation (#1024),
 custom rooms (#1109, #1218) and multiclass races (#327, #1212). Each class
 keeps the stock PR spread at most 0.5 (`tables/car-pr.csv`), except LMDh
-(1.18, accepted). The first car is the loan car.
+(1.18, accepted) and GT3 (1.65, accepted on lap times, below). The first
+car is the loan car.
 
 | Group | Cars (stock PR) | Spread |
 |---|---|---|
-| `PRR_GT3_2018_19` | 319 Huracán GT3 65.22, 320 NSX GT3 65.20, 321 488 GT3 65.20, 322 M6 GT3 65.21, 376 911 GT3 R 65.30, 377 720S GT3 65.40, 414 Continental GT3 65.40 | 0.20 |
+| `PRR_GT3_2018_22` (GT3 since 2026-12-06, group 13) | 319 Huracán GT3 65.22, 321 488 GT3 65.20, 376 911 GT3 R 65.30, 377 720S GT3 65.40, 483 M4 GT3 (2022) 66.85 | 1.65 |
+| `PRR_GT3_2018_19` (GT3 until 2026-12-06; kept, not a class) | 319 Huracán GT3 65.22, 320 NSX GT3 65.20, 321 488 GT3 65.20, 322 M6 GT3 65.21, 376 911 GT3 R 65.30, 377 720S GT3 65.40, 414 Continental GT3 65.40 | 0.20 |
 | `PRR_GT4_2018_19` | 334 Vantage GT4 48.55, 336 AMG GT4 48.32, 333 718 Cayman GT4 Clubsport 48.41, 337 R8 LMS GT4 48.55, 369 M4 GT4 48.67, 335 Camaro GT4R 48.70 | 0.38 |
 | `PRR_GTE_2016_18` | 251 911 RSR 2017 78.17, 214 Ford GT Le Mans 2016 77.91, 215 488 GTE 77.96, 265 Vantage GTE 2017 78.17, 299 M8 GTE 78.25 | 0.34 |
 | `PRR_LMP3` (group 6) | 603 Ligier JS P320 78.83, 598 Duqueine D08 LMP3 78.46 (the only LMP3 cars in the game) | 0.37 |
@@ -762,8 +820,19 @@ keeps the stock PR spread at most 0.5 (`tables/car-pr.csv`), except LMDh
 | `PRR_LMDH` | 567 Acura ARX-06 84.53, 563 BMW M Hybrid V8 84.24, 559 Porsche 963 LMDh 85.42 | 1.18 |
 | `PRR_DPI_LMP2_2017_18` (spare, not a class) | 323 Acura ARX-05 78.46, 324 Cadillac DPi-V.R 78.45, 325 Mazda RT24-P 78.45, 569 Oreca 07 78.46 | 0.01 |
 
-Left out: the 2022 BMW M4 GT3 (66.85; GT3 spread would be 1.65), the
-Ferrari 499P (90.93) and Peugeot 9X8 (87.32), which are LMH, not LMDh.
+**GT3 changed on 2026-12-06** (#1270 decision 5 update, Tom), chosen by
+AI lap times (`docs/ai-bench.md`, #1433), not by stock PR: the Bentley
+Continental (fastest on all three benched tracks), Acura NSX and BMW M6
+(slowest) are out, the 2022 BMW M4 GT3 is in (stock PR 1.45 above the
+rest, but level with them on lap times). Lap-time spread of the five:
+Daytona Road Course 0.88 %, Laguna Seca 0.81 %, Silverstone GP 0.87 %.
+The new group is a new key, `PRR_GT3_2018_22`; `PRR_GT3_2018_19` stays in
+the file because phones have had it since 2026-12-01 and saved club
+championships may name it. Ships with the 2026-12-07 group file (below). In clubs the 0.5 spread is a
+reference only since `rr3_clubs.py` v1.4 (no staff approval;
+`docs/clubs.md`), so it is usable once shipped, as LMDh is.
+Left out: the Ferrari 499P (90.93) and Peugeot 9X8 (87.32), which are
+LMH, not LMDh.
 `PRR_LMP2` is our first **one-car group**: `rr3_onlinemp.py` v2 accepts 1
 car (v1 wanted 2-20); CC and MP have no minimum. Untested in game: a
 one-car group on the OMP card, in car select and in a race (#259). For
@@ -771,8 +840,29 @@ multiclass, **LMP2, LMP3 and GTE have the same stock PR (~78)**, so a pair
 of them is one race, not two classes. Pairs with a real gap: LMP3 + GT4
 (~30), LMDh + GT3 (~19), GT3 + GT4 (~17), LMP2 + GT3 (~13), GTE + GT3
 (~12.5); LMDh + LMP2 or GTE is only ~6. Which weeks and leagues use them:
-not decided (#1270). Each week still needs the asset download check
-READY first (above).
+not decided (#1270). Each group's asset list still ships a day before
+the first week that names it (above).
+
+**Rotation groups (issue #1024, Tom 2026-11-23; groups 14 to 16).** Our
+groups for League C and A weeks of the rotation, each within 0.5 stock PR
+(`tables/car-pr.csv`); the first car is the loan car.
+
+| Group | Cars (stock PR) | Spread | Planned |
+|---|---|---|---|
+| `PRR_CLASSICS_67_92` | 125 911 Carrera RS 2.7 (1972) 3.3, 119 Camaro SS (1967) 3.4, 122 Shelby Cobra GT500 (1967) 3.4, 289 190E 2.5-16 Evolution II 3.5, 468 M3 E30 3.6 | 0.30 | League C, Dec 15 |
+| `PRR_CLASSICS_70S` | 126 911 Targa (1974) 0.1, 247 Skyline 2000 GT-R (KPGC10) 0.1, 255 RX-3 0.1, 532 MX-5 (1989) 0.1, 124 Challenger R/T 0.2, 305 240Z (S30) 0.6 | 0.50 | League C, Dec 29 |
+| `PRR_F1_2020` | 396–405, the ten 2020 F1 cars (R.S. 20 first), 115.6–116.0 | 0.40 | League A, Jan 5 |
+
+**Group file of 2026-12-07** (`tools/rr3_onlinemp.py apply` on EA's
+`onlinemp.dat.nct`, md5 `2ff21644…`, 395 groups): 411 groups, 16 ours.
+New since the 2026-12-01 file (`4310af68…`, 12 ours): `PRR_GT3_2018_22`,
+`PRR_CLASSICS_67_92`, `PRR_CLASSICS_70S`, `PRR_F1_2020`, and the M4 GT4 in
+`PRR_MC_GT4_LMP3`. Phones' `onlinemp.dat.nct`: md5
+`4a8ef8db4690b96414a4fd57a6fd7cfd`; CC's decrypted `--omp-data` copy:
+`393b50eb6015b7149b91237ce13abcf7` (both 19,079 bytes). Every group of the
+older file is in it unchanged except `PRR_MC_GT4_LMP3`, so groups phones
+already had stay usable while the new file downloads. A week may name a
+new group once this file has shipped, at least a day before (above).
 
 **iPhones before i15 never get our groups** (CC v5.66, 2026-11-09):
 those iPhones are not offered the asset update at all (they had never
@@ -1005,7 +1095,8 @@ no build.
 - **Joining the rooms (MP):** each league still fills its own room and
   shows its own "players matchmaking" count. When one room locks and the
   other league's room for the same race slot has `--min-players`, and the
-  two fit `--max-players`, MP locks both as one room. This needs
+  two fit `--max-players` and (v0.56) the roster byte cap, MP locks both
+  as one room. This needs
   `--fill-time` above 0 and the finisher release (never with
   `--no-finish-release`).
 - **Results and rewards:** CC sends each phone every player's row, its
@@ -1066,6 +1157,10 @@ deployed and not tested in game yet.
   Players without a member show as "Guest". To have your name taken off
   the public pages, ask the team: you then show as "Player" (admin file,
   server-box.md "Hide a player from the public results").
+- **Track names** (CC v7.26, #1302): from the schedule's race names, else
+  from `tables/track-names.csv` ("Red Bull Ring GP (morning)"), so races
+  on tracks outside the schedule (rooms, the Race Selector, old weeks)
+  show a name instead of "Track N". Untested on the box.
 - **My races** (login from the game) lists your own races with full times
   and links to your public page; Friends works as before.
 - **When a race shows:** once it is settled: everyone reported, or 5 min
@@ -1199,8 +1294,19 @@ member id), and `room_list`, one entry per room with a phone in it:
 
 MP records every **public OMP race** so the PRR site can show it as an
 animated replay later (the CC endpoints and the page are separate steps of
-#691). Invite rooms and Race Selector rooms are not recorded (Tom,
-2026-11-12: OMP only for now). Research and field meanings:
+#691). Race Selector rooms are not recorded (Tom, 2026-11-12: OMP only for
+now). Club rounds are recorded since v0.52 (#1269).
+Since v0.59 (#1565 part 3, Tom 2026-12-09) **invite (private) rooms** are
+recorded too, with `"private": true` in the header: CC leaves them out of
+the public list and links them only from the race result (below).
+Since v0.64 (#1565, Tom 2026-12-10) **every custom room** is recorded
+(player rooms from the Rooms tab, admin rooms, a session's race room),
+not only club rounds; v0.52-v0.63 left them out, so their races had
+`"replay": null`. A custom room is a private room, so its file has
+`"private": true` too and is unlisted like an invite room, kept
+`--replay-days` (14). A club round's file is as before: `"round"` and,
+since v0.59, `"private": true` as well (unlisted; kept 90 days). A
+session's Practice and Qualy runs are never recorded (v0.62). Research and field meanings:
 [analysis/omp-replays.md](../analysis/omp-replays.md).
 
 - **When:** from the race start (`LOBBY_START_RACE`, 8) until every phone
@@ -1215,7 +1321,7 @@ animated replay later (the CC endpoints and the page are separate steps of
 
   | Part | Content |
   |---|---|
-  | header | `format` 1, `mp` version, `id`, `event`, `league`, `kind`, `start` (Unix ms), `players` (`slot`, `member` or null, `name`, `car`, as in the roster), `sizes` (body bytes per kind) |
+  | header | `format` 1, `mp` version, `id`, `event`, `league`, `kind`, `start` (Unix ms), `players` (`slot`, `member` or null, `name`, `car`, as in the roster), `sizes` (body bytes per kind); `round` for a club round (v0.52), `private: true` for an invite room (v0.59) |
   | record | `<BBI` kind, slot, ms since the start; then the message body without its type byte |
   | kinds | 12 position (31 bytes), 54 lap line, 14 finish, 15 left, 35 disconnected, 57 penalty; 61 launch time (slot 255, `01` + u64 Unix ms) |
 
@@ -1227,10 +1333,17 @@ animated replay later (the CC endpoints and the page are separate steps of
   names and cars are the ones the dashboard already shows; replays are
   meant to be public (Tom, 2026-11-12).
 - **Size and retention:** about 37 bytes per position, about 4.8 positions
-  a second per driver: roughly 140 KB per race before gzip, an estimated
-  12-15 MB a day at today's volume. `--replay-days` (14) deletes older day
-  folders and `--replay-max-mb` (1024) the oldest files past the cap, at
-  start-up and hourly. `--replays off` records nothing.
+  a second per driver: roughly 140 KB per race before gzip. Measured
+  (#1565, 2026-12-09): ~1,130 public races a day at ~73-83 KB on disk,
+  so ~85-95 MB a day (the first estimate, 12-15 MB, was low).
+  `--replay-days` (14) deletes the files of older days and
+  `--replay-max-mb` the oldest files past the cap, at start-up and
+  hourly. The cap is 4096 MB since v0.61 (was 1024, which held public
+  races to about 11.5 days). Since v0.60 (#1565, Tom 2026-12-09) a club
+  round's file (`"round"` in the header) is kept `--replay-round-days`
+  (90) and goes last under the cap: every other file is deleted first,
+  then, if club rounds alone are over it, the oldest rounds. `--replays
+  off` records nothing.
 - A write error is printed and ends that race's file; the race itself is
   not affected.
 
@@ -1256,22 +1369,52 @@ the server lock:
 
 | Path | Answer |
 |---|---|
-| `/prr/api/replays?offset=&limit=` | newest first (20, at most 50): `id`, `date`, `time` (UTC), `match` (the settled race's id, or null), `track`, `track_name`, `laps`, `players` (names) |
-| `/prr/api/replay/<id>` | `players` (`slot`, `name`, `pid`, `car`, `car_name`, and from the settled race `position`, `status`, `time_ms`), `slots` (per slot, columns `t` ms after the lights by the phone's clock, `x`/`y` dm, `h` degrees, `v` km/h, `n` node, `f` bit 0 brake / bit 1 throttle), `lap_lines`, `finish`, `left` (`t` by MP's clock), `outline` (`[[x, y], …]` dm, the shortest full lap of any car), `units`; `Cache-Control: max-age=300` |
+| `/prr/api/replays?offset=&limit=` | newest first (20, at most 50): `id`, `date`, `time` (UTC), `match` (the settled race's id, or null), `track`, `track_name`, `laps`, `players` (names). Private (invite) races are left out, and out of the paging (v7.23) |
+| `/prr/api/replay/<id>` | `private` (true for an invite room's race, v7.23), `players` (`slot`, `name`, `pid`, `car`, `car_name`, and from the settled race `position`, `status`, `time_ms`), `slots` (per slot, columns `t` ms after the lights by the phone's clock, `x`/`y` dm, `h` degrees, `v` km/h, `n` node, `f` bit 0 brake / bit 1 throttle), `lap_lines`, `finish`, `left` (`t` by MP's clock), `outline` (`[[x, y], …]` dm, the shortest full lap of any car; a stretch where the car rolled back over the line is no lap, v7.22), `units`; `Cache-Control: max-age=300` |
+| `/prr/api/trackline/<track_id>` | v7.24 (#1565 part 2): the track's own line from `--track-lines` (`tables/track-lines.csv`, `rr3_track_lines.py`, [track-lines.md](track-lines.md)): `track`, `layout`, `nodes`, `line`, `left`, `right` (`[[x, y], …]` dm, index = node = the replay's `n`), `units`; the track id finds its layout in `--clubs-track-names`; 404 `{"error": "no track line"}` for an id without one; `Cache-Control: max-age=86400` |
 
 - A replay is matched to its settled race by the **member ids** and the
   **launch time** (2 min before to 30 min after the StartMatch, as the lap
   times). Every public race head (`matches`, `match/<id>`, player pages,
   `me/matches`) gets `"replay"`: the id, or null. The dashboard can show a
   "Watch replay" link from it.
+- **Private races (v7.23, #1565 part 3):** an invite room's (since MP
+  v0.64 also any custom room's, club rounds included) replay is not in
+  `/prr/api/replays`; `replay/<id>` answers it and its race head (already
+  public, `"private": true`) carries `"replay"` as any race, so the only
+  way to it is the race result. The id is a timestamp: unlisted, not
+  secret (open question in #1565). Same retention as every replay (MP's
+  `--replay-days`, 14). The `--replays-cache` summaries carry `private`;
+  the cache file is format 2 since v7.23, so a v7.05-v7.22 cache is read
+  again once (in the scan thread). An older CC (v7.22) reads a private race
+  file without error but lists it, so CC v7.23 goes on the box before MP
+  v0.59.
 - Names follow the site's public rules ("Guest", "Player" for hidden
   players); no member ids.
 - The folder is listed again at most every 10 s; a file MP's retention
   deleted drops out; a broken file is skipped and logged. The last 8
   decoded replays are kept in memory.
 
+- **Track lines (v7.24, #1565 part 2):** `--track-lines` (default
+  `data/track-lines.csv`, a copy of the repo's `tables/track-lines.csv`;
+  missing: the repo's table; `off` = none) is read once at start, with
+  `--clubs-track-names` for track id → layout. A missing or broken file
+  leaves no lines (logged); every id then answers 404 and the page keeps
+  the replay's `outline`. The replay JSON is unchanged. The table only
+  changes when `rr3_track_lines.py build` is run again, so the answer is
+  cached for a day.
+- **v7.25 (review of #1573):** each layout is kept only as its answer's
+  ready-made JSON bytes, built at load (about 1 MB for the 60 layouts,
+  was about 13 MB of Python lists); a request adds only `"track"`. The
+  answers are the same as v7.24. The start log names the files read, e.g.
+  `track lines: reading …/tables/track-lines.csv (…/data/track-lines.csv
+  missing: the repo's table); track ids from …/data/track-names.csv`; a
+  `--track-lines` or `--clubs-track-names` given on the command line but
+  missing is a `WARNING` naming it (the repo's table is read instead).
+
 Tests: `python3 tools/tests/rr3_cc_replays_test.py` (the race file is
-written by MP's own code). Not deployed.
+written by MP's own code), `python3 tools/tests/rr3_cc_trackline_test.py`.
+Not deployed.
 
 ### The page (`tools/prr_site/replay.html`, step 3)
 
@@ -1280,13 +1423,30 @@ devel's site next to the dashboard (assumed at `/replay/`; devel pastes it
 into a Jekyll page like `index.html`). Public, no login.
 
 - **Without an id:** the recorded races, newest first (date and time UTC,
-  track, laps, players), 20 a page with "More".
+  track, laps, players), 20 a page with "More". Private (invite) races are
+  not in this list (CC v7.23); the page opens them with `?id=` from the race
+  result's **Watch replay** like any other.
 - **`?id=<replay id>`:** the race on a map.
-  - The track line is the race's fastest lap (CC's `outline`). Each car is
+  - The track (#1565 part 2): the game's own line from
+    `/prr/api/trackline/<track id>` (CC v7.24), the road filled between its
+    two edges with a 6 px grey centre line under it (so it shows at the
+    whole-track view), the edges as thin lines and the lap line across the
+    road at node 0. A track without one (404, or a CC before v7.24) falls
+    back to the race's fastest lap (CC's `outline`) as before. Each car is
     a coloured dot with its place and an arrow for its direction, moved in
     a straight line between the 208 ms samples.
   - Play / pause, speed 1×–8×, a timeline to scrub, space and the arrow
     keys (±5 s).
+  - **Zoom and follow** (#1565 part 1): mouse wheel or pinch zooms around
+    the pointer (pinch centre), drag with mouse or one finger pans, **Fit**
+    brings back the whole track. Click or tap a car, or its row in the side
+    table, to follow it: the view stays centred on it while playing and
+    scrubbing (zoomed to 3× if it was at the whole-track view) and its row
+    is highlighted; click it again, pan by hand, Esc or Fit to stop. Keys:
+    `+` / `-` zoom, `F` follows the car leading at that moment, `Esc` stops
+    following. The road, dots and labels keep their on-screen size; Mirror
+    works zoomed. Checked in Chromium (desktop and Pixel 7 emulation) with
+    a real Sebring race (9 cars); live on the site since 2026-12-09 (works).
   - Side table: the running order (laps and track node), the gap to the
     leader (when the leader passed the same point), speed, and the
     throttle / brake lights as the phones sent them. A player who left is
@@ -1810,6 +1970,71 @@ Online Multiplayer (issue #86), in order:
    `--range-admit-max 8` IPs is logged (`--range-admit-mode log`) or
    refused (`enforce`). Details:
    [multiplayer-details.md](details/multiplayer-details.md), "v0.55".
+
+   **v0.57** (2026-12-07, #1112 option E, untested in game):
+   `--split-size` and `--split-members` send big reliable messages as
+   fmRUDP pieces, as the phone does; an all-split room has no roster byte
+   cap. Default off. See "Room size, grid spots and roster bytes" above and
+   [multiplayer-details.md](details/multiplayer-details.md) §5o.
+
+   **v0.66** (2026-12-10, #1638, untested in game): position stats.
+   From a room's launch time MP counts each phone's positions (message
+   12) and prints one `OMP positions:` line when the phone finishes,
+   leaves or drops: positions received and per second, the mean and
+   largest gap between arrivals, gaps over 400 ms and over 1 s, positions
+   lost on the way to MP (gaps in the phone's own unreliable sequence
+   numbers), out of order, and over `--relay-rate`. Room, slot and member
+   id; no IP. Works with `--datagram-log summary`. What the numbers mean
+   for how opponents move on screen:
+   [analysis/omp-netcode.md](../analysis/omp-netcode.md).
+
+   **v0.69** (2026-12-11, #1638, untested in game): relay delay. For the
+   positions counted above, MP times each one from the datagram reaching
+   the box to MP sending its copies to the other phones. Once every phone
+   of the room has its `OMP positions:` line, one `OMP relay delay:` line
+   per race: positions timed, MP's own receive → send (p50, p95, max),
+   and on Linux the time the datagram waited in the socket before MP read
+   it (the kernel's arrival time, `SO_TIMESTAMPNS`) and both together. No
+   IP, no new flags. It shows whether MP adds delay when many rooms race
+   at once.
+
+   **v0.70** (2026-12-11, #1638, untested in game): receive buffer.
+   `--rcvbuf BYTES` (default 4 MiB, `0` = the system's) is asked for on
+   both ports, so a pause in MP's loop delays datagrams instead of
+   dropping them. The Linux default (208 KB) holds about a second of a
+   busy hour, and the old MP socket had dropped 2,590 datagrams in about 8
+   hours. At start MP prints one `receive buffer :PORT:` line per port with
+   what the system gave. Linux caps the request at `net.core.rmem_max`;
+   when it does, the line names the fix:
+   `sudo sysctl -w net.core.rmem_max=4194304` (put the same setting in
+   `/etc/sysctl.d/` to keep it after a reboot). Check the drops with
+   `ss -uamn 'sport = :62001'` (`d` in `skmem`).
+
+   **v0.71** (2026-12-11, #1638, untested in game): dated log lines. The
+   time on MP's `[----]` lines (`OMP positions:`, `OMP relay delay:`,
+   refusals, custom rooms, …) now carries the date, e.g.
+   `[----] 2026-12-11 18:41:04.505 OMP positions: …`, because `mp.log`
+   runs over many days. Datagram lines (`[0042] 20:15:03.123 …`) keep the
+   time only. To pick a day: `grep '\] 2026-12-11 ' mp.log`.
+   `rr3_box_check.py` v1.6 reads both forms.
+
+   **v0.67** (2026-12-10, #1227, untested on the box): custom room leave
+   lines. A phone that leaves a custom room still open is logged with
+   the time, member, why and the players left:
+   `OMP custom room <entry>/<n> (<room>): member M left: <why> (k/size)`.
+   Why: `silent for 60 s` (no packet for `--idle`), `Abort (the phone
+   ended the connection)`, `blocked`, `a new connection from the same
+   address`, `moved to custom room …` (a join of another room),
+   `joined invite room N`, `joined a public room`. Every custom room line
+   (opened, joined, refused, taken out, closed, started) now has the
+   time, as refusal lines have had since v0.29, so a `taken out` line can
+   be matched with CC's 10536 answers in `cc.log`. Log only. See
+   [custom-rooms.md](custom-rooms.md), "Reading the log".
+
+   **v0.56** (2026-12-07, #1112 option B, untested in game): a byte cap
+   on the roster (`ROSTER_MAX` 502) in every room type; see "Room size,
+   grid spots and roster bytes" above and
+   [multiplayer-details.md](details/multiplayer-details.md) §5n.
 
    **v0.16** (2026-10-27): `--min-players` and `--max-players` can't be
    over 43, the most slots the game's lobby takes; the server refuses to

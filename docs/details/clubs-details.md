@@ -4,10 +4,12 @@
 > Racing 3. Not affiliated with, endorsed or supported by Electronic Arts.
 
 Summary: [../clubs.md](../clubs.md). Spec: issue #1269 ("Decided" 1-19,
-"System design" 1-9). Code: `tools/rr3_clubs.py` v1.3 (the rules; v1.1
-added track names and per-group readiness, v1.3 checks car groups per
-entrant, section 5), `tools/rr3_cc_server.py` v7.10 (wiring; clubs since
-v6.89, per-entrant groups since v7.10), `tools/rr3_mp_server.py` v0.52,
+"System design" 1-9). Code: `tools/rr3_clubs.py` v1.6 (the rules; v1.1
+added track names and per-group readiness, v1.3 checked car groups per
+entrant, v1.4 dropped staff approval, v1.5 drops the per-entrant uptake
+check, v1.6 allows balanced EA groups, section 5), `tools/rr3_cc_server.py`
+v7.20 (wiring; clubs since v6.89, per-entrant groups v7.10-v7.17, EA
+groups and group names v7.20), `tools/rr3_mp_server.py` v0.52,
 `tools/rr3_custom_rooms.py` v1.5, `tools/prr_site/index.html`. Tests:
 `tools/tests/rr3_cc_clubs_test.py`, `tools/tests/rr3_mp_server_test.py`
 (`check_club_rooms`), `tools/tests/rr3_cc_custom_rooms_test.py` ("club
@@ -35,7 +37,6 @@ room entries. Car groups need `--omp-data`.
 ```json
 {"v": 1, "next_id": 13,
  "hosts": {"1017": {"by": 1000, "at": 1796000000}},
- "groups": {"EA_GROUP": {"by": 1000, "at": 1796000000}},
  "uptake_ready": {"PRR_GT3_2018_19": {"at": 1796400000, "why": "on every phone: 41 recent racer(s) loaded it"}},
  "notices": {"1017": [{"id": "moved-4-1796590800", "title": "...", "text": "...", "at": 0, "until": 0}]},
  "clubs": {"12": {"id": 12, "name": "Southern Cross Racing", "desc": "...", "owner": 1017, "admins": [2210],
@@ -44,11 +45,12 @@ room entries. Car groups need `--omp-data`.
    "champs": {"3": {"id": 3, "name": "GT3 Sprint Cup", "desc": "", "season": 2, "prev": "12-2", "next": null,
      "deleted_at": null, "cars": "PRR_GT3_2018_19", "points": "full_grid", "custom": null, "fl_bonus": false,
      "drops": 1, "drops_from": 5, "entry": "open", "cap": 22, "entrants": {"1017": 1796000000}, "withdrawn": {},
-     "group_fixed": null, "next_n": 5, "created": 1796000000,
+     "group_fixed": null, "next_n": 5, "created": 1796000000, "grid_mode": "standings", "grid_n": 0,
      "rounds": {"4": {"id": 4, "n": 4, "track": 24, "laps": 12, "start": 1796590800, "lead": 900,
        "contact": true, "state": "scheduled", "moved": 0, "size": null, "min_players": null,
        "grid": null, "left_out": {}, "out": {}, "result": null, "penalties": [], "done_at": null,
-       "match": null, "told": {}, "created": 1796000000}}}}}}}
+       "match": null, "told": {}, "created": 1796000000,
+       "grid_mode": null, "grid_n": null, "grid_manual": null, "order": null, "grid_label": null}}}}}}}
 ```
 
 - Ids are numbers from one counter (`next_id`) for clubs, championships
@@ -59,11 +61,19 @@ room entries. Car groups need `--omp-data`.
   `link_primary`), so a player's linked phones are one driver.
 - `grid`: the frozen entry list (room open); `left_out`: `{member: why}`;
   `out`: drivers who withdrew or were removed after the room opened (DNS).
+- v1.11: `grid_mode` / `grid_n` on a championship (default `standings`, 0;
+  a championship without them reads as that) and on a round (`null` = the
+  championship's); a round's `grid_manual` (member ids, in order); `order`
+  (the starting grid, frozen at room open; v1.7 wrote it only for session
+  rounds) and `grid_label` (its mode in words). §3b.
 - `result`: `{"rows": [...], "match", "settled", "note"}`; each row
   `member, status (finished|running|dnf|dns), time_ms, laps, at_ms,
   best_ms, car, pos, note`. Penalties are a list beside it and never
   change it.
 - `told`: `{member: [1, 2]}`, the round popups already sent.
+- v1.0-v1.3 also had `"groups": {key: {"by", "at"}}`, the car groups staff
+  approved. v1.4 neither reads nor writes it: a file that has it keeps it
+  as it is (ignored), a new file has none.
 
 ## 2. Permissions (spec point 8)
 
@@ -125,6 +135,49 @@ one is refused ("drop it instead"). Reschedule after a cancel doesn't add
 a move (the cancel took it). Drop: a round not raced yet, not held or
 cancelled. Deleting a club or championship cancels its rounds not yet
 started.
+
+### 3b. Starting grid (v1.11, #1269 decision 20, spec point 10)
+
+- **Settings:** a championship's `grid_mode` (`standings` default,
+  `reverse`, `manual`, `random`) and `grid_n` (`reverse`: 0 = all, or 2 to
+  the entry cap), set with `champ_create` / `champ_edit` and copied by
+  `champ_next`. A round's `grid_mode` / `grid_n` (`null` = the
+  championship's) and `grid_manual` (entrants only, no repeats), set with
+  `round_create` or the action `round_grid {champ, round, grid_mode,
+  grid_n, grid_manual}` while the round is scheduled or listed and not
+  frozen (409 "the grid is frozen" after). `round_grid` never uses the
+  round's one reschedule. `grid_setting()`: the round's mode, else the
+  championship's; `manual` with no list = standings ("manual (no order
+  set): standings").
+- **Freeze** (`freeze()`, room open; a session round's race room open):
+  `grid_for()` on the frozen entry list (`grid`, left-out drivers already
+  out) gives `order` and `grid_label`, logged as `grid_frozen` (by the
+  server, `{"mode", "grid"}`). `start_grid()`:
+  - `ranked` = `ranked_members()`: the standings order (penalties, drops,
+    countback as §8) of the drivers with a result row in a held round;
+  - **standings:** ranked, then the others in a draw;
+  - **reverse:** ranked with its first N reversed (N 0 or more than the
+    ranked = all), the rest of ranked, then the draw;
+  - **manual:** `grid_manual` filtered to the drivers, then the rest as
+    standings;
+  - **random:** one draw of every driver;
+  - draws: `random.Random("<round key>-<freeze time>")` (sorted ids
+    shuffled), so a grid can be recomputed from the log; no ranked driver
+    in standings / reverse adds " (no round held yet: random draw)" to
+    the label.
+- **Session rounds** (§4a): `Ctx.session_grid(key, order, entrants)`; CC's
+  `club_session_grid` (v7.45) passes `order` as `rest_order` to
+  `rr3_sessions.grid()` (v1.3): Qualy times first, then the drivers with
+  no time in the club's order (before v1.11: by rating). The label reads
+  "qualifying, then <mode>".
+- **Out:** the room entry carries `"grid": order` for every club round
+  (§4); `round_view` has `grid_mode` (the frozen label, else the
+  setting's), `round_page` has `start_grid` (usernames, P1 first, `null`
+  before the freeze), `champ_view` has `grid_mode` and `grid_n`; the
+  dashboard's rounds add `grid_own {grid_mode, grid_n}` and `grid_manual`
+  `[{member, name}]`.
+- A cancel or a reschedule clears `order` and `grid_label`; the next room
+  open computes them again.
 
 ### 3a. Track names (`tables/track-names.csv`, v1.1)
 
@@ -206,23 +259,49 @@ and 12 waiting: each failed the global check ("not on every phone yet:
 so no championship could be created. A club round's group is served only
 to its entrants, so only their phones need it.
 
-`group_ready(key)` (v1.3: "usable by a championship") needs all of:
+**v1.5 (Tom 2026-12-07, #1269, #1212: "disable the car group uptake
+checks"): no per-entrant check either.** A new asset list can't be
+declined: the game holds every phone on the asset download screen (like
+the first download) until it has the files, so a shipped group is on
+every phone that can reach online. A usable group (`group_ready`, below)
+is usable by every entrant (5a).
 
-1. **In the asset set:** the key is in `--omp-data`'s groups.
-2. **Shipped** (a `PRR_` group only; EA's groups are in every phone's own
-   `onlinemp.dat`): a ship date in `--clubs-groups-shipped` (or the group
+**v1.6 (Tom 2026-12-08, #1269: "championships ... may use a balanced EA
+group").** The 2024 F1 cars (`OMP_V1310_TOURNAMENT_006`, spread 0.40)
+couldn't be picked: only `PRR_F1_2020` showed. EA groups are in every
+phone's own `onlinemp.dat`, so for them ready means balanced.
+
+`group_ready(key)` (v1.3: "usable by a championship"; v1.4: no staff
+approval; also CC's custom rooms with `cars`, CC v7.19) needs:
+
+1. **A key:** an empty or non-string key: "pick a car group".
+2. **In the asset set:** the key is in `--omp-data`'s groups, else "not
+   in the current asset set (the server's --omp-data)".
+3. **An EA (non-`PRR_`) group (v1.6): balanced** (`ea_ready()`): every
+   car has a stock PR in `--clubs-car-pr`, and the spread (max - min) is
+   at most `PR_SPREAD_MAX` 0.5, the bound included (#1024, the weekly
+   rotation's rule for EA groups, `docs/multiplayer.md`). No ship date,
+   no asset list. `why`: "EA group, balanced (stock PR spread 0.4)";
+   refused: "EA group: stock PR spread 1.0 is over 0.5 (EA groups need a
+   balanced grid)", "EA group: no stock PR for car(s) 999 in car-pr.csv,
+   so its balance can't be checked", "EA group with no cars". The
+   remaining steps are for `PRR_` groups only. v1.4-v1.5: every EA group
+   was refused ("not a PRR_ group: clubs use PRR_ groups only") and none
+   was listed.
+4. **A `PRR_` group, shipped:** a ship date in `--clubs-groups-shipped` (or the group
    is in `uptake_ready`, then any tracked list counts), **and** at least
    one asset list first offered since then (`shipped_lists()`). Why
    otherwise: "no ship date in omp-group-shipped.csv: not in an asset
    update yet" or "shipped, but no asset update with it has been offered
    to phones yet".
-3. **Balanced or approved:** a `PRR_` group with stock PR spread <= 0.5
-   (`--clubs-car-pr`), or approved by staff (`groups` in the file). An EA
-   group always needs approval. `PRR_LMDH` (spread 1.18) needs approval.
-
-`why` lists every missing part, e.g. "shipped, but no asset update with it
-has been offered to phones yet; stock PR spread 1.18 over 0.5: needs staff
-approval". v1.1 and v1.2 also needed the global check (2. was "on every
+The stock PR spread (`--clubs-car-pr`) is a reference only (v1.4, Tom
+2026-12-07: every group is tested on the lap-time bench, #1433, #1435):
+`why` of a ready group is "PRR_ group, shipped", or "PRR_ group, shipped;
+stock PR spread 1.18 (wider than the 0.5 reference)" when the spread is
+over `PR_SPREAD_MAX` (0.5). `why` of a group that isn't ready names the
+first missing part. v1.0-v1.3 also needed "balanced or approved": a spread
+<= 0.5 or staff approval (`groups` in the file, `admin/groups`), and EA
+groups always needed approval. v1.1 and v1.2 also needed the global check (2. was "on every
 phone": `uptake_ready` or `group_uptake()` passing), which blocked every
 `PRR_` group (v1.3 above). In v1.0 an approval also
 skipped the phone check, and a `PRR_` group passed it only while the
@@ -231,54 +310,69 @@ new group) set it back to no for days, so groups phones had had for weeks
 dropped out. That is why `clubs/options` served `"groups": []` on
 2026-12-02 (the 2026-12-01 list with the #1270 groups is the newest).
 
-### 5a. Per entrant (v1.3)
+**Lists and names (v1.6).** `listed_groups()` feeds `group_list()`
+(`clubs/options`: `groups` ready, `waiting` not), `ready_groups()` (CC's
+me/rooms "create") and the staff view: every `PRR_` group of the asset
+set (ready or waiting) and the balanced EA groups; an unbalanced EA group
+is left out (it never becomes ready, and EA has about 395 groups).
+Sorted by name (case-folded), then key. Each row (`group_info()`) has
+`name` and `ea` (true for a non-`PRR_` key); staff rows give `shipped`
+null for EA groups. `group_title(key, cars)`:
 
-`member_group(key, member, phone=None)`: for a `PRR_` group, one of the
-member's phones (`Ctx.phones`, CC: `link_group`, lowest id first) must
-have **loaded** a list carrying the group, in the live `--asset-uptake`
-record (`Ctx.uptake`, CC: `ASSET_UPTAKE[0].data`, read under the lock):
+1. `PRR_` key: the prefix dropped, `_` as spaces (`PRR_F1_2020` "F1
+   2020", `PRR_GT3_2018_19` "GT3 2018 19"), as CC v7.19 did.
+2. EA key in `GROUP_NAMES`: `OMP_V1310_TOURNAMENT_006` "F1 2024",
+   `OMP_V800_TOURNAMENT_003` "GT4", `OMP_V1070_TOURNAMENT_005` "GT3",
+   `OMP_V1010_TOURNAMENT_005` "GTE" (the EA groups `docs/multiplayer.md`
+   names). Add a row when a new EA group is raced.
+3. Else from the cars (car-pr.csv names are "YEAR MAKE MODEL"): when
+   every car's name starts with a 4-digit year and they share the make
+   (the second word), "YEAR MAKE" if they also share the year ("2023
+   Porsche"), else "MAKE".
+4. Else the key with spaces ("OMP V900 TOURNAMENT 001").
 
-| A phone's record (`phone_state()`) | State |
-|---|---|
-| pack and restart of a list first offered at or after the ship date (and after `since`) | `loaded` |
-| offered such a list, not pack + restart yet | `offered` |
-| no row in such a list | `none` |
+CC v7.20's `group_title(key)` (rooms' `group_name` and `class`) gives the
+same name: for an EA key in `--omp-data` it asks clubs (`group_info`),
+else `rr3_clubs.group_title(key)`. The site (`prr_site/index.html`) shows
+`name` in the championship form's picker, the group notes and the
+championship page, and searches by name, key and car names; the Admin
+tab shows "key (name)". Older servers send no `name`: the key is shown.
 
-EA groups: always ok. No ship date, or uptake tracking off (`--asset-uptake
-off` or no asset update): nobody passes. With `phone` (the phone syncing
-at the window), that phone itself must be `loaded`, so a linked phone that
-never loaded the update doesn't get the group even when another of the
-member's phones did.
+### 5a. No per-entrant check (v1.5; per entrant in v1.3-v1.4)
 
-Where it is used:
+v1.5 removes `member_group()`, `phone_state()` and `group_loaded()`.
+Registering, an admin adding an entrant (`entry_problem()`), the car-list
+window (`window()`) and room open (`freeze()`) no longer read the
+`--asset-uptake` record per phone; nobody is left out "for the data
+update" and no such popup is queued. `window(member, now, phone=None)`
+still takes `phone` (CC v7.10-v7.17 pass the syncing phone) and ignores
+it; CC v7.18 no longer passes it, and `clubs_ctx` no longer gives
+`Ctx.phones`. API answers lose `group_loaded` (club admin dashboard) and
+`needs_update` (championship page `entrants[]`, dashboard
+`entrant_ids[]`). Rounds frozen under v1.3-v1.4 keep their stored
+`left_out` notes ("left out: needs the data update").
 
-| Where | What happens when the member doesn't pass |
-|---|---|
-| `register` (me/championships/…/register) | 409: "Your game hasn't loaded the data update with this championship's cars yet. Accept the download when RR3 starts, restart RR3, then register again." |
-| `entrant_add` (admin picks the entry list) | 409: "<name>'s game hasn't loaded the data update with this championship's cars yet: they accept the download when RR3 starts and restart RR3, then you add them again" |
-| `window()` (10536, from 10 min before the room opens) | no group: the normal schedule (member level, then the syncing phone) |
-| `freeze()` (room open) | left out, DNS, note "left out: needs the data update", popup "… Load the data update to race this round: accept the download when RR3 starts, then restart RR3." |
-| `champ_view` (public championship page) | the entrant shows "needs the data update" (`needs_update`; names only, no ids) |
-| `dashboard` (club admin) | `entrant_ids[].needs_update`; `group_loaded` = `{key: {"loaded": X, "members": Y}}` per `PRR_` group: "loaded by X of Y club members" in the championship form |
+**The gap (untested, #259):** a phone already in game when a new list
+ships may only be held on the download screen at its next game start,
+not at its next sync. Such a phone would lack a group first named while
+it stayed in game (#383: a missing group crashes the OMP card). Procedure
+(Tom 2026-12-07, #1269): a new group is first raced (OMP week or club
+round) at least a day after its list ships. No code enforces it.
 
-`entry_problem()` checks it after the blocklist and the build. The
-public `clubs/options` answer carries no per-member data.
-
-**Can the record show a phone that lost the update?** (Spec point 3: a
-phone that had the group and lost it, e.g. a reinstall, would keep the
-normal schedule, get a popup and count as DNS.) **No.** `AssetUptake`
-keeps the first time of each step per list and member (`setdefault` for
-`offered`, `list` and `pack`; `restart` only once), and the phone is
-offered a list at every game start whether or not it has it, so a
-reinstalled phone that downloads the same list again leaves no new mark.
-An offer of a **newer** list without a load is the normal wait for the
-next update (the phone keeps the older list, which carries the group), so
-it is not a loss either. A phone that lost the group therefore still
-passes until it loads a list again; it stays an untested assumption in
-#1269 that a phone keeps the group until it is offered a list again. What
-the window and the room open do re-check is everything the record can
-show: an entrant whose rows are gone (record reset) or whose only phones
-never loaded the list is left out as in the table above.
+**v1.3-v1.4 (for reference):** for a `PRR_` group, one of the member's
+phones (`Ctx.phones`, CC: `link_group`) had to have **loaded** (pack, then
+a game restart) a list first offered at or after the ship date and after
+`since`; with `phone` (the phone syncing at the window) that phone itself.
+No ship date or tracking off: nobody passed. Refusals: register 409 "Your
+game hasn't loaded the data update with this championship's cars yet.
+Accept the download when RR3 starts, restart RR3, then register again.",
+`entrant_add` 409 "<name>'s game hasn't loaded the data update …", the
+window served the normal schedule, room open left the entrant out (DNS,
+note "left out: needs the data update", popup "… Load the data update to
+race this round …"), pages marked "needs the data update" and showed
+"loaded by X of Y club members". The record could not show a phone that
+lost the group (a reinstall): `AssetUptake` keeps the first time of each
+step per list and member.
 
 ### 5b. The global check (staff and public rooms)
 
@@ -303,8 +397,10 @@ in its timer thread outside the lock (`clubs_group_verdicts()`), then
 `Clubs.set_uptake()` under the lock. A group that passes is written to
 `uptake_ready` (log `clubs: car group K is on every phone (...)`, a
 `group_on_phones` line in `--clubs-log`) and stays there. v1.3: clubs no
-longer need it; it is shown to staff (Admin tab: "on every phone since",
-or the current verdict as `on_phones_why`) for public rooms.
+longer need it (v1.5: no uptake check at all). v1.3-v1.7 showed it to
+staff (Admin tab: "on every phone since", or the current verdict as
+`on_phones_why`); v1.8 (2026-12-10) removed that: nothing read it. Only
+`uptake_ready` stays, as `group_ready`'s ship fallback.
 `set_uptake(verdicts, now, shipped)` also hands Clubs the ship dates
 (CC: `clubs_shipped(a)`, read in the timer thread outside the lock). `ASSETS_READY` (the newest list) is still worked out, logged when
 it changes and shown on the Admin tab; it no longer decides anything.
@@ -332,12 +428,13 @@ or the repo's table).
 **Site:** `clubs/options` lists `groups` (usable) and `waiting` (each with
 `why`); the championship form shows the waiting ones greyed out (disabled,
 the reason as the option's tooltip) and a "Car groups" list under it with
-every group's cars, stock PR and the reason. v1.3: on the club admin page
-each `PRR_` group also shows "loaded by X of Y club members" (the
-dashboard's `group_loaded`), the entry list marks "needs the data update",
-and the championship page's entry list too. The Admin tab lists every
-group with its verdict, the ship date, "on every phone since" (or the
-global verdict) and Approve.
+every group's cars, stock PR and the reason. v1.3-v1.4: on the club admin
+page each `PRR_` group also showed "loaded by X of Y club members" (the
+dashboard's `group_loaded`) and the entry lists marked "needs the data
+update" (gone in v1.5). The Admin tab lists every
+group with its verdict and the ship date (v1.3-v1.7 also "on every phone
+since" or the global verdict, gone in v1.8); v1.0-v1.3 also had Approve
+(gone in v1.4).
 
 **Search** (site only): the track and car group lists each have a search
 box above them that narrows the list as you type (every word must match).
@@ -360,6 +457,21 @@ handler then answers `schedule_reply(..., league=pay, group=key)`: fields
 the lib's numbering. The served league in `--omp-leagues` is not changed.
 Log: `(club round c-12-3-4: group PRR_GT3_2018_19, pay league 2)`.
 
+### 4a. Practice and Qualy (v1.7, #1524)
+
+Round keys `practice_min`, `qualy_min`, `grid_min`, `practice_laps`,
+`qualy_laps` (checked by `rr3_sessions.check_lengths`). With a Practice or
+a Qualy: `opens_at()` = the first phase (the entry's `open`, the car list
+window, the popups, the overlap checks), `race_open_at()` = start − gap
+(`phase()` "open" and the freeze); the freeze writes `order` (the grid,
+`Ctx.session_grid`); the entry carries `phases`, `fill` 30 and `grid` =
+`order`; `check_racing` skips run rooms (`phase` practice / qualy);
+`session_cfgs()` hands the round to `rr3_sessions`. v1.11: `order` is
+the Qualy order, then the club's grid mode (§3b). v1.9 (decision 24):
+the entry also carries `member_cars` (`Ctx.session_cars`, the entrants'
+per-round car picks from `rr3_sessions`). Full rules:
+[sessions-details.md](sessions-details.md) §6.
+
 ## 6. MP (`rr3_mp_server.py` v0.52)
 
 - `--custom-rooms-clubs` (default `data/rr3-custom-rooms-clubs.json`,
@@ -375,6 +487,10 @@ Log: `(club round c-12-3-4: group PRR_GT3_2018_19, pay league 2)`.
     entry leaves the clubs file, at most `CLUB_KEEP_MAX_S` (6 h) after its
     start; the live rooms carry `"round"`.
 - Log lines name the room `custom room c-12-3-4/0 (<room id>)`.
+- v0.72 (§3b): at the entry's `start`, `grid_order()` seats the phones in
+  the entry's `"grid"` order (slot = grid place; a linked phone takes its
+  member's place; phones not in it last, in join order) for any entry with
+  a `"grid"`, not only session race rooms; logged `grid <member>, ...`.
 
 ## 7. Settling and classification (spec point 5)
 
@@ -386,13 +502,26 @@ Log: `(club round c-12-3-4: group PRR_GT3_2018_19, pay league 2)`.
 - **Settle:** for such a match each player row keeps `code`, the raw
   FinishedMatch status code from the player's own report, else from
   another phone's (`resolve()` gives 0 for every DNF), and the record gets
-  `"round": true`. After the record is appended, `Clubs.on_record` copies
+  `"round": true`. **CC v7.44:** in every custom room's race (club rounds,
+  race sessions), a player whose **own** row has status 2 and a time CC
+  accepts (`omp_time_ok` for the player's laps) also gets `cut_ms` = that
+  time; the status stays `left` and nothing else in the record changes. After the record is appended, `Clubs.on_record` copies
   it into the round (`result_rows`):
   1. `finished` (CC's time checks passed): by time; laps = the race's;
   2. `running`: not finished, not `left` (quit), code not 3
      (disconnected), and at least one lap in MP's lap rows (`laps_ms` from
      `OmpLaps.join`): by laps completed (more first), then by the sum of
      its laps (when it completed its last lap);
+     **cut off** (v1.10, CC v7.44): a `left` row with `cut_ms` at or after
+     the first finisher's time is `running` too, with the note "cut off
+     30 s after the leader" (0 laps, last of the running, if MP has no lap
+     rows for it). The game's 30 s countdown after the winner
+     (`analysis/lap-limit.md` §6.7–6.8) stops the last car still racing,
+     and that phone's own row has status 2 with the winner's time + about
+     30 s (seen 2026-12-04, Richmond 25 laps: 650.583 s after a 620.483 s
+     win). `left` with no time, a time before the first finisher's, or no
+     finisher at all stays `dnf`. Untested assumption: a real quitter's
+     own row carries no time;
   3. `dnf`: the rest of the starters;
   4. `dns`: MP's noshow, entrants of the grid who never started, `out`
      and `left_out` (with the reason as `note`).
@@ -452,7 +581,7 @@ member ids; `public-hidden.txt` members are "Player"):
 | GET `/prr/api/...` | Answer |
 |---|---|
 | `clubs` | listed clubs: name, desc, members, joining, champs, next rounds |
-| `clubs/options` | `groups` (ready: key, cars with stock PR, spread, league, why), `waiting` (the same, not ready, with why; v1.1), `tracks` (track, name, circuit, course, time, seats; sorted by circuit, course, time of day; v1.1), `tracks_out` (track, name, why; v1.1), points presets, limits |
+| `clubs/options` | `groups` (ready: key, name and ea (v1.6), cars with stock PR, spread, league, why; balanced EA groups too, v1.6), `waiting` (the same, not ready, with why; v1.1), `tracks` (track, name, circuit, course, time, seats; sorted by circuit, course, time of day; v1.1), `tracks_out` (track, name, why; v1.1), points presets, limits |
 | `clubs/<id>` | a club (listed or not): owner, admins, `member_list` `[{name, role}]`, champs |
 | `championships/<club>-<champ>` | settings, entrants, calendar, standings, penalties, changes |
 | `championships/<club>-<champ>.ics` | `text/calendar`, one VEVENT per round not cancelled or dropped |
@@ -468,8 +597,8 @@ Logged in (cookie; POST needs `X-PRR: 1` and a JSON object of 4 KB at most):
 | POST `host/clubs` `{name, desc, listed, joining}` | host |
 | GET `clubs/<id>/admin` | club admin, staff: the dashboard, with member ids |
 | POST `clubs/<id>/admin/<action>` | club admin (owner for some), staff |
-| GET `admin/clubs` | staff: hosts, groups (ready, why, approved), every club |
-| POST `admin/hosts` `{member, grant}`, `admin/groups` `{key, approve}` | staff |
+| GET `admin/clubs` | staff: hosts, `PRR_` groups and balanced EA groups (v1.6; key, name, ea, ready, why, shipped, on every phone, spread), every club |
+| POST `admin/hosts` `{member, grant}` | staff (v1.4: `admin/groups` is gone, 404) |
 | POST `admin/clubs/freeze` `{club, frozen}`, `restore`, `delete`, `rename` `{club, champ?, name}` | staff |
 
 Club admin actions: `edit {desc, listed, joining}`, `approve`, `decline`,
@@ -478,7 +607,9 @@ Club admin actions: `edit {desc, listed, joining}`, `approve`, `decline`,
 must own fewer than 3; the old owner stays as an admin), `champ_create`,
 `champ_edit`, `champ_delete`, `champ_next`, `entrant_add`,
 `entrant_remove`, `round_create {champ, track, laps, start, lead
-(minutes), contact}`, `round_edit`, `round_cancel`, `round_reschedule`,
+(minutes), contact, grid_mode?, grid_n?, grid_manual?}`, `round_edit`,
+`round_grid {champ, round, grid_mode, grid_n, grid_manual}` (v1.11, until
+the room opens), `round_cancel`, `round_reschedule`,
 `round_drop`, `penalty_add {champ, round, member, type: time|dsq, ms,
 why}`, `penalty_remove {champ, round, index}`, `result_set {champ, round,
 member, status, time_ms | laps, why}`. A member is named by `member` (id)
@@ -494,7 +625,11 @@ championship in memory).
 Addresses: `#clubs`, `#club/<id>`, `#champ/<club>-<champ>`,
 `#round/<club>-<champ>-<round>`, `#clubadmin/<id>`; the Clubs tab sits
 after Rooms. Times are entered in UTC (a date and a time field, the local
-time shown under them) and shown in UTC and local time. The Admin tab
+time shown under them) and shown in UTC and local time. v1.11: the
+championship form has the default grid and top N; each round not yet open
+has a grid editor (mode, top N, the manual order with up / down buttons);
+the championship page shows the grid as a chip and each round's grid in
+the calendar; the round page has a "Starting grid" panel. The Admin tab
 (staff) starts with Clubs: hosts, car groups, all clubs. Layout after the
 mockup of 2026-11-30 (five pages); the mockup's "Seats" field is not there
 (the size comes from the cap and the track).
@@ -511,3 +646,12 @@ v6.93 / v1.1: also copy `tables/track-names.csv` and
 `onlinemp.dat.nct` went into every set) in the repo and on the box.
 Nothing changes for players until staff grant a host role. Choices made
 where the spec was silent are listed in the PR and on #1269.
+v7.16 / v1.4: copy `rr3_clubs.py` and `rr3_cc_server.py`; no new flag,
+no file to copy. The clubs file's `groups` (old approvals) is left as it
+is and ignored. A championship that already uses an EA group can no
+longer get new rounds or a next season (its group isn't usable); one
+with a wide `PRR_` group now can.
+v7.20 / v1.6: copy `rr3_clubs.py` and `rr3_cc_server.py` (and the site
+file); no new flag, no file to copy (`data/car-pr.csv` must hold the EA
+group's cars, as it does). A championship on an EA group within 0.5 can
+get rounds again; one over 0.5 stays refused.

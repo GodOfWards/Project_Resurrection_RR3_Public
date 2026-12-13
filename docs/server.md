@@ -108,6 +108,7 @@ back CC alone needs no older `rr3_attest.py` (v6.98 ignores
 | Start-up time, ghost check cache | [cc-start.md](cc-start.md) |
 | Memory (`mem:` line, caps) | [cc-memory.md](cc-memory.md) |
 | Connection limits (slots, keep-alive, listen queue) | [analysis/cc-overload.md](../analysis/cc-overload.md) |
+| Load on the box: memory levels off (~2.5–2.9 GB, no leak), CPU at ~91% of a core (profile open), fix proposals (#1653) | [analysis/cc-load.md](../analysis/cc-load.md) |
 | https on the CC port, our CA | [cc-https.md](cc-https.md), [analysis/cc-https.md](../analysis/cc-https.md) |
 | Security review (CC v5, MP v0.1x era) | analysis/server-safety.md |
 

@@ -514,7 +514,7 @@ v9 lib gives it back; `--parts trim --restore` gives the full-menu lib;
 (trim v9 added to its variants) and `check`: no overlaps. Not tested in game
 (#259).
 
-### trim v10 to v13
+### trim v10 to v15
 
 - v10 to v12 (issue #648): Championships › Season › Round › Add VP, the
   filter's second list of (prefix, suffix) pairs at `0xfed600`, 1,000 VP
@@ -532,6 +532,70 @@ v9 lib gives it back; `--parts trim --restore` gives the full-menu lib;
   gives develified exactly; `rr3_debug_menu_entries.py --kept`: the same
   48 static entries as v12; `contents()` reports `trim@v13`. Not tested in
   game.
+- v14 (issue #1473, Tom 2026-12-06): v13 plus two Car entries for the AI
+  lap-time bench ([ai-bench.md](../ai-bench.md)): `Car|ALL ONE CAR`
+  (entry 58, handler `0xa67fe0`, byte `game+0x16ea1`) and `Car|RANDOM
+  OPPONENT CARS: ` (59, `0xa68004`, byte `game+0x16ea2`; the label ends
+  with the value). What they do: [race-selector-car-pool.md](../../analysis/race-selector-car-pool.md)
+  §2.1–§2.3. Two prefixes, `Car|ALL ONE CAR` and `Car|RANDOM OPPONENT
+  CARS`, go after `Car|Load all LODs` in the filter's list
+  (`tools/asm/rr3_debug_menu_filter.s`): `FILTER14`, 228 of the slice's 256
+  words at `0xfecc00` (v13: 218); words 0–132 are v13's, the rest move by
+  ten. Same code, same pairs, no new site. Public builds get it too (Tom).
+  The two bytes live in the game object and are not saved: they reset
+  when the game restarts. Whether one left on carries into an OMP race
+  (the menu itself is hidden there, `menu` v2) is not tested.
+  Checks: the asm source rebuilt with llvm-mc / ld.lld gives `FILTER14`
+  word for word; filter test (v14 keeps both labels, `: NO` / `: YES`
+  too, and hides near misses; v13 and earlier hide them);
+  `--trim-version 13` gives main's v13 lib byte for byte and `--parts trim
+  --trim-version 13` on the v14 lib gives it back; `--parts trim
+  --restore` gives the full-menu lib; `--limited --restore` gives
+  develified exactly; `rr3_debug_menu_entries.py --kept`: 50 static
+  entries (v13's 48 plus 58, 59); `contents()` reports `trim@v14`;
+  `rr3_patch_sites.py update` (trim v14 added) and `check`. Not tested in
+  game.
+- v15 (issue #1473, Tom 2026-12-06): v14 with both bench entries
+  readable. Tom's screenshot (b64-alpha, trim@v14): ALL ONE CAR in a
+  very large font, RANDOM OPPONENT CARS ending at its colon. Two causes:
+  - **Text size:** every debug button sizes its text to fit its box.
+    The refresh sets the text with `0x14bafe4(button, text, -1)`; the
+    label's layout (`0x10d67bc`) searches for the largest size that fits,
+    and when the text would be under 0.3 of the box height (or holds a
+    newline) the label switches to its two-line mode (`+0x304` = 2,
+    latched by `+0x2d9`). So a short text like `ALL ONE CAR` (11
+    characters) fills the button, and a long one (`Remove Upgrades From
+    All Cars`) comes out small. No size per entry, no flag to set.
+  - **No value:** the menu refresh `0xe32728` gives entries 58, 59 (and
+    EA's 60 ALL HIGH LOD, 61 Load all LODs) no case: the first switch
+    (`0x4d9566`) sends them to `0xe32a7c`, then `0xe330ec` (entries up
+    to 185: only 43, 85, 86 have a case), the default `0xe334c8`, and
+    they reach `0xe32f10`, which sets the label's last part as it is.
+    Nothing is appended, in the full menu either; the `: ` of `RANDOM
+    OPPONENT CARS: ` is EA's, with no value after it.
+  - **Fix:** `0xe330ec` `cmp w22, #0x2b` → `b 0xfeeb0c` (`0x1406EE88`).
+    New code `menu_values` (`tools/asm/rr3_debug_menu_values.s`, 21
+    words and the four strings, `0xfeeb0c..0xfeeb98`, the last 140
+    bytes of cave `0xfedf4c..0xfeeb98`; `rr3_ai_bench.py` fills that
+    cave from the other end): w22 = 58 → byte `game+0x16ea1`, text
+    `One Car: ON` / `One Car: OFF`; w22 = 59 → `game+0x16ea2`, `Random
+    Opp: ON` / `Random Opp: OFF` (game = `[[GOT 0x1f6dc88]]`, as the
+    handlers `0xa67fe0` / `0xa68004` read it); then `b 0xe32f20`, where
+    the refresh calls `0x14bafe4` with `x1` = the text and frees its
+    own string. Any other entry runs the replaced `cmp` and goes on at
+    `0xe330f0`. x8–x11 are scratch there. The handlers already end in
+    the refresh, so a tap updates the text; opening the category runs
+    the refresh too. Labels, filter and pairs as v14.
+  Checks: the asm rebuilt with llvm-mc / ld.lld gives `VALUES_V15` word
+  for word; filter test (v15 keeps and hides the same labels as v14; the
+  refresh runs in an emulator from `0xe330ec` for entries 58 and 59 with
+  each byte 0 / 1 and reaches `0xe32f20` with the right text, other
+  entries reach `0xe330f0` with the replaced `cmp`'s flags; v14 leaves
+  both sites develified); `--trim-version 14` gives main's v14 lib byte
+  for byte and `--parts trim --trim-version 14` on the v15 lib gives it
+  back; `--limited --restore` gives develified exactly; `contents()`
+  reports `trim@v15`; `rr3_patch_sites.py update` and `check`. Not tested
+  in game.
 
 ## Keeping the settings between game starts (parts `settings` and `noskillcalc`)
 

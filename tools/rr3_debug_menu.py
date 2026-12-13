@@ -10,7 +10,7 @@ Two menus:
              Character entries and the Character > Wallet submenu, Web
              Browser|PRR Website, the Time submenu,
              Time Trials without Time Penalty, LTS, Quests > Reload jobs
-             data, eleven Car entries, the whole Car Market, five
+             data, thirteen Car entries, the whole Car Market, five
              Customisation entries and Party Play (trim v9: Unlock Everything and
              Unlock Next Series in a blue Character > Unlock submenu, Give
              driver levels and Clear money & gold plain entries, Car keeps
@@ -18,18 +18,20 @@ Two menus:
              v10: Championships > Season > Round > Add VP, v11/v12: 1,000
              VP per tap, v12 also in its label; trim v13: Career > Super
              Group > ... > Reset Events, every Set Progress row reset-only
-             and relabelled Reset Events), so
+             and relabelled Reset Events; trim v14: Car > ALL ONE CAR
+             and RANDOM OPPONENT CARS for the AI bench; v15: they read
+             "One Car: ON/OFF" and "Random Opp: ON/OFF"), so
              players can't reach the other entries (Cloudcell, Test Crash,
              Own All Cars, Give money, Remove Car, ...) nor switch time
              penalties off. v1 confirmed in game (b18, 2026-10-13), v2
-             confirmed in game (b47-beta, 2026-11-02); v3 to v13 not tested
+             confirmed in game (b47-beta, 2026-11-02); v3 to v15 not tested
              in game.
 Both keep AI Skill, Debug Race Selector ON/OFF and Override Server Time in
 files/doc/debug_menu_settings.dat (part `settings`),
 turn the game's skill recalculation off (part `noskillcalc`), take Hot
 Laps and Online Multiplayer Tournament out of the Debug Race Selector (part
-`modes`), keep the menu closed in OMP, LTS (WTT, TTC) and Time Trial races
-(part `menu` v2) and remove the pause menu's Fix Physics Steps (part
+`modes`), keep the menu closed, the ImGui debug overlay hidden and Tweakables shut in
+OMP, LTS (WTT, TTC) and Time Trial races (part `menu` v4) and remove the pause menu's Fix Physics Steps (part
 `nophysfix`), Win (part `nowin`) and Player AI (part `noplayerai`).
 
 How the menu opens: the release lib still contains the developer menu (317
@@ -61,7 +63,34 @@ Parts (default: all but `trim`; --limited adds `trim`; --parts picks some):
     0x10e8dfc  `ldrb w8, [x0, #0x561]` -> `mov w8, #1`: corner taps count.
     0x10e8ab4  skip the Java text box and the password, jump to the
                "already unlocked" path (0x10e8ba4) that opens the menu.
-    Versions (`check` knows both, `patch` writes the latest):
+    Versions (`check` knows all four, `patch` writes the latest):
+      v4  (issue #1498, Tom 2026-12-07) as v3, and in the same races the
+          Tweakables menu doesn't open. Its toggle 0x13bd268 creates it only
+          in a race (game state +0x1c0 == 1); 0x13bd298 `ldr w8, [x0,
+          #0x1c0]` -> `bl 0xfeea40` (tweak_gate, tools/asm/
+          rr3_debug_menu_tweak_gate.s, 4 words, cave 0xfedf4c..0xfeeb98),
+          which answers 1 only where menu_gate allows. This closes the
+          hardware-keyboard debug keys' route (0x109d3d8, 0x109d410, no
+          cheats check); opening Tweakables attaches a DebugCarPerformance
+          (stat overrides) to the player's car. The pause panel's Toggle
+          Tweakables was already blocked by v2. Closing an open Tweakables
+          menu is unchanged. Not tested in game. `--menu-version 3` writes
+          v3.
+      v3  (issue #1498 A1(b), anti-cheat, Tom 2026-12-07) as v2, and in the
+          same races the ImGui debug overlay (Toggle ImGui: Racers window
+          with its stat overrides, Attach Debug Performance, ...) is hidden
+          and takes no input, even when it was switched on before the race.
+          The check runs every frame where ImGui reads its switch:
+          0x10fa0bc (main menu bar 0x10fa070) and 0x10fa584 (per-window
+          begin 0x10fa53c, which every ImGui window goes through) `orr w8,
+          w8, w9` -> `bl 0xfecba0` (imgui_orr), and 0xcd5ee8 (touch handler
+          0xcd5e6c, which drops game touches while ImGui is on) `ldrb w8,
+          [x8]` -> `bl 0xfecba8` (imgui_ldrb). Both entries return the
+          flag unchanged where menu_gate allows and 0 where it blocks. Code:
+          tools/asm/rr3_debug_menu_gate_v3.s, v2's menu_gate in 36 words +
+          the two entries, the same 41-word slice 0xfecb10..0xfecbb4. The
+          switch byte (0x1fa2ba9) is left alone: ImGui comes back after the
+          race. Not tested in game. `--menu-version 2` writes v2.
       v2  (issue #635, anti-cheat, Tom 2026-11-10) 0x10e8dfc is `bl
           0xfecb10` (menu_gate, tools/asm/rr3_debug_menu_gate.s, 41 words,
           this tool's slice 0xfecb10..0xfecbb4 of the dead benchmark-table
@@ -102,7 +131,33 @@ Parts (default: all but `trim`; --limited adds `trim`; --parts picks some):
 
   trim  the menu shows only the entries below, as in the full debug menu;
         every other entry gets no button.
-    Versions (`check` knows all thirteen, `patch` writes the latest):
+    Versions (`check` knows all fifteen, `patch` writes the latest):
+      v15 (issue #1473, Tom 2026-12-06) as v14, with both bench entries
+          readable. Every debug button sizes its text to fit its box, so
+          EA's short "ALL ONE CAR" came out huge; and EA's menu refresh
+          (0xe32728) has no value case for entries 58 and 59, so neither
+          showed ON/OFF ("RANDOM OPPONENT CARS: " ended in a bare colon),
+          in the full menu either. The refresh's path for the entries up
+          to 185 it doesn't handle (0xe330ec `cmp w22, #0x2b`) -> `b
+          0xfeeb0c`: new code (tools/asm/rr3_debug_menu_values.s, 21
+          words + 4 strings, the last 140 bytes of cave 0xfedf4c..0xfeeb98)
+          sets entry 58's text to "One Car: ON/OFF" (byte game+0x16ea1)
+          and 59's to "Random Opp: ON/OFF" (game+0x16ea2), then joins the
+          refresh where it sets a text (0xe32f20); every other entry goes
+          on as before. Labels and filter as v14. Not tested in game.
+          `--trim-version 14` writes v14.
+      v14 (issue #1473, Tom 2026-12-06; docs/ai-bench.md) as v13, plus
+          two Car entries for the AI lap-time bench: ALL ONE CAR (entry
+          58, byte game+0x16ea1: every AI car takes the player's car, and
+          its stats come from car 0 in OPPONENTS 0xb0b048) and RANDOM
+          OPPONENT CARS (59, byte game+0x16ea2: each AI car gets a random
+          car from every desc, hidden and unreleased ones too;
+          analysis/race-selector-car-pool.md 2.2). Two prefixes, "Car|ALL
+          ONE CAR" and "Car|RANDOM OPPONENT CARS", after "Car|Load all
+          LODs" in the same list and slice (228 of 256 words). Both
+          switches live in the game object, not in a save. Public builds
+          get it too (Tom). Not tested in game. `--trim-version 13`
+          writes v13.
       v13 (issue #1139, Tom 2026-11-26; analysis/event-replay.md) as v12,
           plus a way to replay completed events. EA's Set Progress rows
           call 0xa6e548(menu, round(top slider x 100), stream): below the
@@ -425,7 +480,7 @@ Usage:
   rr3_debug_menu.py check LIB
   rr3_debug_menu.py patch IN OUT [--limited] [--parts menu,nosales,trim,settings,race,noskillcalc,modes,nophysfix,nowin,
                     noplayerai]
-                    [--menu-version {1,2}] [--settings-version {1,...,7}] [--trim-version {1,...,13}] [--restore]
+                    [--menu-version {1,2}] [--settings-version {1,...,7}] [--trim-version {1,...,15}] [--restore]
 IN may be gzipped; OUT is written uncompressed (or gzipped if it ends in .gz).
 The default full menu is build b23's menu; `--limited` is b18's. The older
 full menu without persistence (b10, b12; the old rr3_debug_menu.py) is
@@ -1342,6 +1397,90 @@ RESET_ONLY = [
 TRIM[13] = [site if site[0] != PAIRS_AT else
             (PAIRS_AT, PAIRS_DEVELIFIED, PAIRS13 + (0,) * ((PAIRS_END - PAIRS_AT) // 4 - len(PAIRS13)))
             for site in TRIM[12]] + RESET_ONLY
+# v14 (Tom, 2026-12-06, issue #1473, docs/ai-bench.md): v13 plus two Car
+# entries for the AI lap-time bench: ALL ONE CAR (entry 58, byte
+# game+0x16ea1: every AI car takes the player's car and its stats) and
+# RANDOM OPPONENT CARS (59, byte game+0x16ea2: each AI car gets a random car
+# from every desc in the data, hidden ones too). Two prefixes after
+# "Car|Load all LODs" in the same list and slice (v10's code, 228 of 256
+# words); the pairs and the rest stay as v13. Public builds get it too
+# (Tom, 2026-12-06).
+FILTER14 = (
+    0x39400029, 0x37000069, 0x91000429, 0x14000002, 0xF9400829, 0x1000026A,
+    0x3940014B, 0x34004F2B, 0xAA0903EC, 0x3840154B, 0x340000EB, 0x3840158D,
+    0x6B0D017F, 0x54FFFF80, 0x3840154B, 0x35FFFFEB, 0x17FFFFF6, 0xFC170FEC,
+    0x17F8E6A5, 0xB944E809, 0x1100052A, 0xB904E80A, 0x2A0903E0, 0xD65F03C0,
+    0x007C4941, 0x72616843, 0x65746361, 0x6E557C72, 0x6B636F6C, 0x6843007C,
+    0x63617261, 0x7C726574, 0x65766153, 0x6D616720, 0x68430065, 0x63617261,
+    0x7C726574, 0x696C6156, 0x65746164, 0x65737520, 0x61642072, 0x43006174,
+    0x61726168, 0x72657463, 0x7669477C, 0x72642065, 0x72657669, 0x76656C20,
+    0x00736C65, 0x72616843, 0x65746361, 0x6C437C72, 0x20726165, 0x656E6F6D,
+    0x20262079, 0x646C6F67, 0x61684300, 0x74636172, 0x577C7265, 0x656C6C61,
+    0x44007C74, 0x67756265, 0x63615220, 0x65532065, 0x7463656C, 0x5700726F,
+    0x42206265, 0x73776F72, 0x507C7265, 0x54005252, 0x7C656D69, 0x6D695400,
+    0x72542065, 0x736C6169, 0x616E457C, 0x4C656C62, 0x44657669, 0x54004E4F,
+    0x20656D69, 0x61697254, 0x467C736C, 0x6563726F, 0x72655620, 0x6E6F6973,
+    0x73655220, 0x54007465, 0x20656D69, 0x61697254, 0x467C736C, 0x6563726F,
+    0x61655320, 0x206E6F73, 0x65736552, 0x69540074, 0x5420656D, 0x6C616972,
+    0x6C437C73, 0x20726165, 0x6D726F46, 0x20616C75, 0x69532045, 0x70756E67,
+    0x6D695400, 0x72542065, 0x736C6169, 0x5454577C, 0x6954007C, 0x5420656D,
+    0x6C616972, 0x54547C73, 0x54007C43, 0x20656D69, 0x61697254, 0x537C736C,
+    0x74636570, 0x6E697461, 0x4C007C67, 0x007C5354, 0x73657551, 0x527C7374,
+    0x616F6C65, 0x6F6A2064, 0x64207362, 0x00617461, 0x7C726143, 0x204C4C41,
+    0x48474948, 0x444F4C20, 0x72614300, 0x616F4C7C, 0x6C612064, 0x4F4C206C,
+    0x43007344, 0x417C7261, 0x4F204C4C, 0x4320454E, 0x43005241, 0x527C7261,
+    0x4F444E41, 0x504F204D, 0x454E4F50, 0x4320544E, 0x00535241, 0x7C726143,
+    0x616D6144, 0x43206567, 0x43007261, 0x447C7261, 0x61726765, 0x43206564,
+    0x43007261, 0x527C7261, 0x69617065, 0x61432072, 0x61430072, 0x65527C72,
+    0x65766F6D, 0x67705520, 0x65646172, 0x72462073, 0x41206D6F, 0x43206C6C,
+    0x00737261, 0x7C726143, 0x6F6D6552, 0x55206576, 0x61726770, 0x20736564,
+    0x6D6F7246, 0x72614320, 0x72614300, 0x6D65527C, 0x2065766F, 0x00726143,
+    0x7C726143, 0x67676F54, 0x5620656C, 0x43005049, 0x4C7C7261, 0x20646E65,
+    0x00726143, 0x7C726143, 0x75746552, 0x41206E72, 0x43206C6C, 0x00737261,
+    0x20726143, 0x6B72614D, 0x007C7465, 0x74737543, 0x73696D6F, 0x6F697461,
+    0x6E557C6E, 0x6B636F6C, 0x6C6C4120, 0x73754300, 0x696D6F74, 0x69746173,
+    0x4C7C6E6F, 0x206B636F, 0x006C6C41, 0x74737543, 0x73696D6F, 0x6F697461,
+    0x6E457C6E, 0x656C6261, 0x72795420, 0x43007365, 0x6F747375, 0x6173696D,
+    0x6E6F6974, 0x616E457C, 0x20656C62, 0x65646952, 0x69654820, 0x00746867,
+    0x74737543, 0x73696D6F, 0x6F697461, 0x6E457C6E, 0x656C6261, 0x6F725020,
+    0x656C6966, 0x61500073, 0x20797472, 0x79616C50, 0x5250007C, 0x00007C52,
+)
+assert FILTER14[:133] == FILTER10[:133] and len(FILTER14) == 228
+TRIM[14] = [site if site[0] != FILTER8_AT else
+            (FILTER8_AT, FILTER8_DEVELIFIED, FILTER14 + (0,) * ((FILTER8_END - FILTER8_AT) // 4 - len(FILTER14)))
+            for site in TRIM[13]]
+# v15 (Tom, 2026-12-06, issue #1473): v14 with both bench entries readable.
+# Every debug button sizes its text to fit (GUI label 0x14bafe4 / layout
+# 0x10d67bc), so EA's short "ALL ONE CAR" came out huge, and EA's refresh
+# 0xe32728 has no value case for entries 58 and 59 (in the full menu either):
+# "RANDOM OPPONENT CARS: " ended in a bare colon. The refresh's path for
+# unhandled entries up to 185 (0xe330ec, `cmp w22, #0x2b`) -> `b 0xfeeb0c`
+# (tools/asm/rr3_debug_menu_values.s): for 58 and 59 it sets the text
+# "One Car: ON/OFF" / "Random Opp: ON/OFF" from the bytes the handlers flip,
+# every other entry goes on as before. Labels and the filter stay as v14.
+VALUES_AT = 0xFEEB0C                                        # cave 0xfedf4c..0xfeeb98, its last 140 bytes
+VALUES_DEVELIFIED = (
+    0xB94003E9, 0x910082EA, 0xB9000109, 0xF9400AA9, 0x3DC002A0, 0xF9000D09,
+    0x3C808100, 0xA900FEBF, 0xF90002BF, 0xF9400949, 0x3DC00140, 0x9100E10A,
+    0xF9001909, 0x3D800900, 0xF900E66A, 0x14000008, 0x910003E1, 0xAA1403E0,
+    0x940000C2, 0x394023E8, 0x36000068, 0xF9400FE0, 0x9438A3FB, 0xF94016C8,
+    0xF85F03A9, 0xEB09011F, 0x54000101, 0xA9474FF4, 0xA94657F6, 0xF9402FF7,
+    0xA944FBFD, 0xFD4023E8, 0x910203FF, 0xD65F03C0, 0x9438A3F7,
+)
+VALUES_V15 = (
+    0x7100EADF, 0x540000A0, 0x7100EEDF, 0x540000E0, 0x7100AEDF, 0x17F91174,
+    0x528DD429, 0x100001CA, 0x1000020B, 0x14000004, 0x528DD449, 0x3000020A,
+    0x1000026B, 0x72A00029, 0xF0007BE8, 0xF9464508, 0xF9400108, 0x38696908,
+    0x7100011F, 0x9A8A0161, 0x17F910F1, 0x20656E4F, 0x3A726143, 0x004E4F20,
+    0x20656E4F, 0x3A726143, 0x46464F20, 0x6E615200, 0x206D6F64, 0x3A70704F,
+    0x004E4F20, 0x646E6152, 0x4F206D6F, 0x203A7070, 0x0046464F,
+)
+assert VALUES_AT + 4 * len(VALUES_V15) == 0xFEEB98 and len(VALUES_DEVELIFIED) == len(VALUES_V15)
+BENCH_VALUES = [
+    (0xE330EC, (0x7100AEDF,), (0x1406EE88,)),               # refresh: cmp w22, #0x2b -> b 0xfeeb0c (menu_values)
+    (VALUES_AT, VALUES_DEVELIFIED, VALUES_V15),             # menu_values + its four strings
+]
+TRIM[15] = TRIM[14] + BENCH_VALUES
 TRIM_LATEST = max(TRIM)
 
 # part "modes" (issue #40): the Debug Race Selector no longer offers Hot Laps
@@ -1428,12 +1567,59 @@ MENU_GATE = (
     0xF94099AD, 0xB40000CD, 0xF94085AD, 0xB400008D, 0xB94031AE, 0x71001DDF,
     0x54000060, 0x52800028, 0xD65F03C0, 0x2A1F03E8, 0xD65F03C0,
 )
+# v3 (issue #1498 A1(b)): the same gate also hides the ImGui debug overlay.
+# tools/asm/rr3_debug_menu_gate_v3.s: v2's menu_gate in 36 words (same
+# checks; one `add x10, x10, #0x10, lsl #12` replaces three mov/movk pairs)
+# plus imgui_orr (0xfecba0) and imgui_ldrb (0xfecba8), same 41-word slice.
+# The ImGui main menu bar (0x10fa070) and the per-window begin every ImGui
+# window goes through (0x10fa53c) read the switch byte 0x1fa2ba9 OR'd with
+# a second flag 0x1fa2ba8 (no writer in the lib); the touch handler 0xcd5e6c
+# drops touches while the switch is on. In a race menu_gate blocks, all
+# three read 0: no ImGui drawn, the game takes the touches. Checked every
+# frame, so ImGui turned on before the race is hidden too.
+MENU_GATE_V3 = (
+    0xB0007C09, 0xF945612A, 0xF940014A, 0xB40000AA, 0xB944CD4B, 0x51000D6B,
+    0x7100157F, 0x54000369, 0xF942ED2A, 0xF940014A, 0xB40002CA, 0x9140414A,
+    0xF946C54C, 0xB400026C, 0xB94C794C, 0x7100619F, 0x54000240, 0xF949D14D,
+    0xB40001CD, 0x7100499F, 0x540000A1, 0xB94001AE, 0x5288DA4F, 0x6B0F01DF,
+    0x54000141, 0xF94099AD, 0xB40000CD, 0xF94085AD, 0xB400008D, 0xB94031AE,
+    0x71001DDF, 0x54000060, 0x52800028, 0xD65F03C0, 0x2A1F03E8, 0xD65F03C0,
+    0x2A090108, 0x14000002, 0x39400108, 0x35FFFB28, 0xD65F03C0,
+)
+IMGUI_ORR, IMGUI_LDRB = 0xFECBA0, 0xFECBA8
+IMGUI_SITES = [
+    (0x10FA0BC, (0x2A090108,), (0x97FBCAB9,)),              # menu bar: orr w8, w8, w9 -> bl 0xfecba0 (imgui_orr)
+    (0x10FA584, (0x2A090108,), (0x97FBC987,)),              # window begin: orr w8, w8, w9 -> bl 0xfecba0 (imgui_orr)
+    (0xCD5EE8, (0x39400108,), (0x940C5B30,)),               # touch handler: ldrb w8, [x8] -> bl 0xfecba8 (imgui_ldrb)
+]
+# v4 (issue #1498, Tom 2026-12-07): the Tweakables toggle 0x13bd268 creates
+# the Tweakables menu (which attaches a DebugCarPerformance to the player's
+# car, 0x14e4574) only while menu_gate allows. Its callers are the pause
+# panel's Toggle Tweakables (already blocked by v2) and the hardware-keyboard
+# debug keys (0x109d3d8, 0x109d410), which have no cheats check.
+# tools/asm/rr3_debug_menu_tweak_gate.s, 4 words at 0xfeea40 (cave
+# 0xfedf4c..0xfeeb98, its free part).
+TWEAK_GATE_AT = 0xFEEA40
+TWEAK_SITES = [
+    (0x13BD298, (0xB941C008,), (0x97F0C5EA,)),              # ldr w8, [x0, #0x1c0] -> bl 0xfeea40 (tweak_gate)
+    (TWEAK_GATE_AT, (0xF0FF9CC8, 0x3DC37100, 0xB90033FF, 0x3D800BE0),
+     (0xB941C008, 0x7100051F, 0x54FF0640, 0xD65F03C0)),     # ldr w8, [x0, #0x1c0]; cmp w8, #1; b.eq menu_gate; ret
+]
 MENU = {
     1: [(0x10E8DFC, (0x39558408,), (0x52800028,)),          # ldrb w8, [x0, #0x561] -> mov w8, #1
         MENU_OPEN],
     2: [(0x10E8DFC, (0x39558408,), (0x97FC0F45,)),          # ldrb w8, [x0, #0x561] -> bl 0xfecb10 (menu_gate)
         MENU_OPEN,
         (MENU_GATE_AT, MENU_GATE_DEVELIFIED, MENU_GATE)],
+    3: [(0x10E8DFC, (0x39558408,), (0x97FC0F45,)),          # as v2
+        MENU_OPEN,
+        (MENU_GATE_AT, MENU_GATE_DEVELIFIED, MENU_GATE_V3),
+        *IMGUI_SITES],
+    4: [(0x10E8DFC, (0x39558408,), (0x97FC0F45,)),          # as v3
+        MENU_OPEN,
+        (MENU_GATE_AT, MENU_GATE_DEVELIFIED, MENU_GATE_V3),
+        *IMGUI_SITES,
+        *TWEAK_SITES],
 }
 MENU_LATEST = max(MENU)
 
@@ -1494,6 +1680,10 @@ DESC = {
 MENU_DESC = {
     1: DESC["menu"],
     2: DESC["menu"] + ", except in OMP, online, LTS (WTT, TTC, Seasons) and Time Trial races",
+    3: DESC["menu"] + ", except in OMP, online, LTS (WTT, TTC, Seasons) and Time Trial races, where the ImGui "
+       "debug overlay is hidden too",
+    4: DESC["menu"] + ", except in OMP, online, LTS (WTT, TTC, Seasons) and Time Trial races, where the ImGui "
+       "debug overlay is hidden and the Tweakables menu doesn't open (debug keys included)",
 }
 TRIM_DESC = {
     1: "menu shows only Debug Race Selector, AI and Character",
@@ -1531,6 +1721,9 @@ TRIM_DESC = {
         "and our own PRR category",
     13: "as v12, plus Career > Super Group > ... > Reset Events; every Set Progress row is reset-only "
         "(slider ignored) and reads Reset Events",
+    14: "as v13, plus Car > ALL ONE CAR and Car > RANDOM OPPONENT CARS (thirteen Car entries)",
+    15: "as v13, plus Car > ALL ONE CAR and Car > RANDOM OPPONENT CARS (thirteen Car entries), shown as "
+        "\"One Car: ON/OFF\" and \"Random Opp: ON/OFF\"",
 }
 SETTINGS_DESC = {
     1: "AI Skill is kept in files/doc/debug_menu_settings.dat",
@@ -1678,7 +1871,9 @@ def main():
                    help=f"trim version to write (default: latest, {TRIM_LATEST}); 1: AI, Character and "
                         "Debug Race Selector only, filter in SetupSaleCheats")
     p.add_argument("--menu-version", type=int, choices=sorted(MENU), default=MENU_LATEST,
-                   help=f"menu version to write (default: latest, {MENU_LATEST}); 1: no block in online races")
+                   help=f"menu version to write (default: latest, {MENU_LATEST}); 3: Tweakables still open from "
+                        "the keyboard debug keys in gated races; 2: ImGui not hidden in "
+                        "gated races; 1: no block in online races")
     p.add_argument("--restore", action="store_true", help="put the develified instructions back")
     a = ap.parse_args()
 

@@ -606,8 +606,16 @@ settled race have one that resolves.
   "Player"; both with `pid` null (no link). In `me/matches` your own name
   is your real one.
 - `track_name`: from the OMP schedule's race names (`(file)` part cut);
-  the server has no other track-name table, so a track no longer in the
-  schedule has `null` and the site shows its id. `car_name`: from
+  since CC v7.26 (#1302), for an id the schedule doesn't name (a race
+  without `"name"`, a track no longer in the schedule, a room or selector
+  race elsewhere), from `tables/track-names.csv` (`--clubs-track-names`,
+  missing: the repo's table; `off`: schedule names only), named as clubs
+  name them: "Red Bull Ring GP (morning)". The schedule's name wins. The
+  start log says how many names were read and lists any schedule track
+  still unnamed (`track names: track N: no name, the site shows Track N`).
+  An id in neither is `null` and the site shows "Track N". The same names
+  serve `/live`, replays, `/prr/api/rooms`, the ROOMS panel and room
+  popups. `car_name`: from
   `--cars` (`car-index.csv`), else `null`.
 - `before` is a record id; an unknown one gives an empty page.
 
@@ -903,6 +911,19 @@ six class groups `PRR_GT3_2018_19`, `PRR_GT4_2018_19`, `PRR_GTE_2016_18`,
 key bytes + 4 + 4 = 20 bytes. A one-car group needs nothing else on the
 server: `omp_groups()` reads any count, and `check_classes()` (v6.22)
 accepts a class of one car (checked with this file, 2026-11-30).
+
+`PRR_GT3_2018_22` (319, 321, 376, 377, 483; #1270 decision 5 update, Tom
+2026-12-06) is group 13, after `PRR_DPI_LMP2_2017_18`: 4 + 15 key bytes +
+4 + 5 × 4 = 43 bytes. `apply` on EA's file gives 408 groups, 18,922 bytes:
+encrypted md5 `b0b102c9af2da24fd549d60a49a089c0`, decrypted
+`def34519e5ad5163a405bcf648775db8` (2026-12-06). It is the GT3 class from
+now on; `PRR_GT3_2018_19` (seven cars, shipped 2026-12-01) stays in the
+file, so phones keep it and a club championship saved with it still
+finds it in CC's `--omp-data`. Removing it later is a separate change.
+Its stock PR spread is 1.65, over the 0.5 rule; the exception rests on
+AI lap times (`docs/ai-bench.md`). Clubs `rr3_clubs.py` v1.3 listed it as
+needing staff approval, as `PRR_LMDH` (1.18); v1.4 (no staff approval)
+lets clubs use it once shipped, its spread shown as a reference.
 
 Delivery: the encrypted file goes into the box's asset set
 (`assets/data/onlinemp.dat.nct`, or first the tester set
@@ -1682,11 +1703,176 @@ CC answers each report at once. A phone that never loads is dropped by
 the grid timeout (§5l) for the whole room.
 
 **Not covered:** three leagues in one room; grid seats per track (MP
-uses `--max-players`, 22, which fits every track in the rotation); the
+uses `--max-players`, 22, which fits every track in the rotation; v0.56
+also needs the merged roster within the byte cap, §5n); the
 race page naming each class's league.
 
 Tests: `tools/tests/rr3_cc_merge_test.py`,
 `tools/tests/rr3_mp_server_test.py` `check_merge`.
+
+### 5n. Roster byte cap (`rr3_mp_server.py` v0.56, issue #1112 option B)
+
+Spec: issue #1112 (Tom, 2026-12-07). Research: `analysis/mp-player-limit.md`
+§8. Server only: every build, iPhones too. Untested in game.
+
+**Why.** The phone's receive loop reads at most 512 bytes of a datagram
+(`recvfrom` length 0x200 at 0x12e1fb8). The roster record (msg 6
+`LOBBY_SETTINGS` / msg 8 `LOBBY_START_RACE`, from the msg byte on, as
+`lobby_record()` builds it) starts 10 bytes into the datagram (Data
+header), so it must be **at most 502 bytes**. Past that the reader keeps
+the previous slot's values; two or more cut slots share a unique id and
+the match creation refuses them ("Duplicate players").
+
+**The count** (`roster_bytes(names, classes)`, next to `lobby_record()`):
+
+| Part | Bytes |
+|---|---|
+| header: msg, u32 flags, u32 me, i8 players, i8 slots | 11 |
+| per slot: used 1, name length 1, address flag 1, address 6, state 1, car 4, unique id 4, grid position 4 | 22 + name |
+| per slot with bit 11 (class number) | + 4 |
+| unused slot (a room of 1: the game takes 2 slots) | 1 |
+
+The car is always counted (cars come after the join; bit 5 is set once
+every phone has one). Bit 11 is counted when the room could get it
+(`room_classes()`: `--classes` on, not private, not detached), as
+`roster()` decides. The name is the one `player()` sends now: the
+leaderboard name, else the msg 19 name, else "Guest" (1–24 printable
+ASCII). `Server.roster_size(room, addrs)` applies it to a room's phones;
+`roster_over(room, addr)` gives the size with addr seated when that is
+over `ROSTER_MAX`, else 0.
+
+**Where it applies:**
+
+| Path | v0.55 | v0.56 |
+|---|---|---|
+| public OMP / Race Selector P2P (`join()`) | seat; lock at `room_max()` | the same, but when the joiner's slot doesn't fit, the room locks now without them (`lock()`, roster to its phones) and the joiner gets a new room. Log: `OMP join from A (member M, event E) doesn't fit the room (event E, league L): roster bytes (S/502); it locks at N, the phone gets a new room` |
+| two leagues' rooms (`merge_partner()`) | joined within `--max-players` | also only when the merged roster, bit 11 included, fits: else `not joined: a + b phones are over the roster bytes (S/502)` |
+| custom, site, club (`seat_custom()`) | first open room with a seat under `size`, else overflow (clubs: 47) | a room with a seat under `size` that the slot doesn't fit is passed over: its `size` drops to its phones (`custom room X/i (id): join from A (member M) over the roster bytes (S/502): size 22 -> 10`) and `fill()` runs, so a room without `start` starts; the joiner goes to the next room, an overflow room (`opened as overflow: the entry's rooms are full (roster bytes)`), or gets 47 when the entry has `"overflow": false` (`refused: room full: roster bytes (no overflow)`) |
+| invite (`join_private()`) | 47 when `size` phones are in | also 47 when the slot doesn't fit (`refused: room full: roster bytes (S/502)`), after the league, link-group and invite checks; `size` drops to the phones in it (`size 22 -> 10 (roster bytes)`) and `fill()` runs, since a private room waits for `size` phones |
+| send time (`roster()`) | as built | if a record is still over 502 (a name changed after the join), `fit_roster()` shortens the longest name by one character at a time (each kept at 1 or more) until it fits; one line per room: `roster S/502 bytes, longest names shortened by K character(s) to T bytes`. With the checks above it should never fire |
+| lock lines | `invite room R full (n): roster sent`, `custom room ... started with n phone(s): roster sent`; nothing for public rooms | the same + `, roster S/502 bytes`; public rooms: `OMP room (event E, league L) locked at N: roster S/502 bytes` |
+
+`room_max()` (grid seats, `--max-players`) still applies; the byte cap
+only decides below it. A size lowered for bytes is what `--private-rooms`
+and `--custom-rooms-live` show.
+
+**Room sizes** (every player with the same name length):
+
+| Names | Bytes per slot | Players | With bit 11 |
+|---|---|---|---|
+| 5 ("Guest") | 27 | 18 (497 bytes) | 15 (476) |
+| 8 | 30 | 16 (491) | 14 (487) |
+| 9 | 31 | 15 (476) | 14 (501) |
+| 24 | 46 | 10 (471) | 9 (461) |
+
+**Deploy:** `--max-players` back to 22 (the grid seats on every rotation
+track) once v0.56 runs; the byte cap decides below that. Box start line:
+Tom; recorded by the deploy coordinator.
+
+**Not covered:** the lib's 512-byte buffer itself (option D, a lib patch:
+0x12e1f84, 0x12e1fb0, 0x12e214c); #1488 (CC refusing StartMatch in big
+rooms). **Untested assumptions:** the 502-byte limit and the slot size
+come from static reading and a model of the reader (§8 of the analysis;
+the 500-byte (OK) and 673-byte (failed) datagrams fit it); the phone's
+other lobby messages stay well under 512 bytes.
+
+Test: `tools/tests/rr3_mp_server_test.py` `check_roster_bytes` (22
+phones with 24-character names in public, selector, merged, custom with
+and without overflow, and invite rooms; every record at most 502 bytes;
+every phone seated where there is overflow; the send-time guard).
+
+### 5o. Split messages: fmRUDP pieces (`rr3_mp_server.py` v0.57, issue #1112 option E)
+
+Spec: issue #1112 (Tom, 2026-12-07). Research: `analysis/mp-player-limit.md`
+§10 (static). Server only: no lib change, no build. Untested in game.
+
+**Why.** fmRUDP, the phone's reliable UDP layer, already splits its own
+reliable messages into 502-byte pieces (sender 0x1466e34) and joins
+pieces it receives (Data handler 0x1468ce0; the joined stream goes to
+the parser 0xbb2664). Until v0.56 MP sent every message in one piece, so
+a roster over 502 bytes was cut (§5n). If MP splits the same way, every
+phone reads a roster of any size.
+
+**The Data packet's flags byte** (header: u8 type 3, u32 connection id,
+u8 flags, u32 seq; then the piece):
+
+| Bit | Meaning |
+|---|---|
+| 0 (0x01) | first piece (not checked by the receiver) |
+| 1 (0x02) | last piece: the receiver joins every queued piece up to this seq |
+| 2 (0x04) | reliable (acked, ordered by seq) |
+
+| Message | Flags |
+|---|---|
+| one piece (MP before v0.57, every phone message seen) | 0x07 |
+| first piece | 0x05 |
+| middle piece | 0x04 |
+| last piece | 0x06 |
+| unreliable (positions, never split) | 0x03 |
+
+**What MP does** (`Server.data()`; it now returns a list of datagrams at
+every call site, `sends()` gives (addr, datagram) pairs):
+
+1. `split_for(conn)`: the piece size, `--split-size`, or 0 (one piece)
+   when splitting is off or `--split-members` is given and the
+   connection's member id (msg 29) isn't in it.
+2. A payload longer than that goes out as pieces of that size, the last
+   one shorter, each a Data packet with **its own consecutive sequence
+   number** (one `data()` call takes them all, so nothing else gets a
+   number in between). Flags as in the table.
+3. Each piece goes into `unacked` and is resent on its own (every
+   `RESEND_S`, at most `RESEND_MAX`), as before. A piece dropped after
+   `RESEND_MAX` leaves a gap: the phone waits at it, as it would for a
+   lost one-piece message. No new handling.
+4. One log line per split message:
+   `OMP msg 8 to A: 1111 bytes in 3 pieces (seq n..n+2)`.
+
+**The flags:**
+
+| Flag | Values |
+|---|---|
+| `--split-size N` | 0 = off (default; v0.56's packets byte for byte); **502** = on; 64–501 = test sizes (split small messages on purpose); 1–63 and over 502 refused at start (the phone reads at most 502 bytes a piece) |
+| `--split-members ID,ID,...` | member ids, comma-separated; needs `--split-size`. Only those members' connections get pieces; the others get one piece |
+
+The start line names the split size and the member list ("every phone"
+without `--split-members`).
+
+**The byte cap (§5n).** `split_room(addrs)` is true when every phone in
+addrs gets split messages. Such a room has no `ROSTER_MAX` budget:
+`roster_over()` returns 0, `merge_partner()` skips the byte check and
+`roster()` never shortens names. Only `room_max()` (grid seats,
+`--max-players`) limits it. Any other room (one phone not split) keeps
+v0.56's checks exactly, so a room of split members locks without a
+joiner who isn't one when the roster would pass 502.
+
+**Pieces from phones.** MP doesn't join incoming pieces (phones send
+small messages; every logged phone Data packet has 0x07 or 0x03). A
+Data packet with any other flags is logged once per connection
+(`sent a Data packet with flags 0x05 (seq s, n bytes): a piece of a
+split message? MP doesn't join pieces`) and handled as before.
+
+**Sizes:** 22 phones with 24-character names and bit 11 = 1111 bytes =
+3 pieces at 502; 43 phones = 2161 bytes = 5 pieces. Every datagram stays
+at most 512 bytes (540 with IP and UDP headers): no IP fragmentation.
+
+**Deploy:** default off, so deploying v0.57 needs no start-line change.
+In-game test 1: `--split-size 64 --split-members <two testers>`; test 2:
+the same members with a roster over 502 bytes; then `--split-size 502`
+for everyone with `--max-players 22` once #1488 holds with a big room.
+Box start line: Tom; recorded by the deploy coordinator.
+
+**Untested assumptions:** all of §10 of the analysis (static): the phone
+joins MP's pieces like its own; bit 0 isn't checked; no limit on the
+joined size. iPhones run the same fmRUDP code (iOS binary not read).
+
+Test: `tools/tests/rr3_mp_server_test.py` `check_split` (503, 1004, 1111
+and 2161 bytes at 502, and test sizes at 64: piece count, sizes, flags,
+consecutive seqs, `unacked`; a Python copy of the phone's join rule in
+any arrival order gives the payload back; `--split-members`; an
+all-split room seats 22 phones with 24-character names and bit 11 and
+merges 5 + 5; a mixed room keeps the v0.56 cap; incoming pieces logged
+once; `--split-size 0` gives v0.56's one 0x07 packet; bad flag values
+refused).
 
 ## 6. Race Now without a social log-in (`rr3_omp.py`)
 

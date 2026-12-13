@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Checks ios/tools/rr3_ios_omp_leaguecard.py (the iOS port of
-tools/rr3_omp_leaguecard.py v6 and v7, `omp-leaguecard@v6` / `@v7`, issues
-#961, #1109) on a synthetic file, then runs the new code and i00's own code around each
+tools/rr3_omp_leaguecard.py v6, v7 and v8, `omp-leaguecard@v6` / `@v7` /
+`@v8`, issues #961, #1109, #1584) on a synthetic file, then runs the new code and i00's own code around each
 site in an arm64 emulator (unicorn). i00's words are read from the i00
 file and written below. No game file needed.
 
@@ -15,6 +15,12 @@ file and written below. No game file needed.
   files; v7: the two hooks reach load_tab / rooms_tap, the code and URL
   slot end inside A1 with 0x101ae2ffc zero, the default and a --rooms-url
   URL are written and read back, unusable URLs refused;
+- v8: refused on a file without prr-login@v5 (rr3_ios_prr_login.py v1.3),
+  written over it (any --url-base), v6 <-> v7 <-> v8 and restore; only
+  rooms_tap's `bl open_rooms` changes in v7's code, open_rooms_login after
+  the URL slot (0x101ae2ffc still zero) is what
+  asm/rr3_ios_omp_leaguecard_rooms_login.s builds; v7's default bytes
+  still pinned;
 - v7's tab-bar load in i00's constructor (0x1001bca0c..0x1001bca28): ours
   into the card (one load) when present, else ours then EA's
   OnlineMultiplayerTopBarButton.xml with the same x0 and x2; w0 at the
@@ -23,7 +29,11 @@ file and written below. No game file needed.
 - v7's ROOMS tap (id 1700000030): cc::LaunchInternalBrowser 0x10170a980
   called once with long iOS std::strings over the URL and "ROOMS", then
   the handler's exit with sp, x19 and x29 unchanged; i00 and v6 open
-  nothing; every other tap as v6, for v6 and v7;
+  nothing; every other tap as v6, for v6, v7 and v8;
+- v8's ROOMS tap: login_rooms (0x102b50f54) called once; WebBrowserManager
+  (core [0x103287ff0] vfunc +0x30) +0xa9 set -> nothing else opens; 0, no
+  browser or no core -> v7's open_rooms (the URL and "ROOMS"); then the
+  handler's exit with sp, x19 and x29 unchanged;
 - no byte shared with any other tool of rr3_ios_build.TOOLS patched
   i15-style (debug-menu settings v12, trim v17, every port incl. prr-tile
   and no-gplay's update, every tool patched):
@@ -84,6 +94,7 @@ from unicorn import arm64_const as A  # noqa: E402
 
 ASM = os.path.join(HERE, "..", "asm", "rr3_ios_omp_leaguecard.s")
 ASM_ROOMS = os.path.join(HERE, "..", "asm", "rr3_ios_omp_leaguecard_rooms.s")
+ASM_ROOMS_LOGIN = os.path.join(HERE, "..", "asm", "rr3_ios_omp_leaguecard_rooms_login.s")
 X = lambda i: getattr(A, f"UC_ARM64_REG_X{i}")  # noqa: E731
 SP, PC = A.UC_ARM64_REG_SP, A.UC_ARM64_REG_PC
 
@@ -107,7 +118,7 @@ SPONSOR_CODE = bytes.fromhex(
     "ea0740f93f01007148b1889a48fdffb5d46f01b094823991880240f9084140910041029101008052082cef97f30300aa"
     "f404f2972256f097e10300aae00313aaa402f297c00000b5880240f9084140910041029101008052063bef97f30300aa"
     "545d0b94e10313aaef5e0b94e85fc03968fbff36e00340f9ae5f7894fd7b43a9f44f42a9ff030191c0035fd6")
-assert TAB_CODE[T.TAB_LOAD - TAB_AT:][:4] == T.sites(7)[-2][1]
+assert TAB_CODE[T.TAB_LOAD - TAB_AT:][:4] == T.sites(7)[-3][1]
 for a, old, _ in T.SITES[:7]:
     for at, code in ((TAP_AT, TAP_CODE), (LIST_AT, LIST_CODE), (DRAW_AT, DRAW_CODE),
                      (SETUP_AT, SETUP_CODE), (SPONSOR_AT, SPONSOR_CODE), (TAB_AT, TAB_CODE)):
@@ -129,7 +140,9 @@ HEAP, STACK, FIND_STUB, RET = 0x20000000, 0x21000000, 0x22000000, 0x22001000
 CARD, OMP, ROOT, VT = 0x20000000, 0x20010000, 0x20020000, 0x20030000
 COMP0, STR0 = 0x20100000, 0x20400000
 TIME_OBJ, TRACKS_OBJ = 0x20800000, 0x20810000
-STUBS = (SETTEXT, SETVIS, SETSPRITE, NOW, GETTEXT, TRACK, 0x10044ECC8, 0x100536FF0, BROWSER)
+STUBS = (SETTEXT, SETVIS, SETSPRITE, NOW, GETTEXT, TRACK, 0x10044ECC8, 0x100536FF0, BROWSER, T.LOGIN_ROOMS)
+CC_INSTANCE = 0x103287FF0              # cc::Cloudcell core pointer (as 0x10170a9a0)
+CORE, CORE_VT, WB, WBGET = 0x20900000, 0x20901000, 0x20902000, FIND_STUB + 0x800
 
 
 def cstr(mu, a):
@@ -175,7 +188,7 @@ def machine(patched, url=T.ROOMS_URL):
     ver = T.LATEST if patched is True else patched
     mu = Uc(UC_ARCH_ARM64, UC_MODE_ARM)
     pages = {a & ~0xFFFF for a in (TAP_AT, LIST_AT, DRAW_AT, SETUP_AT, SPONSOR_AT, T.CAVE_A, T.CAVE_B,
-                                   TODAY, TIME_PTR, 0x103251E60) + STUBS}
+                                   TODAY, TIME_PTR, 0x103251E60, CC_INSTANCE) + STUBS}
     pages |= {a & ~0xFFFF for a in (0x100730588, 0x100731480, 0x10001D544, 0x100024020, 0x1000DA3D8,
                                     0x10006E894, 0x1000D9AA8, 0x100027C48, 0x100730BFC, 0x102270F08)}
     for p in pages:
@@ -386,8 +399,15 @@ def fill_test():
     print("  fill: titles, tracks, counters, locks and races left, timer, count; unsynced; today's layout")
 
 
-def tap(patched, ident, name, synced=True, f41=0, omp=True, opened=None, url=T.ROOMS_URL):
+def tap(patched, ident, name, synced=True, f41=0, omp=True, opened=None, url=T.ROOMS_URL,
+        login_opens=False, browser=True, core=True):
+    """login_opens: v8's login_rooms opens the browser (WebBrowserManager +0xa9 = 1);
+    browser / core: False = vfunc +0x30 returns 0 / no core."""
     mu = machine(patched, url)
+    mu.mem_write(CC_INSTANCE, struct.pack("<Q", CORE if core else 0))
+    mu.mem_write(CORE, struct.pack("<Q", CORE_VT))
+    mu.mem_write(CORE_VT + 0x30, struct.pack("<Q", WBGET))
+    mu.mem_write(WB + 0xA0, bytes(0x20))
     heap = Mem(mu, STR0)
     comp = COMP0
     mu.mem_write(comp + 0x34, struct.pack("<I", ident))
@@ -413,6 +433,18 @@ def tap(patched, ident, name, synced=True, f41=0, omp=True, opened=None, url=T.R
             opened.append((std_read(mu, x0), std_read(mu, x1)))
             scramble(mu)
             mu.reg_write(PC, mu.reg_read(X(30)))
+        elif addr == T.LOGIN_ROOMS:                 # prr-login@v5's login_rooms
+            assert mu.reg_read(SP) % 16 == 0
+            opened.append("login_rooms")
+            if login_opens:
+                mu.mem_write(WB + 0xA9, b"\x01")
+            scramble(mu)
+            mu.reg_write(PC, mu.reg_read(X(30)))
+        elif addr == WBGET:                         # core vfunc +0x30: cc::WebBrowserManager
+            assert mu.reg_read(X(0)) == CORE
+            scramble(mu)
+            mu.reg_write(X(0), WB if browser else 0)
+            mu.reg_write(PC, mu.reg_read(X(30)))
         elif addr in stops:
             end.append(stops[addr])
             mu.emu_stop()
@@ -424,7 +456,7 @@ def tap(patched, ident, name, synced=True, f41=0, omp=True, opened=None, url=T.R
 
 
 def tap_test():
-    for v in (6, 7):
+    for v in (6, 7, 8):
         tap_cases(v)
     rooms = T.ROOMS_ID
     for v in (False, 6):
@@ -441,6 +473,21 @@ def tap_test():
     assert tap(7, rooms, b"ONLINE_MP_LEAGUE_BTN_1")[0] == "exit"   # the id wins
     print("  v7 ROOMS tap: the internal browser with the URL and \"ROOMS\", then the handler's exit; "
           "i00 and v6 open nothing")
+    # v8: login_rooms; the public page only when the browser didn't open
+    public = (T.ROOMS_URL.encode(), b"ROOMS")
+    for kw, want in ((dict(login_opens=True), ["login_rooms"]),
+                     (dict(), ["login_rooms", public]),
+                     (dict(browser=False), ["login_rooms", public]),
+                     (dict(core=False), ["login_rooms", public])):
+        got = []
+        assert tap(8, rooms, b"PRR_ROOMS_BTN", opened=got, **kw)[0] == "exit", kw
+        assert got == want, (kw, got)
+    got = []
+    assert tap(8, rooms, b"X", opened=got, url=url)[0] == "exit" and got == ["login_rooms", (url.encode(), b"ROOMS")]
+    got = []
+    assert tap(8, rooms + 1, b"PRR_ROOMS_BTN", opened=got, login_opens=True)[0] == "exit" and got == []
+    print("  v8 ROOMS tap: login_rooms; browser open (+0xa9) -> done, else (or no browser / core) v7's "
+          "public page; then the handler's exit")
 
 
 def tap_cases(patched):
@@ -628,8 +675,8 @@ def rooms_tool_test():
                 "https://", "https:///rooms"):                  # no host: refused since #1366
         u.refuses(lambda: c.patch(T, bytearray(orig), ["omp-leaguecard"], u.args(rooms_url=bad)), bad)
     # #1366: the default bytes pinned (v7, v6); a URL at the 127-character limit
-    for v, sha in ((7, "b5f88097e4aced21e0e738bec573f77c5bda9b418bce3171721928196a41a94b"),
-                   (6, "c43449717bd00918d7c15c4e3e02f66f629c4389e026d965282367cd760909a6")):
+    for v, sha in ((7, "bfe3d8364f0b999c38d4fc3fc6d1cc498f83c65d7a6e9d1d8c109e5064f8a75b"),
+                   (6, "c411861650f3293ab67ec374cf678bff4173aa23088b48f7e14b07dfd399cd7f")):
         assert u.default_sha256(T, u.args(version=v, rooms_url=None)) == sha, v
     longest = "https://rr3.example.org/" + "r" * 103
     assert len(longest) == T.ROOMS_URL_SIZE - 1 == 127
@@ -649,11 +696,62 @@ def rooms_tool_test():
     print("  v7 tool: v6 <-> v7, --rooms-url written and read back, bad URLs refused, hooks -> routines")
 
 
+def login_file():
+    """A synthetic file with this tool's and prr-login's sites, prr-login@v5 patched."""
+    import rr3_ios_prr_login as L
+    d = c.fake([T, L])
+    c.patch(L, d, ["prr-login"], u.args(login_version=5, url_base=None))
+    return d, L
+
+
+def v8_tool_test():
+    # v8 needs prr-login@v5
+    for lv in (None, 4):
+        d = c.fake([T, __import__("rr3_ios_prr_login")])
+        if lv:
+            c.patch(sys.modules["rr3_ios_prr_login"], d, ["prr-login"], u.args(login_version=lv, url_base=None))
+        e = bytes(d)
+        u.refuses(lambda: c.patch(T, d, ["omp-leaguecard"], u.args()), f"v8 without prr-login@v5 ({lv})")
+        assert bytes(d) == e, "written on a refusal"
+        c.patch(T, d, ["omp-leaguecard"], u.args(version=7))           # v7 needs nothing
+        assert c.contents(T, d) == "omp-leaguecard@v7"
+    d, L = login_file()
+    orig = bytes(d)
+    for v in (8, 7, 8, 6, 8):
+        c.patch(T, d, ["omp-leaguecard"], u.args(version=v))
+        assert c.contents(T, d) == f"omp-leaguecard@v{v}", (v, c.contents(T, d))
+    c.patch(T, d, ["omp-leaguecard"], u.args(), restore=True)
+    assert bytes(d) == orig
+    c.patch(L, d, ["prr-login"], u.args(login_version=5, url_base="http://10.0.0.2:8080"))
+    c.patch(T, d, ["omp-leaguecard"], u.args(rooms_url="http://10.0.0.2:8080/rooms"))
+    assert c.contents(T, d) == "omp-leaguecard@v8" and T.url_of(d) == "http://10.0.0.2:8080/rooms"
+    assert L.contents(d) == "prr-login@v5 url=http://10.0.0.2:8080"
+    # the code: one word of v7's, open_rooms_login after the slot
+    s7, s8 = {a: n for a, _, n in T.sites(7)}, {a: n for a, _, n in T.sites(8)}
+    r7, r8 = s7[T.ROOMS], s8[T.ROOMS]
+    diff = [i for i in range(len(r7)) if r7[i] != r8[i]]
+    assert set(diff) <= set(range(0x54, 0x58)) and diff, diff
+    wd = struct.unpack_from("<I", r8, 0x54)[0]
+    assert wd >> 26 == 0x25 and T.OPEN_ROOMS_CALL + ((((wd & 0x3FFFFFF) ^ 0x2000000) - 0x2000000) << 2) \
+        == T.OPEN_ROOMS_LOGIN
+    assert s8[T.OPEN_ROOMS_LOGIN] == T.ROOMS_LOGIN_V8 and s7[T.OPEN_ROOMS_LOGIN] == bytes(len(T.ROOMS_LOGIN_V8))
+    assert T.OPEN_ROOMS_LOGIN + len(T.ROOMS_LOGIN_V8) <= T.CAVE_A_END
+    assert c.get(d, T.CAVE_A_END, 4) == bytes(4)
+    assert L.LOGIN_ROOMS == T.LOGIN_ROOMS
+    d, _ = login_file()
+    c.patch(T, d, ["omp-leaguecard"], u.args())
+    assert u.default_sha256(T, u.args(version=7, rooms_url=None)) \
+        == "bfe3d8364f0b999c38d4fc3fc6d1cc498f83c65d7a6e9d1d8c109e5064f8a75b"   # v7 unchanged
+    print("  v8 tool: refused without prr-login@v5, v6 <-> v7 <-> v8, restore, one word of v7's code, "
+          "open_rooms_login after the slot")
+
+
 def tool_test():
-    u.round_trip(T, u.args(), "omp-leaguecard@v7")
+    u.round_trip(T, u.args(version=7), "omp-leaguecard@v7")
     u.round_trip(T, u.args(version=6), "omp-leaguecard@v6")
     u.foreign(T)
     rooms_tool_test()
+    v8_tool_test()
     for a, _, new in T.sites(6)[:5]:
         wd = struct.unpack("<I", new)[0]
         dst = a + ((((wd & 0x3FFFFFF) ^ 0x2000000) - 0x2000000) << 2)
@@ -693,8 +791,18 @@ def tool_test():
             assert open(bn, "rb").read() == T.ROOMS_V7 + bytes(T.ROOMS_URL_SIZE), "rooms asm != embedded code"
             if shutil.which("llvm-nm"):
                 nm = subprocess.run(["llvm-nm", e], capture_output=True, text=True).stdout
-                for name, at in (("load_tab", T.ROOMS), ("rooms_tap", T.ROOMS_TAP), ("s_url", T.ROOMS_URL_AT)):
+                for name, at in (("load_tab", T.ROOMS), ("rooms_tap", T.ROOMS_TAP), ("s_url", T.ROOMS_URL_AT),
+                                 ("open_rooms", T.OPEN_ROOMS)):
                     assert f"{at:016x} T {name}" in nm, name
+        lsyms = dict(LOGIN_ROOMS=T.LOGIN_ROOMS, CC_INSTANCE=CC_INSTANCE, OPEN_ROOMS=T.OPEN_ROOMS)
+        with tempfile.TemporaryDirectory() as tmp:
+            o, e, bn = (os.path.join(tmp, n) for n in ("rl.o", "rl.elf", "rl.bin"))
+            subprocess.run([tools[0], "-triple=aarch64", "-filetype=obj", ASM_ROOMS_LOGIN, "-o", o], check=True)
+            subprocess.run([tools[1], f"-Ttext={T.OPEN_ROOMS_LOGIN:#x}"]
+                           + [f"--defsym={k}={v:#x}" for k, v in lsyms.items()]
+                           + ["-e", "open_rooms_login", "-o", e, o], check=True)
+            subprocess.run([tools[2], "-O", "binary", "--only-section=.text", e, bn], check=True)
+            assert open(bn, "rb").read() == T.ROOMS_LOGIN_V8, "rooms login asm != embedded code"
     else:
         print("  (llvm-mc / ld.lld / llvm-objcopy missing: asm build not checked)")
     print("  tool: round trip, foreign bytes refused, hooks -> routines, code in A1/A2, asm = embedded code")
@@ -713,7 +821,7 @@ EXTRA = {                                   # options some tools need (as in ios
 
 
 def overlap_test():
-    """Every other iOS tool patched with its defaults (i15-shaped): v6 and v7 leave their bytes alone."""
+    """Every other iOS tool patched with its defaults (i15-shaped): v6, v7 and v8 leave their bytes alone."""
     sys.path.insert(0, os.path.join(HERE, "..", "mods"))
     import rr3_ios_build as B
     others = [t for t in B.TOOLS if t is not T]
@@ -741,13 +849,14 @@ def overlap_test():
     assert before["prr-tile"] == "prr-tile@v1"
     assert not skipped, skipped
     assert "update" in before["no-gplay"], before["no-gplay"]
-    for v in (7, 6, 7):
+    assert before["prr-login"] == "prr-login@v5", before["prr-login"]
+    for v in (8, 7, 6, 8, 7):
         c.patch(T, d, list(T.PARTS), u.args(version=v))
         assert c.contents(T, d) == f"omp-leaguecard@v{v}"
         assert {t.NAME: c.contents(t, d) for t in others} == before, v
     c.patch(T, d, list(T.PARTS), u.args(), restore=True)
     assert c.contents(T, d) == "" and {t.NAME: c.contents(t, d) for t in others} == before
-    print(f"  overlap: no byte shared with the {len(others)} other tools (v6, v7)"
+    print(f"  overlap: no byte shared with the {len(others)} other tools (v6, v7, v8)"
           + (f"; not patched here: {', '.join(skipped)}" if skipped else ""))
 
 

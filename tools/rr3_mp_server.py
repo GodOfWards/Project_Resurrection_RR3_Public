@@ -77,7 +77,9 @@ phone claiming a member id already in the room (or one of the no-member
 ids) is sent as a phone without one: no member name, a slot id.
 
 Our own Data packets are reliable: resent every second until the game
-acks them (at most 10 times). Layouts and the handshake:
+acks them (at most 10 times). Since v0.57, with --split-size N, a reliable
+message over N bytes goes out as fmRUDP pieces (flags 0x05, 0x04 ..., 0x06;
+consecutive sequence numbers), each resent on its own. Layouts and the handshake:
 analysis/online-multiplayer.md, "Q2 (part)" and "Q11" sections.
 --record-only answers nothing (as v0.1).
 
@@ -127,6 +129,32 @@ and keep-alives in a "datagrams:" line instead of printing each;
 control messages past --control-rate per 10 s are counted (--control-mode
 log) or ignored (enforce); a range admit past --range-admit-max distinct
 IPs is logged (--range-admit-mode log) or refused (enforce).
+
+Position stats (v0.66, issue #1638, analysis/omp-netcode.md): from a
+room's launch time, MP counts each phone's positions (12) and prints one
+"OMP positions:" line per phone when it finishes (a real 14), leaves (15)
+or drops (Abort or silence): positions received and per second, the mean
+and largest gap between arrivals, gaps over 400 ms and over 1 s, positions
+lost on the way to MP (gaps in the phone's own unreliable sequence,
+0x1467088 `conn+0x1b0`), out of order, and over --relay-rate. The room,
+slot and member id; no IP. A phone with no position since the launch gets
+the line too ("0 received").
+
+Relay delay (v0.69, issue #1638): for those positions, the time from the
+datagram reaching the box to MP sending its copies to the other phones.
+Once every phone of the room has its "OMP positions:" line, one "OMP relay
+delay:" line per race: positions timed, receive -> send p50, p95 and max
+(MP's own loop), and, where the system gives the kernel's arrival time
+(Linux, SO_TIMESTAMPNS), the time the datagram waited in the socket before
+MP read it, and both together. No IP.
+
+Receive buffer (v0.70, issue #1638): --rcvbuf BYTES (default 4 MiB, 0 =
+the system's) is asked for on both ports (SO_RCVBUF), so a pause in MP's
+loop delays datagrams instead of dropping them (the Linux default, 208 KB,
+holds about a second of a busy hour). MP prints what the system gave; Linux
+caps it at net.core.rmem_max, and then MP prints the sysctl that allows it:
+  sudo sysctl -w net.core.rmem_max=4194304
+(and the same line in /etc/sysctl.d/ to keep it after a reboot).
 
 Admit file (v0.25, issue #452): --admit-file FILE, the file
 rr3_cc_server.py writes with --build-admit-file. The master's hello and the
@@ -199,7 +227,9 @@ with track and laps null, "isolated": true), so rr3_cc_server.py v5.98
 keeps all of them off the OMP results and the site.
 
 Race replays (v0.33, issue #691; analysis/omp-replays.md): each public OMP
-race (not invite or selector rooms) is recorded from its race start (8) to
+race, club round (v0.52), invite room (v0.59, "private": true in the
+header) and custom room (v0.64, "private" too; not a session's Practice
+or Qualy runs; not selector rooms) is recorded from its race start (8) to
 the end (every phone finished, left or gone; or 120 s without data; at
 most 30 min) in --replays (default data/replays) as
 YYYY-MM-DD/<race id>.rpl.gz: one JSON header line (event, league, start
@@ -207,7 +237,9 @@ time in Unix ms, players with slot, member id, name and car), then one
 record per relayed 12, 14, 15, 35, 54 and 57 and the launch time (61):
 <BBI kind, slot, ms since the start> + the message without its type byte.
 No addresses, ports or connection ids. --replay-days (14) and
---replay-max-mb (1024) bound the folder; --replays off records nothing.
+--replay-max-mb (4096) bound the folder; a club round's file is kept
+--replay-round-days (90) and goes last under the cap; --replays off
+records nothing.
 
 Runs on a PC (or the phone, Termux) next to rr3_cc_server.py. Open UDP
 62000 and 62001 (the two ports given) in the PC's firewall. Only the Python standard library
@@ -216,8 +248,8 @@ is used. Stop with Ctrl+C.
 Usage:
   python rr3_mp_server.py [--bind 0.0.0.0] [--port 62000] [--game-port 62001]
                           [--game-host HOST] [--min-players 2] [--max-players N] [--fill-time 0]
-                          [--start-delay 5] [--countdown 5000]
-                          [--relay-rate 30] [--idle 30] [--no-id-check]
+                          [--start-delay 5] [--countdown 5000] [--split-size 0] [--split-members ID,...]
+                          [--relay-rate 30] [--idle 30] [--no-id-check] [--rcvbuf 4194304]
                           [--max-conns 256] [--max-per-ip 4]
                           [--build-allowlist FILE] [--blocklist FILE] [--admit-file FILE]
                           [--members FILE] [--usernames FILE] [--names FILE] [--cars FILE | --no-cars]
@@ -226,7 +258,8 @@ Usage:
                           [--invites FILE] [--private-rooms FILE] [--private-ttl 900]
                           [--selector-rooms FILE] [--status-file FILE] [--no-finish-release]
                           [--relay-after-leave]
-                          [--replays DIR | off] [--replay-days 14] [--replay-max-mb 1024]
+                          [--replays DIR | off] [--replay-days 14] [--replay-max-mb 4096]
+                          [--replay-round-days 90]
                           [--custom-rooms FILE | off] [--custom-rooms-live FILE] [--custom-rooms-cars FILE]
 """
 # Server version (shown at start-up). Bump it with every change to what the
@@ -615,7 +648,182 @@ Usage:
 # letting in more than --range-admit-max (8) distinct IPs in 15 min is
 # logged once ("log only", no IP or range in the line); --range-admit-mode
 # enforce refuses the extra IPs. Untested in game.
-VERSION = "0.55"
+# v0.56 (#1112 option B, Tom 2026-12-07): a byte cap on the roster. The
+# phone reads at most 512 bytes of a datagram, so the roster record (msg 6
+# / 8, from the msg byte) must stay <= ROSTER_MAX (502; past it the phone
+# reads stale values, two cut slots give "Duplicate players";
+# analysis/mp-player-limit.md 8). roster_bytes() counts a room's record:
+# 11 + per slot 22 (car included, always counted) + the name, + 4 per slot
+# when the room could get bit 11. A public or selector room the joiner
+# doesn't fit locks without them and the joiner gets a new room; two
+# leagues' rooms are not merged over the cap; a custom, site or club room
+# "has space" only if the slot fits both size and the cap (else the next
+# room, an overflow room, or 47 without overflow), and an invite room
+# refuses with 47; a custom or invite room passed over for bytes has its
+# size lowered to the phones in it, so it can start. roster() shortens the
+# longest names (each >= 1 character) if a record is still over the cap
+# (a late msg 19) and logs it once per room. Lock lines give "roster N/502
+# bytes". Untested in game.
+# v0.57 (#1112 option E, Tom 2026-12-07): MP splits big reliable messages
+# into fmRUDP pieces, as the phone does with its own (sender 0x1466e34,
+# receiver 0x1468ce0; analysis/mp-player-limit.md 10). --split-size N
+# (0 = off, the default: v0.56 byte for byte; 502 = on; 64-501 test sizes;
+# over 502 refused): data() sends a payload over N bytes as pieces of N
+# (the last one shorter) with consecutive sequence numbers, flags first
+# 0x05, middle 0x04, last 0x06 (one piece stays 0x07), each resent on its
+# own. data() now returns a list of datagrams at every call site.
+# --split-members ID,ID,...: only those members' connections split. A
+# room whose phones all get split messages has no ROSTER_MAX budget (only
+# room_max()); otherwise v0.56's checks apply. One log line per split
+# message; an incoming Data packet with piece flags is logged once per
+# connection (not joined). Untested in game.
+# v0.58 (#1532, Tom 2026-12-08): custom rooms with their own car group
+# ("cars") on any track. A room with "cars" takes a car when it is in the
+# group's list in --custom-rooms-cars (CC v7.19 writes it only for a
+# shipped PRR_ group), whatever the player's league; the v0.51 league check
+# stays for public rooms only (custom rooms never had it). A join (39) to
+# a room with "cars" that has no list in that file (CC skipped the entry:
+# not a shipped group) gets 47 ("its car group X is not served"), never
+# any car; without --custom-rooms-cars nothing changes. Refusals name the
+# group ("not in the room's car group X"). GRID_SEATS moved to
+# rr3_custom_rooms.py v1.6, which now refuses entries over 22 or over the
+# track's grid seats, on tracks 29 and 143, and "cars" with "race_now".
+# Untested in game.
+# v0.59 (#1565 part 3, Tom 2026-12-09): replays of private (invite) rooms.
+# replayable() now takes a private room too (Race Selector rooms, detached,
+# still not; other custom rooms than club rounds still not). Its race file
+# is the same format 1 with "private": true in the header line, so CC
+# (v7.23) leaves it out of the public list and links it only from the race
+# result; an older CC reads it as any race and lists it. The log line says
+# "recording private OMP race". Same retention as every replay
+# (--replay-days, --replay-max-mb). No new flags. Untested in game.
+# v0.60 (#1565, Tom 2026-12-09: club rounds 90 days): a club round's race
+# file (header "round", v0.52) is kept --replay-round-days (new, default
+# 90); public and private races stay --replay-days (14). Retention now
+# works per file: a day folder past --replay-days loses its other files,
+# its club-round files stay until --replay-round-days (the folder goes
+# with its last file). Same layout, so CC finds them as before and files
+# of older versions keep working (a round file is told by its header
+# line, read once per file). Under --replay-max-mb every other file goes
+# before any club round; if club rounds alone are over the cap, the
+# oldest of them go too. Untested in game.
+# v0.61 (#1565, Tom 2026-12-09: "Raise the replay cap to 2048 MB", then
+# "Then let's set it to 4096"):
+# --replay-max-mb defaults to 4096 (was 1024). At 1024 the cap already
+# held public races to about 11.5 days, not 14 (~1,130 a day at 73-83 KB
+# on disk), and club rounds (90 days) are kept ahead of them. No new
+# flags. Untested in game.
+# v0.62 (#1524 S4-S5, race sessions: Practice -> Qualy -> Race; reads
+# rr3_custom_rooms.py v1.7's "phases", "grid" and "fill"). An entry with
+# "phases" (a session; [] = the Race alone) is run by its clock:
+# - Practice and Qualy: a join (39) is seated in the phase's open run; a
+#   run starts "fill" s after its first phone with a car (or at once when
+#   every registered member is in with a car), even with one phone
+#   (omp-session@v1 lets the game start it); a phone with no car then gets
+#   47. A join to a started run goes to the next run (the same link: MP
+#   keeps one open room of the current phase). At the window's end the
+#   open run closes (47): no new run starts after it; started runs finish.
+# - The race room opens at the last phase's end (or "open"): one room, no
+#   overflow, registered members only (as v0.52 club rounds). At "start"
+#   its phones are ordered by the entry's "grid" before the roster (slot =
+#   grid place); members not in "grid" go last, in join order.
+# - A join to a session from a phone whose build label isn't an Android
+#   bNN >= --omp-session-build (new, default 0 = no build has
+#   omp-session@v1: every session join gets 47) gets 47. The label is the
+#   one the build gate or CC's admit file gave the address (v0.48); with
+#   neither (--build-allowlist and --admit-file off) it isn't checked.
+# - --laps-file: rows of session rooms carry "session" (the entry id) and
+#   "phase" (practice, qualy or race); runs of a club round carry no
+#   "round". A relayed 57 (GAME_PLAYER_PENALISED) from a run's phone is
+#   written too: "msg": 57, "on" (its byte), "ms" (its u32).
+# - --custom-rooms-live: every room has "phase" (null outside sessions)
+#   and a waiting run "fill_at" (Unix s).
+# - --custom-rooms-sessions (new, default
+#   data/rr3-custom-rooms-sessions.json, written by rr3_cc_server.py v7.29;
+#   missing = none): the one-off sessions, a fourth rooms file.
+# Runs are never replayed. Nothing changes until a session entry exists.
+# Untested in game.
+# v0.63 (#1524 decision 17, 2026-12-10): the build check above applies only
+# to joins of a Practice or Qualy run; the race room seats any registered
+# member on any build (iPhones included), as any custom room. With
+# --omp-session-build 0 every run join still gets 47. No new flag.
+# Untested in game.
+# v0.64 (#1565, Tom 2026-12-10: player-made rooms get no replay): every
+# custom room's race is recorded, not only club rounds: the Rooms tab's
+# rooms (rr3_custom_rooms.py), admin rooms and a session's race room.
+# v0.52-v0.63 took a custom room only when it was a club round, so e.g.
+# a player's room raced after v0.62 had "replay": null. A custom room is
+# a private room, so its header has "private": true (as an invite room,
+# v0.59): CC (v7.23+) leaves it out of /prr/api/replays and links it only
+# from the race result. Kept --replay-days (14); club rounds as before
+# ("round", --replay-round-days 90; their header has had "private": true
+# since v0.59 too). Practice and Qualy runs are still never recorded,
+# Race Selector (detached) rooms still not. No new flags. Untested in
+# game.
+# v0.65 (#1524 decision 24, 2026-12-10): one car per driver in a session.
+# A session entry's "member_cars" (rr3_custom_rooms.py v1.8, written by
+# rr3_cc_server.py v7.32 for one-off sessions and rounds) gives a member's
+# car: a car message with another car from that member (or a phone linked
+# to them) in the session's run or race room gets 47 at once (as an
+# invitee's wrong car, v0.39), and a phone that reaches a run's or the
+# race's start with another car is taken out (47) as one with no car. A
+# member with no car in "member_cars" may race any car of the group, as
+# before. No new flag. Untested in game.
+# v0.66 (#1638, Tom 2026-12-10: "add the per-player stats"): position
+# stats per phone and race, one "OMP positions:" line when the phone
+# finishes, leaves or drops (see "Position stats" above). Counts start at
+# the room's launch time (61). Lost = gaps in the phone's unreliable Data
+# sequence (its own counter, separate from the reliable one: 0x1467088
+# reads conn+0x1b0, 0x1466e70 conn+0x188). Log only: nothing relayed,
+# answered or recorded changes. No new flags. Untested in game.
+# v0.67 (#1227, Tom 2026-12-10: players reported "room is full"; the logs
+# showed joins of 1/5 that never grew and no reason for it): a phone that
+# leaves a custom room still open is logged, with the time and why:
+# "OMP custom room <id>/<n> (<room>): member M left: <why> (k/size)",
+# why = "silent for 60 s" (idle), "Abort" (the phone ended the
+# connection), "blocked", "a new connection from the same address",
+# "moved to <room>" (its next custom room join), "joined invite room N",
+# "joined a public room". Custom room lines (opened, joined, refused,
+# taken out, closed, started) carry the time as the refusal lines do
+# (stamp(), v0.29), so a "taken out" line can be put next to CC's 10536
+# answers. Log only: nothing answered or recorded changes. No new flags.
+# v0.68 (#1651, Tom 2026-12-10: "go with option A"): each room in
+# --custom-rooms-live also gives "seats": [[member, unix], ...], every
+# member MP seated in it (39 or a Race Now join) with the time of their
+# last seat, kept after MP takes them out (47) or they leave, for as long
+# as the room is in the file. CC v7.35 reads them as seats, so a seat
+# that ended (47) before CC next read the file still counts (CC v7.34
+# saw only members still in "members"). Nothing answered changes. No new
+# flags. Untested in game.
+# v0.69 (#1638, Tom 2026-12-11: "do both"; players report more desync when
+# more rooms race at once): relay delay per room and race, one "OMP relay
+# delay:" line once every phone of the room has its "OMP positions:" line
+# (see "Relay delay" above). On Linux the game sockets ask for the
+# kernel's arrival time (SO_TIMESTAMPNS, read with recvmsg), so the time
+# a datagram waited in the socket before MP read it counts too; elsewhere
+# (or if the option is refused) only MP's own receive -> send. Log only:
+# nothing relayed, answered or recorded changes. No new flags. Untested in
+# game.
+# v0.70 (#1638, Tom 2026-12-11: "yes, do both"; the old MP socket had
+# dropped 2,590 datagrams in about 8 hours with the 208 KB default):
+# --rcvbuf BYTES (default RCVBUF_BYTES, 4 MiB; 0 = the system's) asked for
+# on both ports with SO_RCVBUF; one start line per port gives what the
+# system granted and, when it is less, the sysctl that allows it (see
+# "Receive buffer" above). Nothing answered or relayed changes. Untested
+# in game.
+# v0.71 (#1638, Tom 2026-12-11: "yes, add the date to the MP log"): the
+# time on [----] lines (stamp(): OMP positions, relay delay, refusals,
+# custom rooms, ...) carries the date, "2026-12-11 18:41:04.505", since
+# mp.log spans days and a time alone was read against the wrong day.
+# Datagram lines ("[0042] 20:15:03.123 ...") keep the time only, as
+# rr3_mp_traffic.py reads them. rr3_box_check.py v1.6 splits joined lines
+# at the dated form too. Log only. No new flags. Untested in game.
+# v0.72 (#1269 decision 20, clubs v1.11): a custom room entry with a
+# "grid" (every club round now: the club's grid mode, frozen when the room
+# opens) is seated in that order at its "start" (grid_order, slot = grid
+# place), not only a session's race room. Entries without "grid" keep
+# join order. No new flags. Untested in game.
+VERSION = "0.72"
 
 import argparse
 import csv
@@ -632,10 +840,13 @@ import socket
 import struct
 import sys
 import time
+import zlib
 
 from rr3_build_policy import AdmitFile, Blocklist, BuildAllowlist, BuildGate, BUILD_TAG_TEXT_RE, \
     ip_key as policy_ip_key
-from rr3_custom_rooms import CustomRoomsFile, CustomRoomsSet, PLAYER_ENTRIES_MAX, CLUB_ENTRIES_MAX
+from rr3_custom_rooms import CustomRoomsFile, CustomRoomsSet, PLAYER_ENTRIES_MAX, CLUB_ENTRIES_MAX, \
+    GRID_SEATS, SESSION_ENTRIES_MAX, phase_at
+from rr3_custom_rooms import race_open as session_race_open
 
 # fmRUDP packet types: the first byte (dispatcher 0x1467e34).
 INIT, INIT_ACK, ABORT, DATA, DATA_ACK, PING, PING_ACK, CLOCK_SYNC, CLOCK_SYNC_ACK, BROADCAST = range(10)
@@ -644,6 +855,9 @@ NAMES = ["Init", "InitAck", "Abort", "Data", "DataAck", "Ping", "PingAck", "Cloc
 VERSION_RUDP = 2                # InitPacket version the lib accepts (0x14687bc)
 RELIABLE = 0x04                 # DataPacket flags bit 2 (0x146bd08)
 OUR_FLAGS = 0x07                # flags the phone uses on its Data packets
+PIECE_FIRST, PIECE_LAST = 0x01, 0x02     # v0.57: flags bits 0 / 1, first / last piece of a split message
+SPLIT_MAX = 502                 # v0.57: --split-size at most (the phone reads 512 - 10 header bytes a piece)
+SPLIT_MIN = 64                  # v0.57: --split-size at least (64-501: test sizes)
 ABORT_BAD_VERSION = 0           # Abort reasons (0x1468bf8, 0x1469910, 0x1468b38)
 RESEND_S, RESEND_MAX = 1.0, 10
 JOIN_HOLD_S = 2.0               # a 36 before its 29 waits this long for the member id (v0.23, #264)
@@ -659,9 +873,13 @@ REPLAY_LAUNCH = 61              # pseudo record: the room's launch time (61's bo
 REPLAY_IDLE_S = 120.0           # a race file with no new record this long is closed (v0.33)
 REPLAY_MAX_S = 30 * 60          # and any race file after this long
 CLUB_REPLAY_MAX_S = 4 * 3600    # v0.52 (#1269): a club round's race file after this long
+RUN_KINDS = ("practice", "qualy")      # v0.62 (#1524): session phases raced as runs
+MSG_PENALTY = 57                # v0.62: GAME_PLAYER_PENALISED (on/off byte, u32), relayed since v0.12
+SESSION_BUILD_RE = re.compile(r"PRR b([0-9]{2,})-")     # v0.62: an Android build label's number
 CLUB_KEEP_MAX_S = 6 * 3600      # v0.52: a club room stays in --custom-rooms-live at most this long after its start
 REPLAY_DAYS = 14                # --replay-days: day folders kept (Tom, 2026-11-12)
-REPLAY_MAX_MB = 1024            # --replay-max-mb: the folder's cap, oldest files go first
+REPLAY_ROUND_DAYS = 90          # v0.60 (#1565): --replay-round-days: a club round's file kept (Tom, 2026-12-09)
+REPLAY_MAX_MB = 4096            # --replay-max-mb: the folder's cap, oldest files go first (v0.61: was 1024)
 REPLAY_PRUNE_S = 3600.0         # retention runs at start-up and this often
 REPLAY_FLUSH_S = 1.0            # open race files are flushed this often
 
@@ -689,6 +907,14 @@ RELAYED = {7: 2, 9: 5, 10: 9, 12: 32, 14: 13, 15: 5, 35: 7, 54: 7, 57: 6}
 MSG_LAP_COUNT = 54              # i16 laps, u32 best lap ms (0x1017078; v0.31, #638 S1)
 MSG_FINISHED, MSG_LEFT = 14, 15  # 14: u32 slot, u32 race time ms, u32 best lap ms (0xbac2a0); 15: u32 slot
 NO_TIME = 0xFFFFFFFF            # a 14's "no time" (-1), as a phone sends when it leaves (v0.30, #359)
+MSG_POSITION = 12               # GAME_POS_UPDATE, unreliable, about every 215 ms per phone
+POS_GAP_SLOW_MS = 400           # v0.66 (#1638): a gap of about two positions
+POS_GAP_LONG_MS = 1000          # v0.66: the lib's "no position for over 1000 ms" (lagging, 0x12ece04)
+POS_SEQ_MAX = 20000             # v0.66: sequence numbers kept per phone and race (about 90 min at 4.6/s)
+RCVBUF_BYTES = 4 * 1024 * 1024  # v0.70 (#1638): receive buffer asked for (--rcvbuf)
+LAT_MAX = 100000                # v0.69: relay delays kept per room and race (the max always counts)
+# v0.69: the kernel's arrival time of a datagram (Linux; Python has no name for it)
+SO_TIMESTAMPNS = getattr(socket, "SO_TIMESTAMPNS", 35 if sys.platform.startswith("linux") else None)
 # Messages the server reads itself: not relayed, not reported as dropped.
 SERVER_READS = {MSG_PLAYER_NAME, MSG_MEMBER_ID, MSG_CAR, MSG_JOIN_PUBLIC, MSG_POINTS, MSG_PLAYER_COUNT,
                 MSG_HELLO, MSG_FORWARD, MSG_JOIN_RESTRICTED, MSG_REQUEST_INVITE}
@@ -708,23 +934,17 @@ CONTROL_SUMMARY_S = 60.0        # v0.55: the "control:" line, at most this often
 RANGE_ADMIT_MAX = 8             # v0.55: --range-admit-max, distinct IPs one range may let in per RANGE_ADMIT_S
 RANGE_ADMIT_S = 15 * 60         # v0.55: CC's admit window
 ROOM_MAX = 43                   # slots the game's lobby reader takes at most (2..43, see lobby_record)
-# v0.42 (#1112): grid seats per track id below ROOM_MAX (places 1..n with a
-# gridPosition spot in the track's gamemodes/<layout>.evt, the file OMP and
-# the Race Selector's P2P mode load), from tables/track-grid-spots.csv
-# (rr3_track_grid.py v1, devel's data zips, 2026-11-25). Tracks not listed
-# have 43 or 44 (ovals, Daytona, Bathurst) or are unknown: ROOM_MAX.
-GRID_SEATS = {
-    **dict.fromkeys(range(207, 212), 14),                  # sebring-johnson
-    **dict.fromkeys(range(212, 217), 20),                  # sebring-school
-    **dict.fromkeys([30, 39, 42, 70, 74, 77, 80, 100, 103, 104, 122, 128, 130, 171, 172, 173, 174, 175,
-                     194, 195], 24),
-    **dict.fromkeys(range(144, 149), 26),                  # monaco-gp, singapore-circuit
-    **dict.fromkeys(range(199, 207), 28),                  # brazil-circuit, sebring-circuit
-    **dict.fromkeys([21, 22, 26, 29, 32, 38, 40, 41, 43, 44, 45, 46, 47, *range(49, 58), 59, 60, 62,
-                     *range(64, 70), 71, 72, 73, 75, 76, 78, 79, *range(81, 87), 91, *range(111, 117),
-                     126, 127, *range(133, 137), *range(139, 144), *range(149, 170), *range(176, 194),
-                     196, 197], 22),
-}
+# v0.56 (#1112 option B): the roster record (lobby_record, msg byte on) at
+# most: the phone reads 512 bytes of a datagram (recvfrom 0x200 at
+# 0x12e1fb8) and the record starts 10 bytes in (analysis/mp-player-limit.md 8).
+ROSTER_MAX = 502
+ROSTER_HEAD = 11                # msg, flags, me, players, slots
+ROSTER_SLOT = 22                # per slot besides the name: 1 + name length byte + 1 + address 6 + state 1
+                                # + car 4 + unique id 4 + grid position 4 (the car always counted)
+ROSTER_CLASS = 4                # bit 11's class number, per slot
+# v0.42 (#1112): grid seats per track id (GRID_SEATS): imported from
+# rr3_custom_rooms.py since v0.58 (#1532), so CC and the rooms file check
+# custom room sizes against the same table.
 MAX_PER_IP = 4                  # connections per source IP at most (phones behind one router share it)
 IGNORED_SUMMARY_S = 10.0        # how often serve() sums up ignored datagrams
 UNRELIABLE_FLAGS = 0x03         # flags of the phone's GAME_POS_UPDATE packets (bit 2 clear)
@@ -889,6 +1109,33 @@ def lobby_record(msg, players, me, classes=None):
     return out
 
 
+def roster_bytes(names, classes=False):
+    """v0.56 (#1112): the size of lobby_record() for a room whose players
+    have these names (as player() gives them), counting the car of every
+    slot (cars come after the join) and, with classes, bit 11's class
+    number. Unused slots (fewer than 2 players) take 1 byte."""
+    size = ROSTER_HEAD + max(0, 2 - len(names))
+    for name in names:
+        size += ROSTER_SLOT + len(name[:24].encode()) + (ROSTER_CLASS if classes else 0)
+    return size
+
+
+def fit_roster(msg, players, classes=None):
+    """v0.56 (#1112): players (as lobby_record takes them) with the longest
+    names shortened one character at a time (each kept at 1 or more) until
+    the record is ROSTER_MAX bytes or less; (players, names cut)."""
+    players = [(name[:24], car, uid) for name, car, uid in players]
+    cut = 0
+    while len(lobby_record(msg, players, 0, classes)) > ROSTER_MAX:
+        i = max(range(len(players)), key=lambda k: len(players[k][0]))
+        name, car, uid = players[i]
+        if len(name) <= 1:
+            break
+        players[i] = (name[:-1], car, uid)
+        cut += 1
+    return players, cut
+
+
 def describe_message(pay):
     """A master server message payload as text (empty when unknown)."""
     if not pay:
@@ -997,8 +1244,10 @@ class RangeAdmitFile(AdmitFile):
 
 
 def stamp():
-    """The time for a [----] refusal line (v0.29), as the request lines show it."""
-    return datetime.datetime.now().strftime("%H:%M:%S.%f")[:12]
+    """The time for a [----] line (v0.29). v0.71 (#1638): with the date,
+    "YYYY-MM-DD HH:MM:SS.mmm", since mp.log runs over many days (datagram
+    lines keep the time only)."""
+    return datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S.%f")[:23]
 
 
 def decode(data):
@@ -1051,6 +1300,27 @@ def describe(p):
     if p["type"] == CLOCK_SYNC_ACK and "time" in p:
         return f"server time {p['time']} ms"
     return ""
+
+
+def receive_buffer(s, want):
+    """v0.70 (#1638): ask for a receive buffer of want bytes (0: leave the
+    system's); a line saying what the system gave, and how to allow more
+    when it gave less (Linux reports twice what it reserves for data and
+    caps the request at net.core.rmem_max)."""
+    port = s.getsockname()[1]
+    if want > 0:
+        try:
+            s.setsockopt(socket.SOL_SOCKET, socket.SO_RCVBUF, want)
+        except OSError as e:
+            return f"[----] receive buffer :{port}: asking for {want} bytes failed ({e}); the system's is used"
+    got = s.getsockopt(socket.SOL_SOCKET, socket.SO_RCVBUF)
+    if want <= 0:
+        return f"[----] receive buffer :{port}: {got} bytes (the system's, --rcvbuf 0)"
+    if got >= want:
+        return f"[----] receive buffer :{port}: {got} bytes (asked for {want})"
+    hint = (f"; allow it with: sudo sysctl -w net.core.rmem_max={want}"
+            if sys.platform.startswith("linux") else "")
+    return f"[----] receive buffer :{port}: {got} bytes, less than the {want} asked for (the system caps it){hint}"
 
 
 def local_address(peer):
@@ -1380,20 +1650,25 @@ class LeagueCars:
 
 
 class Replays:
-    """v0.33 (#691): one file per public OMP race, for a replay on the PRR
-    site. FOLDER/YYYY-MM-DD/<race id>.rpl.part while the race runs, gzipped
+    """v0.33 (#691): one file per public OMP race (v0.52: and club round;
+    v0.59: and private room, "private" in the header; v0.64: and every
+    custom room, private too), for a replay on the
+    PRR site. FOLDER/YYYY-MM-DD/<race id>.rpl.part while the race runs, gzipped
     to <race id>.rpl.gz when it closes (every phone finished, left or gone;
     no record for REPLAY_IDLE_S; or REPLAY_MAX_S). Layout: one JSON header
     line (race id, event, league, start time, players: slot, member id,
     name, car), then records of <BBI kind, slot, ms since the start> + the
     message body as relayed (without its type byte; sizes in the header).
-    No addresses, ports or connection ids. Day folders older than --replay-
-    days and the oldest files past --replay-max-mb are deleted at start-up
-    and every REPLAY_PRUNE_S. A write error is printed and ends that race's
-    file, never the relay."""
+    No addresses, ports or connection ids. Files of days older than
+    --replay-days (v0.60: a club round's, --replay-round-days) and the
+    oldest files past --replay-max-mb (club rounds last) are deleted at
+    start-up and every REPLAY_PRUNE_S. A write error is printed and ends
+    that race's file, never the relay."""
 
-    def __init__(self, folder, days=REPLAY_DAYS, max_mb=REPLAY_MAX_MB):
+    def __init__(self, folder, days=REPLAY_DAYS, max_mb=REPLAY_MAX_MB, round_days=REPLAY_ROUND_DAYS):
         self.folder, self.days, self.max_bytes = folder, days, int(max_mb * 1024 * 1024)
+        self.round_days = round_days
+        self.rounds = {}                            # v0.60: path -> True for a club round's file
         self.races = {}                             # id(room) -> race dict
         self.seq = 0
         self.flush_at = self.prune_at = 0.0
@@ -1405,7 +1680,9 @@ class Replays:
         """Open the race file of a room whose race start (8) just went out;
         players: [(name, car, member id or None)] in slot order. v0.52
         (#1269): round_id = a club round's entry id: in the header as
-        "round", and the file's cap is CLUB_REPLAY_MAX_S."""
+        "round", and the file's cap is CLUB_REPLAY_MAX_S. v0.59 (#1565):
+        a private (invite) room's header has "private": true (v0.64: a
+        custom room's too, as every custom room is private)."""
         now = time.monotonic() if now is None else now
         unix = time.time() if unix is None else unix
         self.seq += 1
@@ -1420,6 +1697,8 @@ class Replays:
                 "sizes": {str(k): RELAYED[k] - 1 for k in REPLAY_KINDS} | {str(REPLAY_LAUNCH): 9}}
         if round_id is not None:
             head["round"] = round_id
+        if room.private:                            # v0.59 (#1565 part 3): linked only from its race result
+            head["private"] = True
         path = os.path.join(day, rid + ".rpl.part")
         try:
             os.makedirs(day, exist_ok=True)
@@ -1485,19 +1764,46 @@ class Replays:
         except OSError:
             return []
 
+    def is_round(self, path):
+        """v0.60 (#1565): True for a club round's file (its header line has
+        "round", v0.52). Read once per path; an unreadable file counts as
+        no round."""
+        if path not in self.rounds:
+            try:
+                with gzip.open(path, "rb") as f:
+                    head = json.loads(f.readline(65536))
+                self.rounds[path] = bool(head.get("round")) if isinstance(head, dict) else False
+            except (OSError, ValueError, EOFError, zlib.error):
+                self.rounds[path] = False
+        return self.rounds[path]
+
     def prune(self, unix=None):
-        """Delete day folders older than --replay-days, then the oldest .rpl.gz
-        files while the folder is over --replay-max-mb. Open races are kept."""
+        """Delete the .rpl.gz files of day folders older than --replay-days
+        (v0.60: a club round's only past --replay-round-days), then the
+        oldest .rpl.gz files while the folder is over --replay-max-mb, every
+        other file before any club round. Open races are kept."""
         unix = time.time() if unix is None else unix
         today = datetime.datetime.fromtimestamp(unix, datetime.timezone.utc).date()
         cut = (today - datetime.timedelta(days=self.days - 1)).isoformat()
+        round_cut = (today - datetime.timedelta(days=max(self.days, self.round_days) - 1)).isoformat()
         removed = 0
         busy = {os.path.dirname(r["path"]) for r in self.races.values()}
         for day in self.days_present():
             path = os.path.join(self.folder, day)
-            if day < cut and path not in busy:
+            if day >= cut or path in busy:
+                continue
+            if day < round_cut:
                 removed += sum(1 for n in os.listdir(path) if n.endswith(".rpl.gz"))
                 shutil.rmtree(path, ignore_errors=True)
+                continue
+            for name in os.listdir(path):           # v0.60: only the club rounds stay
+                f = os.path.join(path, name)
+                if name.endswith(".rpl.gz") and not self.is_round(f):
+                    try:
+                        os.remove(f)
+                        removed += 1
+                    except OSError:
+                        pass
         files = []
         for day in self.days_present():
             for name in os.listdir(os.path.join(self.folder, day)):
@@ -1508,22 +1814,26 @@ class Replays:
                     except OSError:
                         pass
         total = sum(x[2] for x in files)
-        for _m, f, size in sorted(files):
-            if total <= self.max_bytes:
-                break
-            try:
-                os.remove(f)
-                total -= size
-                removed += 1
-            except OSError:
-                pass
+        if total > self.max_bytes:                  # v0.60: every other file before any club round
+            files = [(self.is_round(f), m, f, size) for m, f, size in files]
+            for _r, _m, f, size in sorted(files):
+                if total <= self.max_bytes:
+                    break
+                try:
+                    os.remove(f)
+                    total -= size
+                    removed += 1
+                except OSError:
+                    pass
         for day in self.days_present():
             path = os.path.join(self.folder, day)
             if not os.listdir(path) and path not in busy:
                 os.rmdir(path)
+        live = {p: r for p, r in self.rounds.items() if os.path.exists(p)}
+        self.rounds = live
         if removed:
-            print(f"[----] replays: {removed} old file(s) deleted ({self.days} days, "
-                  f"{self.max_bytes // (1024 * 1024)} MB)", flush=True)
+            print(f"[----] replays: {removed} old file(s) deleted ({self.days} days, club rounds "
+                  f"{self.round_days} days, {self.max_bytes // (1024 * 1024)} MB)", flush=True)
         return removed
 
     def tick(self, done, now=None):
@@ -1564,6 +1874,7 @@ class Conn:
         self.last = time.monotonic()                # last datagram received
         self.window, self.relayed = 0, 0            # relay rate: current second, messages in it
         self.ctl = {}                               # v0.55: msg type -> [window start, count]
+        self.pieces_seen = False                    # v0.57: a Data packet with piece flags logged
 
 
 class Room:
@@ -1584,12 +1895,18 @@ class Room:
         self.members = None                         # member ids of the roster sent in 8 (v0.37, --laps-file)
         self.merged = None                          # v0.46 (#1212): the league whose room was joined to this one
         self.lap_id = None                          # "<unix s>-<n>", given at the first lap line (v0.31)
+        self.trimmed = False                        # v0.56 (#1112): roster() shortened names (logged once)
         # private room (v0.24, #427): made by a 48, joined with 39
         self.private, self.room_id, self.pass_key, self.size = False, None, None, None
         self.waiting_cars = None                   # members a full private room waits on for a car (v0.27)
         self.owner, self.owner_addr, self.created, self.created_unix = None, None, None, None
         # custom room (v0.43, #1109): made from an admin file entry, joined with 39
         self.custom, self.custom_index, self.custom_state, self.custom_at = None, 0, None, None
+        self.session_phase = None                   # v0.62 (#1524): practice, qualy, race or None
+        self.fill_unix = None                       # v0.62: a waiting run starts at this Unix time
+        self.pos, self.pos_done = {}, set()         # v0.66 (#1638): addr -> PosStats; addrs reported
+        self.seats = {}                             # v0.68 (#1651): custom room: member -> Unix time of its last seat
+        self.lat = RelayDelay()                     # v0.69 (#1638)
 
     @property
     def detached(self):
@@ -1597,6 +1914,108 @@ class Room:
         Selector's, or a leftover): kept out of the OMP pool, the status
         file and the laps file. Private (invite) rooms never are."""
         return not self.private and not omp_event(self.event)
+
+
+def ms_spread(xs, top):
+    """v0.69: "p50 A ms, p95 B, max C" of xs (s, any order); top: the
+    largest, also when it fell past LAT_MAX."""
+    xs = sorted(xs)
+    if not xs:
+        return "none"
+
+    def at(p):
+        return xs[min(len(xs) - 1, max(0, -(-p * len(xs) // 100) - 1))] * 1000
+    return f"p50 {at(50):.1f} ms, p95 {at(95):.1f}, max {max(top, xs[-1]) * 1000:.1f}"
+
+
+class RelayDelay:
+    """v0.69 (#1638): one room's relay delays in one race (s): MP's own
+    receive -> send, and where the kernel gave the arrival time the wait
+    in the socket before MP read the datagram."""
+
+    def __init__(self):
+        self.mp, self.sock, self.total = [], [], []
+        self.n, self.top_mp, self.top_sock, self.top_total = 0, 0.0, 0.0, 0.0
+        self.done = False
+
+    def add(self, mp_s, sock_s=None):
+        self.n += 1
+        keep = len(self.mp) < LAT_MAX
+        if keep:
+            self.mp.append(mp_s)
+        self.top_mp = max(self.top_mp, mp_s)
+        if sock_s is not None:
+            if keep:
+                self.sock.append(sock_s)
+                self.total.append(sock_s + mp_s)
+            self.top_sock = max(self.top_sock, sock_s)
+            self.top_total = max(self.top_total, sock_s + mp_s)
+
+    def line(self):
+        if not self.n:
+            return "0 positions timed"
+        out = f"{self.n} positions timed, MP receive -> send {ms_spread(self.mp, self.top_mp)}"
+        if not self.sock:
+            return out + "; socket wait unknown (no kernel arrival time)"
+        return (out + f"; waiting in the socket {ms_spread(self.sock, self.top_sock)}; "
+                f"arrival -> send {ms_spread(self.total, self.top_total)}")
+
+
+class PosStats:
+    """v0.66 (#1638): one phone's positions (12) in one race, from the
+    room's launch time. Arrival times are MP's (monotonic s); seq is the
+    phone's unreliable Data sequence."""
+
+    def __init__(self):
+        self.n, self.first, self.last = 0, None, None
+        self.gap_sum, self.gap_max, self.slow, self.long = 0.0, 0.0, 0, 0
+        self.seqs, self.seq_lo, self.seq_hi, self.seq_full = set(), None, None, False
+        self.disorder, self.capped = 0, 0
+
+    def add(self, now, seq=None, capped=False):
+        if self.last is not None:
+            gap = (now - self.last) * 1000
+            self.gap_sum += gap
+            self.gap_max = max(self.gap_max, gap)
+            self.slow += gap > POS_GAP_SLOW_MS
+            self.long += gap > POS_GAP_LONG_MS
+        else:
+            self.first = now
+        self.n, self.last = self.n + 1, now
+        self.capped += bool(capped)
+        if seq is None:
+            return
+        if self.seq_hi is not None and seq < self.seq_hi:
+            self.disorder += 1
+        self.seq_lo = seq if self.seq_lo is None else min(self.seq_lo, seq)
+        self.seq_hi = seq if self.seq_hi is None else max(self.seq_hi, seq)
+        if len(self.seqs) < POS_SEQ_MAX:
+            self.seqs.add(seq)
+        else:
+            self.seq_full = True
+
+    def lost(self):
+        """(lost, expected) by sequence, or None when not known."""
+        if self.seq_lo is None or self.seq_full:
+            return None
+        span = self.seq_hi - self.seq_lo + 1
+        return span - len(self.seqs), span
+
+    def line(self):
+        if not self.n:
+            return "0 received"
+        dur = self.last - self.first
+        out = f"{self.n} received in {dur:.1f} s"
+        if self.n > 1:
+            out += (f" ({(self.n - 1) / dur if dur > 0 else 0:.2f}/s), mean gap {self.gap_sum / (self.n - 1):.0f} ms, "
+                    f"max {self.gap_max:.0f} ms, gaps >{POS_GAP_SLOW_MS} ms {self.slow}, "
+                    f">{POS_GAP_LONG_MS} ms {self.long}")
+        lost = self.lost()
+        if lost is not None:
+            out += f"; lost {lost[0]} of {lost[1]} ({100 * lost[0] / lost[1]:.1f}%)"
+        else:
+            out += "; lost unknown"
+        return out + f", out of order {self.disorder}, over --relay-rate {self.capped}"
 
 
 class Server:
@@ -1612,8 +2031,11 @@ class Server:
                  replays=None, drop_left=True, classes=None, grid_timeout=GRID_TIMEOUT_S, links=None,
                  custom_rooms=None, custom_live=None, custom_cars=None, league_cars=None,
                  control_rate=CONTROL_RATE, control_mode="log", range_admit_max=RANGE_ADMIT_MAX,
-                 range_admit_mode="log"):
+                 range_admit_mode="log", split_size=0, split_members=None, session_build=0):
         self.role, self.record_only = role, record_only
+        self.session_build = session_build          # v0.62 (#1524): --omp-session-build, 0 = none
+        self.split_size = split_size                # v0.57 (#1112 option E): --split-size, 0 = off
+        self.split_members = split_members          # v0.57: --split-members as a set, None = every phone
         self.control_rate, self.control_mode = control_rate, control_mode     # v0.55
         self.ctl_over, self.ctl_conns, self.ctl_total = {}, set(), 0          # v0.55: this period's, since start
         self.ctl_line_at = time.monotonic() + CONTROL_SUMMARY_S
@@ -1657,6 +2079,9 @@ class Server:
         self.laps_error = False                     # a write error already printed
         self.replays = replays                      # Replays or None (v0.33, #691)
         self.pending = []                           # (addr, datagram) for tick()
+        # v0.69 (#1638): serve() sets rx_at (monotonic s) and rx_wait (s in the socket, or None) for the
+        # datagram being answered; pos_wait: (room, rx_at, rx_wait) of positions whose copies are pending
+        self.rx_at, self.rx_wait, self.pos_wait = None, None, []
         self.custom_rooms = custom_rooms            # CustomRoomsFile or None (v0.43, #1109)
         self.custom_live = custom_live              # --custom-rooms-live path or None
         self.custom_cars = custom_cars              # CustomCars or None
@@ -1664,15 +2089,51 @@ class Server:
         self.custom = {}                            # entry id -> {"entry", "link", "key", "rooms", "ended"}
         self.custom_links = {}                      # link room id -> entry id
         self.custom_dirty = False
+        self.custom_unix = time.time()              # v0.62 (#1524): the Unix time of the last custom_tick
         self.start = time.monotonic()
 
     def data(self, addr, payload, now=None):
-        """A reliable Data packet to addr, remembered for resending."""
+        """A reliable message to addr: its Data packets (a list), each
+        remembered for resending. v0.57 (#1112 option E): one packet with
+        flags 0x07, or with --split-size N for this connection
+        (split_for) and a payload over N, pieces of N bytes (the last one
+        shorter) with consecutive sequence numbers and the phone's own
+        flags (fmRUDP sender 0x1466e34): first 0x05, middle 0x04, last
+        0x06. The phone joins them by sequence number (0x1468ce0)."""
         c = self.conns[addr]
-        d = struct.pack("<BIBI", DATA, c.id, OUR_FLAGS, c.seq) + payload
-        c.unacked[c.seq] = [d, time.monotonic() if now is None else now, 1]
-        c.seq += 1
-        return d
+        at = time.monotonic() if now is None else now
+        size = self.split_for(c)
+        parts = [payload[i:i + size] for i in range(0, len(payload), size)] \
+            if size and len(payload) > size else [payload]
+        out, first = [], c.seq
+        for k, part in enumerate(parts):
+            flags = OUR_FLAGS if len(parts) == 1 else \
+                RELIABLE | (PIECE_FIRST if k == 0 else 0) | (PIECE_LAST if k == len(parts) - 1 else 0)
+            d = struct.pack("<BIBI", DATA, c.id, flags, c.seq) + part
+            c.unacked[c.seq] = [d, at, 1]
+            c.seq += 1
+            out.append(d)
+        if len(parts) > 1:
+            print(f"[----] OMP msg {payload[0]} to {addr[0]}:{addr[1]}: {len(payload)} bytes in {len(parts)} pieces "
+                  f"(seq {first}..{c.seq - 1})", flush=True)
+        return out
+
+    def sends(self, addr, payload, now=None):
+        """data() as (addr, datagram) pairs, for self.pending and tick()."""
+        return [(addr, d) for d in self.data(addr, payload, now)]
+
+    def split_for(self, c):
+        """v0.57 (#1112 option E): the piece size for connection c's reliable
+        messages: --split-size, or 0 (one piece) when splitting is off or
+        --split-members is given and c's member id isn't in it."""
+        if not self.split_size or (self.split_members is not None and c.member not in self.split_members):
+            return 0
+        return self.split_size
+
+    def split_room(self, addrs):
+        """v0.57 (#1112 option E): True when every phone in addrs gets split
+        messages: such a room has no ROSTER_MAX budget (only room_max)."""
+        return bool(self.split_size) and all(a in self.conns and self.split_for(self.conns[a]) for a in addrs)
 
     def unreliable(self, addr, payload):
         """An unreliable Data packet to addr: not resent; the phone checks
@@ -1691,7 +2152,7 @@ class Server:
         if self.record_only:
             return []
         if self.blocked(addr):                      # no answer, connection dropped (v0.21, #332)
-            self.forget(addr, restorable=False)
+            self.forget(addr, restorable=False, why="blocked")
             self.aborted.pop(addr, None)
             return []
         p = decode(data)
@@ -1704,7 +2165,7 @@ class Server:
                 old.last = time.monotonic()
                 return [struct.pack("<BI", INIT_ACK, p["id"])]
             if old:                                 # a new connection on this address (v0.14, #143 8.3)
-                self.forget(addr, restorable=False)
+                self.forget(addr, restorable=False, why="a new connection from the same address")
             if self.build_policy and self.role == "game":    # v0.18 (#242): admitted by the master?
                 ok, build = self.build_policy.check_cached(ip_key(addr))
                 if not ok and range_key(addr):      # v0.29 (#614): the master saw another address of the range
@@ -1752,6 +2213,11 @@ class Server:
             c.last = time.monotonic()
         if t == DATA and "seq" in p:
             out = []
+            if c and p["flags"] not in (OUR_FLAGS, UNRELIABLE_FLAGS) and not c.pieces_seen:
+                c.pieces_seen = True                # v0.57 (#1112): pieces are not joined, only logged
+                print(f"[----] OMP {self.role} port: {addr[0]}:{addr[1]} sent a Data packet with flags "
+                      f"{p['flags']:#04x} (seq {p['seq']}, {len(p['payload'])} bytes): a piece of a split "
+                      "message? MP doesn't join pieces (logged once per connection)", flush=True)
             if p["flags"] & RELIABLE:
                 out.append(struct.pack("<BII", DATA_ACK, c.id if c else p["id"], p["seq"]))
             pay = p["payload"]
@@ -1772,13 +2238,13 @@ class Server:
                     if self.build_policy and range_key(addr):   # v0.29 (#614): for the game port's range match
                         self.build_policy.remember(range_key(addr), build)
                     host = self.game_host or local_address(addr)
-                    out.append(self.data(addr, game_servers(host, self.game_port)))
+                    out += self.data(addr, game_servers(host, self.game_port))
             if c and self.role == "game" and pay:
                 try:
                     out += self.game_message(addr, c, pay)
                 except (struct.error, IndexError, ValueError):
                     pass                            # too short or bad: logged, not answered
-                self.relay(addr, c, pay, p["flags"] & RELIABLE)
+                self.relay(addr, c, pay, p["flags"] & RELIABLE, p["seq"])
             return out
         if t == DATA_ACK and "b" in p and c:
             c.unacked.pop(p["b"], None)
@@ -1797,7 +2263,7 @@ class Server:
         if t == CLOCK_SYNC:
             return [struct.pack("<BQ", CLOCK_SYNC_ACK, int(time.time() * 1000))]
         if t == ABORT:
-            self.forget(addr)
+            self.forget(addr, why="Abort (the phone ended the connection)")
         return []
 
     def admitted(self, addr, port):
@@ -1835,7 +2301,7 @@ class Server:
                   flush=True)
         return label
 
-    def forget(self, addr, restorable=True):
+    def forget(self, addr, restorable=True, why="dropped"):
         """Drop a phone (Abort, or silent for --idle seconds): out of a room
         still filling (an empty one is deleted); a started room no longer
         waits for its intro. v0.24: a restorable connection (the phone's own
@@ -1851,11 +2317,13 @@ class Server:
         if not room:
             return
         if not room.lobby:
-            self.leave(room, addr)
+            self.leave(room, addr, why, c.member)   # v0.67 (#1227): logged for custom rooms
             return
         if room.started and room.launch is None and addr not in room.gone:
             self.grid_drop(room, addr, "dropped before the launch", c.member)     # v0.37 (#891)
         room.gone.add(addr)                         # locked room: no longer counts there (v0.14)
+        if room.started:
+            self.pos_report(room, addr, c.member, "dropped")      # v0.66 (#1638)
         if room.started and room.launch is None and room.intro:
             for a, d in self.countdown(room):
                 self.pending.append((a, d))
@@ -1911,7 +2379,7 @@ class Server:
                     self.blocked_members.add((addr, c.member))
                     print(f"[----] {stamp()} OMP game port: blocked ({rule}) from {addr[0]}:{addr[1]}, dropped",
                           flush=True)
-                self.forget(addr, restorable=False)
+                self.forget(addr, restorable=False, why="blocked")
                 return []
             if c.held:                              # its 36 came first (v0.23): place it now
                 kind, event, _deadline = c.held
@@ -1931,10 +2399,10 @@ class Server:
                     if addr in room.players:
                         room.players.remove(addr)
                     c.room, c.car = None, None
-                    print(f"[----] OMP {self.room_label(room)}: member {c.member} taken out: {why}",
+                    print(f"[----] {stamp()} OMP {self.room_label(room)}: member {c.member} taken out: {why}",
                           flush=True)
                     self.room_saved(room)
-                    return [self.data(addr, bytes([MSG_ROOM_UNAVAILABLE]))]
+                    return self.data(addr, bytes([MSG_ROOM_UNAVAILABLE]))
                 self.room_saved(c.room)                 # v0.38 (#1072): "ready" for the host's card
                 return self.fill(c.room, addr)          # v0.27 (#427): its car may complete the room
             room = c.room
@@ -1946,7 +2414,7 @@ class Server:
                     c.room = None
                     print(f"[----] OMP public room (league {room.league}, event {room.event}): member {c.member} "
                           f"taken out: {why}", flush=True)
-                    return [self.data(addr, bytes([MSG_ROOM_UNAVAILABLE]))]
+                    return self.data(addr, bytes([MSG_ROOM_UNAVAILABLE]))
         elif t == MSG_JOIN_PUBLIC:
             kind, event = pay[1], struct.unpack_from("<i", pay, 4)[0]
             if c.member is None and self.leagues is not None:
@@ -1964,7 +2432,7 @@ class Server:
             return self.join_private(addr, c, room_id, key)
         elif t == MSG_PLAYER_COUNT and c.room and c.room.private:
             kind, event = pay[1], struct.unpack_from("<i", pay, 2)[0]
-            return [self.data(addr, player_count(kind, event, len(c.room.players)))]
+            return self.data(addr, player_count(kind, event, len(c.room.players)))
         elif t == MSG_PLAYER_COUNT:
             kind, event = pay[1], struct.unpack_from("<i", pay, 2)[0]
             near = (c.room and c.room.kind == kind
@@ -1972,7 +2440,7 @@ class Server:
                          else omp_event(c.room.event) and omp_base(c.room.event) == omp_base(event))  # v0.45
                     and c.room.league == self.room_league(addr, c, event))
             room = c.room if near else self.find_room(kind, event, self.room_league(addr, c, event))
-            return [self.data(addr, player_count(kind, event, len(room.players) if room else 0))]
+            return self.data(addr, player_count(kind, event, len(room.players) if room else 0))
         elif t == MSG_FINISHED_INTRO and c.room and c.room.started:
             return self.intro_done(addr, c.room)
         return []
@@ -2075,7 +2543,7 @@ class Server:
         with ok 0 for a size the game can't seat."""
         if not 2 <= size <= ROOM_MAX:
             print(f"[----] OMP invite room refused: size {size} from {addr[0]}:{addr[1]}", flush=True)
-            return [self.data(addr, struct.pack("<BiBI", MSG_INVITE_ROOM, 0, 0, 0))]
+            return self.data(addr, struct.pack("<BiBI", MSG_INVITE_ROOM, 0, 0, 0))
         for old in [r for r in self.private.values() if r.owner_addr == addr]:
             self.close_private(old, "the host asked for a new one")
         room = Room(kind, 0, self.league_of(addr, c))
@@ -2091,12 +2559,14 @@ class Server:
         print(f"[----] OMP invite room {room.room_id} for {size} phone(s), league {room.league}, host "
               f"member {c.member} ({addr[0]}:{addr[1]})", flush=True)
         self.save_private()
-        return [self.data(addr, struct.pack("<BiBI", MSG_INVITE_ROOM, room.room_id, 1, room.pass_key))]
+        return self.data(addr, struct.pack("<BiBI", MSG_INVITE_ROOM, room.room_id, 1, room.pass_key))
 
     def join_private(self, addr, c, room_id, key):
-        """39 (v0.24, #427): a seat in a private room, or 47."""
+        """39 (v0.24, #427): a seat in a private room, or 47. v0.56 (#1112):
+        47 when the phone's slot would take the roster over ROSTER_MAX; the
+        room's size is then lowered to the phones in it, so it can start."""
         room = self.private.get(room_id)
-        why = None
+        why, size = None, 0
         if room is None:
             why = "no such room (closed, started or never made)"
         elif key != room.pass_key:
@@ -2111,15 +2581,26 @@ class Server:
             allowed = self.invites.members(room_id) if self.invites else None
             if allowed is not None and c.member not in allowed:
                 why = f"member {c.member} not invited"
+        if not why:
+            size = self.roster_over(room, addr)
+            if size:
+                why = f"room full: roster bytes ({size}/{ROSTER_MAX})"
         if why:
             print(f"[----] OMP invite room {room_id}: join from {addr[0]}:{addr[1]} (member {c.member}) "
                   f"refused: {why}", flush=True)
+            out = []
             if room is not None and addr == room.owner_addr and c.room is not room:
                 self.close_private(room, "its host was refused")    # v0.40: nobody else can start it
-            return [self.data(addr, bytes([MSG_ROOM_UNAVAILABLE]))]
+            elif size:                              # v0.56 (#1112): the phones in it can still start
+                print(f"[----] OMP invite room {room_id}: size {room.size} -> {len(room.players)} (roster bytes)",
+                      flush=True)
+                room.size = len(room.players)
+                self.save_private()
+                out = self.fill(room, None)
+            return out + self.data(addr, bytes([MSG_ROOM_UNAVAILABLE]))
         if c.room is not room:
             if c.room and not c.room.lobby:
-                self.leave(c.room, addr)
+                self.leave(c.room, addr, f"joined invite room {room_id}")
             c.room = room
             if addr not in room.players:
                 room.players.append(addr)
@@ -2152,22 +2633,54 @@ class Server:
         other = self.group_busy(addr, c)
         return f"member {c.member} is linked to member {other}, which is in a room or a match"
 
+    def session_car(self, eid, member):
+        """v0.65 (#1524 decision 24): the car a session entry gives member
+        (or a phone linked to them) in "member_cars", or None."""
+        st = self.custom.get(eid) if eid is not None else None
+        mc = (st or {}).get("entry", {}).get("member_cars") or {}
+        if not mc or member is None:
+            return None
+        group = self.links.group(member) if self.links is not None else [member]
+        for m in [member, *group]:
+            if m in mc:
+                return mc[m]
+        return None
+
+    def session_car_why(self, room, c):
+        """v0.65: why c's car isn't its member's session car, or None."""
+        if room.custom is None or c.car is None:
+            return None
+        want = self.session_car(room.custom, c.member)
+        if want is None or c.car == want:
+            return None
+        return f"car {c.car} is not member {c.member}'s session car {want}"
+
     def car_refused(self, addr, c):
         """v0.39 (#961): why an invitee's lobby car can't race in its private
         room (not in the room's --invites "cars"), or None. The host and
         "no car" are never refused."""
         room = c.room
+        why = self.session_car_why(room, c)         # v0.65 (#1524 decision 24)
+        if why:
+            return why
         if room.custom is not None:                 # v0.43 (#1109): the entry's cars, from CC
             allowed = self.custom_cars.cars(room.custom) if self.custom_cars and c.car is not None else None
             if allowed is None or c.car in allowed:
                 return None
-            return f"car {c.car} is not in the custom room's league {room.league} cars"
+            return f"car {c.car} is not in the custom room's {self.custom_cars_label(room.custom, room.league)}"
         if c.car is None or addr == room.owner_addr or not self.invites:
             return None
         allowed = self.invites.cars(room.room_id)
         if allowed is None or c.car in allowed:
             return None
         return f"car {c.car} is not in the room's league {room.league} cars"
+
+    def custom_cars_label(self, eid, league):
+        """v0.58 (#1532): "car group PRR_X" for an entry with "cars", else
+        "league N cars" (the log's words for a custom room's car list)."""
+        st = self.custom.get(eid)
+        key = st["entry"].get("cars") if st else None
+        return f"car group {key}" if key else f"league {league} cars"
 
     def close_private(self, room, why):
         """Close a private room still filling: 47 to the phones in it."""
@@ -2178,7 +2691,7 @@ class Server:
             c = self.conns.get(a)
             if c and c.room is room:
                 c.room = None
-                self.pending.append((a, self.data(a, bytes([MSG_ROOM_UNAVAILABLE]))))
+                self.pending += self.sends(a, bytes([MSG_ROOM_UNAVAILABLE]))
         room.players = []
         print(f"[----] OMP invite room {room.room_id} closed: {why}", flush=True)
         self.save_private()
@@ -2230,11 +2743,14 @@ class Server:
         + --private-ttl."""
         return entry["start"] if entry["start"] is not None else entry["open"] + int(self.private_ttl)
 
-    def custom_new_room(self, st, unix):
+    def custom_new_room(self, st, unix, phase=None):
         """A new open room of entry state st (the first one, or an
-        overflow room): random room id, the entry's pass key."""
+        overflow room): random room id, the entry's pass key. v0.62
+        (#1524): phase = the session phase the room is for (practice,
+        qualy, race) or None."""
         e = st["entry"]
         room = Room(CUSTOM_KIND, 0, e["league"])
+        room.session_phase = phase
         room.private, room.size = True, e["size"]
         room.custom, room.custom_index = e["id"], len(st["rooms"])
         room.custom_state, room.custom_at = "open", int(unix)
@@ -2252,6 +2768,7 @@ class Server:
     def custom_tick(self, unix):
         """Open, start and close custom rooms by the admin file (called by
         tick()); 47s and rosters go to self.pending."""
+        self.custom_unix = unix
         entries = {e["id"]: e for e in self.custom_rooms.entries(now=unix)} \
             if self.custom_rooms is not None else {}                # v0.47 (#1218): repeating entries, at unix
         for eid, e in entries.items():
@@ -2262,15 +2779,18 @@ class Server:
                 continue
             if e["open"] <= unix < self.custom_end(e):
                 st = self.custom[eid] = {"entry": e, "key": secrets.randbelow(0xFFFFFFFE) + 1, "rooms": [],
-                                         "ended": None}
-                room = self.custom_new_room(st, unix)
+                                         "ended": None, "kind": phase_at(e, unix)[0]}
+                room = self.custom_new_room(st, unix, st["kind"])
                 st["link"] = room.room_id
                 self.custom_links[room.room_id] = eid
-                print(f"[----] OMP {self.room_label(room)} opened: {e['name']!r}, track {e['track']}, "
-                      f"{e['laps']} lap(s), league {e['league']}, {e['size']} phone(s), "
+                print(f"[----] {stamp()} OMP {self.room_label(room)} opened: {e['name']!r}, track {e['track']}, "
+                      f"{e['laps']} lap(s), "
+                      + (f"car group {e['cars']}" if e.get("cars") else f"league {e['league']}")    # v0.58
+                      + f", {e['size']} phone(s), "
                       + (f"starts at {e['start']}" if e["start"] is not None else "starts when full")
                       + (", private" if e["private"] else "")
-                      + (", takes Race Now joins" if e.get("race_now") and not e["private"] else ""),
+                      + (", takes Race Now joins" if e.get("race_now") and not e["private"] else "")
+                      + (f", session: {self.session_plan(e)}" if self.session(e) else ""),     # v0.62 (#1524)
                       flush=True)
         for eid, st in list(self.custom.items()):
             if st["ended"] is not None:
@@ -2287,6 +2807,8 @@ class Server:
                     self.custom_dirty = True
                 continue
             e = st["entry"]
+            if self.session(e) and eid in entries:      # v0.62 (#1524): runs, the race room
+                self.session_tick(st, unix)
             open_rooms = [r for r in st["rooms"] if r.custom_state == "open"]
             if eid not in entries:
                 for r in open_rooms:
@@ -2307,19 +2829,156 @@ class Server:
         """At the entry's "start": a phone still without a car gets 47 (a
         roster without cars crashed the phones, v0.27); then the room
         starts with "min_players" phones or more, else it closes."""
-        for a in [a for a in room.players if a not in self.conns or self.conns[a].car is None]:
+        for a in [a for a in room.players if a not in self.conns or self.conns[a].car is None
+                  or self.session_car_why(room, self.conns[a])]:          # v0.65
             room.players.remove(a)
             c = self.conns.get(a)
             if c is not None and c.room is room:
                 c.room = None
-                self.pending.append((a, self.data(a, bytes([MSG_ROOM_UNAVAILABLE]))))
-                print(f"[----] OMP {self.room_label(room)}: member {c.member} taken out at the start: no car",
-                      flush=True)
+                self.pending += self.sends(a, bytes([MSG_ROOM_UNAVAILABLE]))
+                print(f"[----] {stamp()} OMP {self.room_label(room)}: member {c.member} taken out at the start: "
+                      f"{self.session_car_why(room, c) or 'no car'}", flush=True)
         if len(room.players) >= e["min_players"]:
+            if self.session(e) or e.get("grid"):    # v0.62 (#1524): slot = grid place; v0.72: club rounds too
+                self.grid_order(room, e)
             self.pending += self.lock(room)
         else:
             self.close_custom(room, f"below the minimum at the start ({len(room.players)} of "
                                     f"{e['min_players']} phone(s))")
+
+    # v0.62 (#1524): race sessions (Practice -> Qualy -> Race)
+    @staticmethod
+    def session(e):
+        """An entry with "phases" (rr3_custom_rooms.py v1.7) is a session."""
+        return e.get("phases") is not None
+
+    @staticmethod
+    def session_plan(e):
+        def hm(t):
+            return time.strftime("%H:%M", time.gmtime(t))
+        parts = [f"{x['kind']} {hm(x['from'])}-{hm(x['to'])} ({x['laps']} lap(s) a run)" for x in e["phases"]]
+        return ", ".join(parts + [f"race room {hm(session_race_open(e))}, race {hm(e['start'])}"])
+
+    def session_tick(self, st, unix):
+        """v0.62 (#1524): a session entry's clock. Open rooms of another
+        phase close (the window ended: no new run starts after it); a run
+        whose fill time is up starts; one open room of the current phase is
+        kept, so the link always finds a room (the race room only once)."""
+        e = st["entry"]
+        kind = "race" if unix >= e["start"] else phase_at(e, unix)[0]     # at the start: custom_start
+        if kind != st.get("kind"):
+            if st.get("kind") is not None:
+                print(f"[----] {stamp()} OMP custom room {e['id']}: session phase {st.get('kind')} -> {kind or 'none'}",
+                      flush=True)
+            st["kind"] = kind
+        for r in [r for r in st["rooms"] if r.custom_state == "open" and r.session_phase != kind]:
+            if r.players:
+                self.close_custom(r, f"the {r.session_phase or 'waiting'} window ended: no new run starts")
+            else:
+                r.custom_state, r.custom_at = "closed", int(unix)
+                self.custom_dirty = True
+        for r in [r for r in st["rooms"] if r.custom_state == "open" and r.session_phase in RUN_KINDS
+                  and r.fill_unix is not None and unix >= r.fill_unix]:
+            self.run_start(r, e)
+        if kind is None or unix >= e["start"]:
+            return
+        if any(r.custom_state == "open" and r.session_phase == kind for r in st["rooms"]):
+            return
+        if kind == "race" and any(r.session_phase == "race" for r in st["rooms"]):
+            return
+        room = self.custom_new_room(st, unix, kind)
+        print(f"[----] {stamp()} OMP {self.room_label(room)} opened for the session's {kind}", flush=True)
+
+    def run_start(self, room, e):
+        """v0.62 (#1524 S4): a Practice or Qualy run starts: phones with no
+        car get 47 (as custom_start), then the run starts with one phone or
+        more; with none left it waits for the next phone with a car."""
+        for a in [a for a in room.players if a not in self.conns or self.conns[a].car is None
+                  or self.session_car_why(room, self.conns[a])]:          # v0.65
+            room.players.remove(a)
+            c = self.conns.get(a)
+            if c is not None and c.room is room:
+                c.room = None
+                self.pending += self.sends(a, bytes([MSG_ROOM_UNAVAILABLE]))
+                print(f"[----] {stamp()} OMP {self.room_label(room)}: member {c.member} taken out at the run start: "
+                      f"{self.session_car_why(room, c) or 'no car'}", flush=True)
+        room.fill_unix = None
+        if room.players:
+            print(f"[----] {stamp()} OMP {self.room_label(room)}: {room.session_phase} run starts with "
+                  f"{len(room.players)} phone(s)", flush=True)
+            self.pending += self.lock(room)
+        else:
+            self.custom_dirty = True
+
+    def run_fill(self, room, addr):
+        """v0.62 (#1524 S4): a phone joined a run or sent its car: the run
+        starts at once when every registered member is in it with a car,
+        else "fill" s after its first phone with a car (session_tick)."""
+        if room.lobby:
+            return []
+        e = self.custom_entry(room)
+        cars = [self.conns[a].member for a in room.players if a in self.conns and self.conns[a].car is not None]
+        if not cars:
+            return []
+        want = set(e.get("members") or [])
+        have = {m for m in want if any(x == m or (self.links is not None and x in self.links.group(m))
+                                       for x in cars)}
+        if want and have == want:
+            room.fill_unix = None
+            print(f"[----] {stamp()} OMP {self.room_label(room)}: every registered member is in: the run starts",
+                  flush=True)
+            return self.lock(room, addr)
+        if room.fill_unix is None:
+            room.fill_unix = int(self.custom_unix) + int(e.get("fill") or 30)
+            self.custom_dirty = True
+            print(f"[----] {stamp()} OMP {self.room_label(room)}: {room.session_phase} run starts in "
+                  f"{e.get('fill') or 30} s", flush=True)
+        return []
+
+    def grid_order(self, room, e):
+        """v0.62 (#1524 S5): the race room's phones in the entry's "grid"
+        order (a linked phone takes its member's place); phones whose member
+        isn't in it go last, in join order. v0.72: club rounds too."""
+        grid = e.get("grid") or []
+
+        def place(a):
+            m = self.conns[a].member if a in self.conns else None
+            for i, g in enumerate(grid):
+                if m == g or (m is not None and self.links is not None and m in self.links.group(g)):
+                    return i
+            return len(grid)
+        order = sorted(range(len(room.players)), key=lambda i: (place(room.players[i]), i))
+        room.players = [room.players[i] for i in order]
+        print(f"[----] {stamp()} OMP {self.room_label(room)}: grid "
+              + ", ".join(str(self.conns[a].member if a in self.conns else "?") for a in room.players)
+              + (" (no grid from CC: join order)" if not grid else ""), flush=True)
+
+    def phone_build(self, addr):
+        """v0.62 (#1524): the build label MP has for addr (the build gate's
+        cache, CC's admit file), or None."""
+        build = None
+        if self.build_policy is not None:
+            _ok, build = self.build_policy.check_cached(ip_key(addr))
+            if not build and range_key(addr):
+                _ok, build = self.build_policy.check_cached(range_key(addr))
+        if not build and self.admit is not None:
+            build = self.admit.get(ip_key(addr))
+        return build
+
+    def session_build_why(self, addr):
+        """v0.62 (#1524 decision 17): why addr's phone can't join a Practice
+        or Qualy run (no omp-session@v1 in its build), or None. Since v0.63
+        the race room doesn't ask."""
+        if self.session_build <= 0:
+            return "no build has omp-session yet (--omp-session-build 0)"
+        if self.build_policy is None and self.admit is None:
+            return None                             # labels aren't known here: not checked
+        build = self.phone_build(addr)
+        m = SESSION_BUILD_RE.search(build or "")
+        if m is None or int(m.group(1)) < self.session_build:
+            return (f"build {build or 'unknown'} has no omp-session (sessions need Android "
+                    f"b{self.session_build} or later)")
+        return None
 
     def join_custom(self, addr, c, link, key):
         """39 for a custom room (v0.43, #1109): a seat in the entry's first
@@ -2335,16 +2994,25 @@ class Server:
             why = "the session has started or ended"
         elif self.group_busy(addr, c) is not None and mine is None:
             why = self.busy_why(addr, c)
+        elif e.get("cars") and self.custom_cars is not None and self.custom_cars.path \
+                and self.custom_cars.cars(eid) is None:     # v0.58 (#1532): CC skipped it (not a shipped group)
+            why = f"its car group {e['cars']} is not served (not a shipped group)"
         elif e["private"] and e["members"] is not None:
             allowed = set(e["members"])
             if self.links is not None:
                 allowed = {g for m in allowed for g in self.links.group(m)}
             if c.member not in allowed:
                 why = f"member {c.member} is not on the private room's list"
+        if not why and self.session(e):             # v0.62 (#1524)
+            if st.get("kind") is None:
+                why = "no session phase is open now"
+            elif st["kind"] in RUN_KINDS:           # v0.63 (decision 17): the race room seats any build
+                why = self.session_build_why(addr)
         if why:
-            print(f"[----] OMP custom room {eid}: join from {addr[0]}:{addr[1]} (member {c.member}) refused: {why}",
+            print(f"[----] {stamp()} OMP custom room {eid}: join from {addr[0]}:{addr[1]} (member {c.member}) "
+                  f"refused: {why}",
                   flush=True)
-            return [self.data(addr, bytes([MSG_ROOM_UNAVAILABLE]))]
+            return self.data(addr, bytes([MSG_ROOM_UNAVAILABLE]))
         return self.seat_custom(addr, c, st, "joined")
 
     def race_now_entry(self, addr, c, event):
@@ -2373,36 +3041,60 @@ class Server:
         st = self.custom[eid]
         allowed = self.custom_cars.cars(eid) if self.custom_cars and c.car is not None else None
         if allowed is not None and c.car not in allowed:
-            print(f"[----] OMP custom room {eid}: Race Now join from {addr[0]}:{addr[1]} (member {c.member}) "
-                  f"refused: car {c.car} is not in the custom room's league {st['entry']['league']} cars",
+            print(f"[----] {stamp()} OMP custom room {eid}: Race Now join from {addr[0]}:{addr[1]} (member {c.member}) "
+                  f"refused: car {c.car} is not in the custom room's "
+                  f"{self.custom_cars_label(eid, st['entry']['league'])}",
                   flush=True)
-            return [self.data(addr, bytes([MSG_ROOM_UNAVAILABLE]))]
+            return self.data(addr, bytes([MSG_ROOM_UNAVAILABLE]))
         return self.seat_custom(addr, c, st, f"joined by Race Now (event {event})")
 
     def seat_custom(self, addr, c, st, how):
         """A seat in entry state st's first open room with space (its room
-        if the phone is in one already), else a new overflow room."""
+        if the phone is in one already), else a new overflow room.
+        v0.56 (#1112): space = a seat under size whose slot keeps the roster
+        within ROSTER_MAX; a room passed over for bytes gets its size
+        lowered to its phones, so it can start."""
         eid = st["entry"]["id"]
         mine = c.room if c.room is not None and c.room.custom == eid and c.room.custom_state == "open" else None
-        room = mine or next((r for r in st["rooms"] if r.custom_state == "open" and len(r.players) < r.size), None)
-        if room is None and st["entry"].get("overflow") is False:      # v0.52 (#1269): club rooms never overflow
-            print(f"[----] OMP custom room {eid}: join from {addr[0]}:{addr[1]} (member {c.member}) refused: "
-                  "room full (no overflow)", flush=True)
-            return [self.data(addr, bytes([MSG_ROOM_UNAVAILABLE]))]
+        room, out, by_bytes = mine, [], False
+        kind = st.get("kind")                       # v0.62 (#1524): a session's phase (None otherwise)
+        for r in ([] if room is not None else st["rooms"]):
+            if r.custom_state != "open" or len(r.players) >= r.size or r.session_phase != kind:
+                continue
+            size = self.roster_over(r, addr)
+            if not size:
+                room = r
+                break
+            by_bytes = True
+            print(f"[----] {stamp()} OMP {self.room_label(r)}: join from {addr[0]}:{addr[1]} (member {c.member}) "
+                  f"over the roster bytes ({size}/{ROSTER_MAX}): size {r.size} -> {len(r.players)}", flush=True)
+            r.size = len(r.players)
+            self.room_saved(r)
+            out += self.fill(r, None)
+        full = "room full: roster bytes" if by_bytes else "room full"
+        if room is None and st["entry"].get("overflow") is False and kind not in RUN_KINDS:
+            # v0.52 (#1269): club rooms never overflow; v0.62 (#1524): a session's runs do (the next run)
+            print(f"[----] {stamp()} OMP custom room {eid}: join from {addr[0]}:{addr[1]} (member {c.member}) refused: "
+                  f"{full} (no overflow)", flush=True)
+            return out + self.data(addr, bytes([MSG_ROOM_UNAVAILABLE]))
         if room is None:
-            room = self.custom_new_room(st, time.time())
-            print(f"[----] OMP {self.room_label(room)} opened as overflow: the entry's rooms are full", flush=True)
+            room = self.custom_new_room(st, time.time(), kind)
+            print(f"[----] {stamp()} OMP {self.room_label(room)} opened as "
+                  + (f"the next {kind} run" if kind in RUN_KINDS else "overflow: the entry's rooms are full")
+                  + (" (roster bytes)" if by_bytes else ""), flush=True)
         if c.room is not room:
             if c.room and not c.room.lobby:
-                self.leave(c.room, addr)
+                self.leave(c.room, addr, f"moved to {self.room_label(room)}")
             c.room = room
             if addr not in room.players:
                 room.players.append(addr)
-        print(f"[----] OMP {self.room_label(room)}: member {c.member} {how} ({len(room.players)}/{room.size})",
-              flush=True)
+        if c.member is not None:                    # v0.68 (#1651): kept after a 47 or a leave, for CC
+            room.seats[c.member] = round(time.time(), 3)
+        print(f"[----] {stamp()} OMP {self.room_label(room)}: member {c.member} {how} "
+              f"({len(room.players)}/{room.size})", flush=True)
         self.room_saved(room)
         # v0.50 (#1109): stop the phone's 30 s launch timer first, so it can wait for the others
-        return [self.data(addr, clear_countdown())] + self.fill(room, addr)
+        return out + self.data(addr, clear_countdown()) + self.fill(room, addr)
 
     def close_custom(self, room, why):
         """Close a custom room still open: 47 to the phones in it."""
@@ -2410,11 +3102,11 @@ class Server:
             c = self.conns.get(a)
             if c and c.room is room:
                 c.room = None
-                self.pending.append((a, self.data(a, bytes([MSG_ROOM_UNAVAILABLE]))))
+                self.pending += self.sends(a, bytes([MSG_ROOM_UNAVAILABLE]))
         room.players = []
         room.custom_state, room.custom_at = "closed", int(time.time())
         self.custom_dirty = True
-        print(f"[----] OMP {self.room_label(room)} closed: {why}", flush=True)
+        print(f"[----] {stamp()} OMP {self.room_label(room)} closed: {why}", flush=True)
 
     def custom_live_data(self, unix=None):
         """--custom-rooms-live's contents: every room of every entry MP
@@ -2431,6 +3123,10 @@ class Server:
                                         if self.conns[a].member is not None and self.conns[a].car is not None],
                               "league": r.league, "track": e["track"], "laps": e["laps"], "size": r.size,
                               "start": e["start"], "expires": self.custom_end(e), "changed": r.custom_at,
+                              "phase": r.session_phase,                                  # v0.62 (#1524)
+                              "seats": sorted([m, t] for m, t in r.seats.items()),       # v0.68 (#1651)
+                              **({"laps": self.room_laps(r, e)} if r.session_phase in RUN_KINDS else {}),
+                              **({"fill_at": r.fill_unix} if r.fill_unix is not None else {}),
                               **({"round": e["round"]} if e.get("round") else {})})      # v0.52 (#1269)
         return {"version": VERSION, "updated": int(time.time() if unix is None else unix),
                 "host": self.game_host, "port": self.game_port, "rooms": rooms}
@@ -2454,12 +3150,13 @@ class Server:
     def join(self, addr, c, kind, event):
         """Seat the phone in the open room of (kind, event, its league);
         a selector join (negative event) in the room of exactly that event,
-        any league (v0.26). v0.40 (#979 D11): 47 while another phone of
+        any league (v0.26). v0.56 (#1112): a room the phone's slot would take
+        over ROSTER_MAX locks without it, and the phone gets a new room. v0.40 (#979 D11): 47 while another phone of
         its link group is in a room or a match."""
         if self.group_busy(addr, c) is not None:
             print(f"[----] OMP join from {addr[0]}:{addr[1]} (event {event}) refused: {self.busy_why(addr, c)}",
                   flush=True)
-            return [self.data(addr, bytes([MSG_ROOM_UNAVAILABLE]))]
+            return self.data(addr, bytes([MSG_ROOM_UNAVAILABLE]))
         eid = self.race_now_entry(addr, c, event)   # v0.44 (#1109 D3): a "race_now" custom room's window
         if eid is not None:
             return self.join_race_now(addr, c, eid, event)
@@ -2471,8 +3168,15 @@ class Server:
                 c.room = None
             print(f"[----] OMP join from {addr[0]}:{addr[1]} (member {c.member}, event {event}) refused: {why}",
                   flush=True)
-            return [self.data(addr, bytes([MSG_ROOM_UNAVAILABLE]))]
+            return self.data(addr, bytes([MSG_ROOM_UNAVAILABLE]))
         room = self.find_room(kind, event, league)
+        size = self.roster_over(room, addr) if room is not None else 0
+        if size:                                    # v0.56 (#1112): the room locks without the joiner
+            print(f"[----] OMP join from {addr[0]}:{addr[1]} (member {c.member}, event {event}) doesn't fit the "
+                  f"{self.room_name(room)}: roster bytes ({size}/{ROSTER_MAX}); it locks at {len(room.players)}, "
+                  "the phone gets a new room", flush=True)
+            self.pending += self.lock(room)
+            room = None
         if room is None:
             room = self.rooms[(kind, event, league)] = Room(kind, event, league)
             room.created = time.monotonic()         # for --status-file's seconds (v0.28, #542)
@@ -2481,7 +3185,7 @@ class Server:
                   f"(kind {kind}, league {league}, {len(room.players)} player(s); issue #280)", flush=True)
         if c.room is not room:
             if c.room and not c.room.lobby:
-                self.leave(c.room, addr)
+                self.leave(c.room, addr, "joined a public room")
             c.room = room
             if addr not in room.players:        # never twice (v0.14, #143 8.3)
                 room.players.append(addr)
@@ -2512,7 +3216,7 @@ class Server:
         msg = set_countdown(room.launch)
         if self.replays:
             self.replays.record(room, 0xFF, REPLAY_LAUNCH, msg[1:])
-        return [(a, self.data(a, msg)) for a in live]
+        return [p for a in live for p in self.sends(a, msg)]
 
     def grid_timeout_due(self, room, now_m):
         """v0.37 (#891): the live phones of a started room still without
@@ -2539,8 +3243,8 @@ class Server:
         others = [a for a in self.live(room) if a != addr]
         src = bytes([MSG_FORWARD]) + address(f"10.0.0.{slot + 1}", SLOT_PORT)
         for a in others:
-            self.pending.append((a, self.data(a, src + struct.pack("<BI", MSG_LEFT, slot))))
-            self.pending.append((a, self.data(a, src + struct.pack("<BIII", MSG_FINISHED, slot, NO_TIME, NO_TIME))))
+            self.pending += self.sends(a, src + struct.pack("<BI", MSG_LEFT, slot))
+            self.pending += self.sends(a, src + struct.pack("<BIII", MSG_FINISHED, slot, NO_TIME, NO_TIME))
         if member is not None and 0 <= member < UID_NO_MEMBER:
             self.lap_line(room, member, slot, {"msg": "noshow", "why": why})
         print(f"[----] OMP grid: slot {slot} ({addr[0]}:{addr[1]}"
@@ -2551,10 +3255,11 @@ class Server:
         """{addr: member id} of the room's phones still connected."""
         return {a: self.conns[a].member for a in room.players if a in self.conns}
 
-    def relay(self, addr, c, pay, reliable):
+    def relay(self, addr, c, pay, reliable, seq=None):
         """Message 55 with pay to every other phone of the room, once its
         roster is out: 37 + the sender's slot address (10.0.0.N:60001, as in
-        the roster) + pay; to self.pending."""
+        the roster) + pay; to self.pending. seq: the Data packet's sequence
+        (v0.66, position stats)."""
         room = c.room
         if not room or not room.lobby or addr not in room.players or addr in room.gone:
             return
@@ -2582,20 +3287,66 @@ class Server:
         if c.window != second:
             c.window, c.relayed = second, 0
         c.relayed += 1
+        timed = False
+        if pay[0] == MSG_POSITION and not reliable:
+            timed = self.pos_count(room, addr, seq, c.relayed > self.relay_rate)
         if c.relayed > self.relay_rate:
             return
         if pay[0] in (MSG_LAP_COUNT, MSG_FINISHED):    # v0.55: after the rate check (was before it)
+            self.record_lap(room, c, slot, pay)
+        elif pay[0] == MSG_PENALTY and room.session_phase in RUN_KINDS:     # v0.62 (#1524 S4)
             self.record_lap(room, c, slot, pay)
         if self.replays and pay[0] in REPLAY_KINDS:
             self.replays.record(room, slot, pay[0], pay[1:])
         fwd = bytes([MSG_FORWARD]) + address(f"10.0.0.{slot + 1}", SLOT_PORT) + pay
         for a in self.live(room):
             if a != addr:
-                self.pending.append((a, self.data(a, fwd) if reliable else self.unreliable(a, fwd)))
+                self.pending += self.sends(a, fwd) if reliable else [(a, self.unreliable(a, fwd))]
+                if timed and self.rx_at is not None:        # v0.69: once, if a copy is pending
+                    self.pos_wait.append((room, self.rx_at, self.rx_wait))
+                    timed = False
         if pay[0] == MSG_LEFT:
             self.quit_release(room, addr, slot)     # v0.36 (#870): before room.left / room.done change
             room.left.add(addr)                     # v0.34 (#774): its later messages are dropped
         self.finish_release(room, addr, slot, pay)
+        if addr in room.done and pay[0] in (MSG_FINISHED, MSG_LEFT):
+            self.pos_report(room, addr, c.member, "left" if pay[0] == MSG_LEFT else "finished")
+
+    def pos_count(self, room, addr, seq, capped, now=None, unix_ms=None):
+        """v0.66 (#1638): count a position from addr once the room's launch
+        time has passed, until its line is printed."""
+        unix_ms = time.time() * 1000 if unix_ms is None else unix_ms
+        if room.launch is None or unix_ms < room.launch or addr in room.pos_done:
+            return False
+        st = room.pos.get(addr)
+        if st is None:
+            st = room.pos[addr] = PosStats()
+        st.add(time.monotonic() if now is None else now, seq, capped)
+        return not capped                           # v0.69: relayed, so timed
+
+    def pos_sent(self, now=None):
+        """v0.69 (#1638): serve() sent what tick() gave: the relay delay of
+        each position in self.pos_wait goes to its room."""
+        now = time.monotonic() if now is None else now
+        for room, at, wait in self.pos_wait:
+            room.lat.add(max(0.0, now - at), wait)
+        self.pos_wait = []
+
+    def pos_report(self, room, addr, member, why):
+        """v0.66 (#1638): addr's "OMP positions:" line, once per race, for a
+        room that launched. No IP."""
+        if room.launch is None or addr in room.pos_done or addr not in room.players:
+            return
+        room.pos_done.add(addr)
+        st = room.pos.pop(addr, None) or PosStats()
+        where = self.room_label(room) if (room.custom is not None or room.private) \
+            else f"room event {room.event} league {room.league}"
+        print(f"[----] {stamp()} OMP positions: {where} slot {room.players.index(addr)} member {member} "
+              f"({why}): {st.line()}", flush=True)
+        if not room.lat.done and all(a in room.pos_done for a in room.players):    # v0.69
+            room.lat.done = True
+            print(f"[----] {stamp()} OMP relay delay: {where}, {len(room.players)} phones: {room.lat.line()}",
+                  flush=True)
 
     def quit_release(self, room, addr, slot):
         """v0.36 (#870): after relaying addr's 15 (left), send every other
@@ -2612,7 +3363,7 @@ class Server:
         fwd = bytes([MSG_FORWARD]) + address(f"10.0.0.{slot + 1}", SLOT_PORT) \
             + struct.pack("<BIII", MSG_FINISHED, slot, NO_TIME, NO_TIME)
         for a in others:
-            self.pending.append((a, self.data(a, fwd)))
+            self.pending += self.sends(a, fwd)
         print(f"[----] OMP quit: slot {slot} ({addr[0]}:{addr[1]}) left; sent the {len(others)} other phone(s) "
               "its slot as finished with no time (v0.36, #870)", flush=True)
 
@@ -2634,8 +3385,7 @@ class Server:
                   if a != addr and a not in room.done and a not in room.gone]
         for i in racing:
             msg = struct.pack("<BIII", MSG_FINISHED, i, NO_TIME, NO_TIME)
-            self.pending.append((addr, self.data(addr, bytes([MSG_FORWARD]) + address(f"10.0.0.{i + 1}", SLOT_PORT)
-                                                 + msg)))
+            self.pending += self.sends(addr, bytes([MSG_FORWARD]) + address(f"10.0.0.{i + 1}", SLOT_PORT) + msg)
         if racing:
             print(f"[----] OMP race end: slot {slot} ({addr[0]}:{addr[1]}) finished; sent it slot(s) "
                   f"{', '.join(map(str, racing))} as finished with no time (still racing), v0.30", flush=True)
@@ -2650,9 +3400,13 @@ class Server:
         A write error is printed once, never fatal."""
         m = c.member
         if not self.laps_path or m is None or not 0 <= m < UID_NO_MEMBER or room.detached \
-                or (room.custom and not self.club_round(room)):
+                or (room.custom and not self.club_round(room) and not self.session_room(room)):
             return                                  # v0.32 (#689): no lap rows for selector rooms; v0.52: club rooms
-        if pay[0] == MSG_LAP_COUNT:
+                                                    # v0.62 (#1524): and session rooms
+        if pay[0] == MSG_PENALTY:                   # v0.62 (#1524 S4): a run's penalty
+            on, ms = struct.unpack_from("<BI", pay, 1)
+            fields = {"on": on, "ms": ms}
+        elif pay[0] == MSG_LAP_COUNT:
             laps, best = struct.unpack_from("<hI", pay, 1)
             fields = {"laps": laps, "best_ms": best}
         else:
@@ -2665,8 +3419,10 @@ class Server:
     def lap_line(self, room, member, slot, fields, now=None):
         """One --laps-file line (v0.31; v0.37: also "noshow" lines, and
         "members" from the roster sent in 8, else the phones connected)."""
-        if not self.laps_path or room.detached or (room.custom and not self.club_round(room)):
+        if not self.laps_path or room.detached or (room.custom and not self.club_round(room)
+                                                   and not self.session_room(room)):
             return                                  # v0.43 (#1109): no custom rooms; v0.52 (#1269): but club rounds
+                                                    # v0.62 (#1524): and session rooms
         if getattr(room, "lap_id", None) is None:
             self.lap_rooms += 1
             room.lap_id = f"{int(time.time())}-{self.lap_rooms}"
@@ -2676,8 +3432,10 @@ class Server:
                               if m is not None and 0 <= m < UID_NO_MEMBER})
         row = dict(room=room.lap_id, launch=room.launch, members=members, member=member, slot=slot,
                    t=int((time.time() if now is None else now) * 1000), **fields)
-        if room.custom is not None:                 # v0.52 (#1269): a club round's rows name the round
-            row["round"] = room.custom
+        if room.custom is not None and room.session_phase not in RUN_KINDS and self.club_round(room):
+            row["round"] = room.custom              # v0.52 (#1269): a club round's rows name the round
+        if room.custom is not None and self.session_room(room):     # v0.62 (#1524)
+            row["session"], row["phase"] = room.custom, room.session_phase
         try:
             os.makedirs(os.path.dirname(os.path.abspath(self.laps_path)), exist_ok=True)
             with open(self.laps_path, "a") as f:
@@ -2730,7 +3488,42 @@ class Server:
                 print(f"[----] OMP room classes (bit 11): "
                       + ", ".join(f"slot {i} {names[n - 1] if 0 < n <= len(names) else n}"
                                   for i, n in enumerate(classes)), flush=True)
-        return [(a, self.data(a, lobby_record(msg, players, i, classes))) for i, a in enumerate(room.players)]
+        before = len(lobby_record(msg, players, 0, classes))
+        if before > ROSTER_MAX and not self.split_room(room.players):     # v0.56 (#1112): a late name
+            players, cut = fit_roster(msg, players, classes)
+            if not room.trimmed:
+                room.trimmed = True
+                print(f"[----] OMP {self.room_name(room)}: roster {before}/{ROSTER_MAX} bytes, longest names "
+                      f"shortened by {cut} character(s) to {len(lobby_record(msg, players, 0, classes))} bytes",
+                      flush=True)
+        return [p for i, a in enumerate(room.players) for p in self.sends(a, lobby_record(msg, players, i, classes))]
+
+    def room_classes(self, room):
+        """v0.56 (#1112): whether room could get bit 11, as roster() decides."""
+        return self.classes is not None and not room.private and not room.detached
+
+    def roster_size(self, room, addrs=None, classes=None):
+        """v0.56 (#1112): roster_bytes() of room (or of addrs seated in it),
+        names as player() gives them now; classes None = room_classes()."""
+        players = []
+        for i, a in enumerate(room.players if addrs is None else addrs):
+            taken = {uid for _, _, uid in players}
+            players.append(self.player(a, i, taken) if a in self.conns else ("Guest", None, UID_NO_MEMBER + i + 1))
+        return roster_bytes([n for n, _, _ in players], self.room_classes(room) if classes is None else classes)
+
+    def roster_over(self, room, addr):
+        """v0.56 (#1112): the roster size with addr seated in room when that
+        is over ROSTER_MAX, else 0 (also 0 when addr is in it already)."""
+        if addr in room.players or self.split_room(room.players + [addr]):    # v0.57: split: no budget
+            return 0
+        size = self.roster_size(room, room.players + [addr])
+        return size if size > ROSTER_MAX else 0
+
+    def room_name(self, room):
+        """v0.56: a room of any kind, for the log."""
+        if room.private:
+            return self.room_label(room)
+        return f"room (event {room.event}, league {room.league})"
 
     def live(self, room):
         """The room's phones still connected and not gone (v0.14)."""
@@ -2749,13 +3542,19 @@ class Server:
                 if r]
         return max(near, key=lambda r: len(r.players)) if near else None
 
-    def leave(self, room, addr):
+    def leave(self, room, addr, why=None, member=None):
         """A phone leaves a room still filling: below --min-players the
-        --fill-time wait stops; an empty room is deleted."""
+        --fill-time wait stops; an empty room is deleted. v0.67 (#1227):
+        leaving a custom room is logged with why (and member, for a phone
+        whose connection is already gone)."""
         if room.custom is not None:                 # v0.43 (#1109): no owner; the room stays open
             if addr in room.players:
                 room.players.remove(addr)
                 self.custom_dirty = True
+                if member is None and addr in self.conns:
+                    member = self.conns[addr].member
+                print(f"[----] {stamp()} OMP {self.room_label(room)}: member {member} left: {why or 'left'} "
+                      f"({len(room.players)}/{room.size})", flush=True)
             return
         if room.private:                            # v0.24 (#427)
             if addr == room.owner_addr:
@@ -2787,6 +3586,8 @@ class Server:
         --min-players when there is no --fill-time; else start the
         --fill-time wait (tick() locks the room when it runs out)."""
         n = len(room.players)
+        if room.custom is not None and room.session_phase in RUN_KINDS:     # v0.62 (#1524): a run
+            return self.run_fill(room, addr)
         if room.custom is not None and self.custom_entry(room).get("start") is not None:
             return []                               # v0.43 (#1109): a scheduled room starts at "start" (tick)
         if room.private:                            # v0.24 (#427): wait for every invited phone
@@ -2797,7 +3598,7 @@ class Server:
             if carless:                             # v0.27 (#427): and for every car
                 if carless != room.waiting_cars:
                     room.waiting_cars = carless
-                    print(f"[----] OMP {self.room_label(room)}: full, waiting for a car from member(s) "
+                    print(f"[----] {stamp()} OMP {self.room_label(room)}: full, waiting for a car from member(s) "
                           f"{', '.join(str(m) for m in carless)}", flush=True)
                 return []
             return self.lock(room, addr)
@@ -2814,7 +3615,7 @@ class Server:
         None. Only for a public OMP room whose league is in one of the
         --classes window's "merge" pairs: the other league's open room of
         the same race slot, when both rooms have --min-players live phones
-        and together fit --max-players. Never without the finisher release
+        and together fit --max-players and (v0.56, #1112) ROSTER_MAX. Never without the finisher release
         (--no-finish-release): a finisher of one class would wait for the
         other class."""
         if room.private or room.custom is not None or room.detached or self.classes is None:
@@ -2833,6 +3634,12 @@ class Server:
         elif len(room.players) + len(partner.players) > self.max_players:
             why = (f"{len(room.players)} + {len(partner.players)} phones are over --max-players "
                    f"{self.max_players}")
+        else:                                       # v0.56 (#1112): the merged roster, bit 11 included
+            merged = room.players + [a for a in partner.players if a not in room.players]
+            size = 0 if self.split_room(merged) else self.roster_size(room, merged, True)    # v0.57
+            if size > ROSTER_MAX:
+                why = (f"{len(room.players)} + {len(partner.players)} phones are over the roster bytes "
+                       f"({size}/{ROSTER_MAX})")
         if why:
             print(f"[----] OMP rooms of leagues {room.league} and {other} (event {room.event}) not joined: {why}",
                   flush=True)
@@ -2873,14 +3680,17 @@ class Server:
         if room.custom is not None:                 # v0.43 (#1109): no more joins; an overflow room takes them
             room.custom_state, room.custom_at = "started", int(time.time())
             self.custom_dirty = True
-            print(f"[----] OMP {self.room_label(room)} started with {len(room.players)} phone(s): roster sent",
-                  flush=True)
+            print(f"[----] {stamp()} OMP {self.room_label(room)} started with {len(room.players)} phone(s): "
+                  f"roster sent, roster {self.roster_size(room)}/{ROSTER_MAX} bytes", flush=True)
         elif room.private:                          # v0.24 (#427): no more joins
             self.private.pop(room.room_id, None)
-            print(f"[----] OMP invite room {room.room_id} full ({len(room.players)}): roster sent", flush=True)
+            print(f"[----] OMP invite room {room.room_id} full ({len(room.players)}): roster sent, "
+                  f"roster {self.roster_size(room)}/{ROSTER_MAX} bytes", flush=True)
             self.save_private()
         else:
             del self.rooms[(room.kind, room.event, room.league)]     # the next phone gets a new room
+            print(f"[----] OMP {self.room_name(room)} locked at {len(room.players)}: "
+                  f"roster {self.roster_size(room)}/{ROSTER_MAX} bytes", flush=True)     # v0.56 (#1112)
             if room.detached:
                 self.save_selector(room)            # v0.26 (#469), v0.32 (#689): for rr3_cc_server.py's StartMatch
             else:
@@ -2898,7 +3708,7 @@ class Server:
         resends. unix: the wall clock for custom rooms (tests)."""
         now_m = time.monotonic() if now is None else now
         for addr in [a for a, c in self.conns.items() if now_m - c.last > self.idle_s]:
-            self.forget(addr)
+            self.forget(addr, why=f"silent for {self.idle_s:g} s")
         for addr, c in [(a, c) for a, c in self.conns.items() if c.held and now_m >= c.held[2]]:
             kind, event, _deadline = c.held          # no 29 in time (v0.23): league 1
             c.held = None
@@ -2950,11 +3760,25 @@ class Server:
 
     def replayable(self, room):
         """v0.33 (#691, Tom 2026-11-12: OMP only for now): a public OMP
-        room; not private (invite) rooms, not detached (selector) ones.
-        v0.52 (#1269): and club rounds (admins judge incidents with them)."""
+        room; not detached (selector) ones. v0.52 (#1269): and club rounds
+        (admins judge incidents with them). v0.59 (#1565 part 3, Tom
+        2026-12-09): and private (invite) rooms, marked "private" in the
+        header (CC leaves them out of its public list). v0.64 (#1565, Tom
+        2026-12-10): and every custom room (private, so marked the same),
+        not only club rounds; a session's Practice and Qualy runs never."""
         if room.custom is not None:
-            return self.club_round(room)
-        return not room.private and not room.detached
+            return room.session_phase not in RUN_KINDS     # v0.62: runs never; v0.64: any custom room
+        return room.private or not room.detached
+
+    def session_room(self, room):
+        """v0.62 (#1524): a room of a session entry (any phase)."""
+        return room.custom is not None and self.session(self.custom_entry(room))
+
+    @staticmethod
+    def room_laps(room, e):
+        """v0.62 (#1524): a run's laps (its phase's), else the entry's."""
+        ph = next((x for x in e.get("phases") or [] if x["kind"] == room.session_phase), None)
+        return ph["laps"] if ph else e["laps"]
 
     def club_round(self, room):
         """v0.52 (#1269): True for a room of a club round (an entry with
@@ -2971,8 +3795,8 @@ class Server:
         players = [(n, car, u if u < UID_NO_MEMBER else None) for n, car, u in players]
         rid = self.replays.start(room, players, round_id=room.custom if self.club_round(room) else None)
         if rid:
-            print(f"[----] replay {rid}: recording OMP race (event {room.event}, {len(players)} player(s))",
-                  flush=True)
+            print(f"[----] replay {rid}: recording {'private ' if room.private else ''}OMP race "
+                  f"(event {room.event}, {len(players)} player(s))", flush=True)
 
     def race_over(self, room):
         """Every slot finished (a real 14), left (15), disconnected or
@@ -3128,6 +3952,28 @@ def serve(socks, outdir, limit=None, linger=0.0, datagram_log=None):
         # One bad datagram must never stop the server (issue #143).
         print(f"[----] {what} failed, dropped: {type(e).__name__}: {e}", flush=True)
 
+    ts_len = struct.calcsize("@ll")                 # v0.69: struct timespec
+
+    def stamped(s):
+        """v0.69 (#1638): ask the kernel for each datagram's arrival time."""
+        if SO_TIMESTAMPNS is None or not hasattr(s, "recvmsg"):
+            return False
+        try:
+            s.setsockopt(socket.SOL_SOCKET, SO_TIMESTAMPNS, 1)
+            return True
+        except OSError:
+            return False
+
+    def socket_wait(anc):
+        """v0.69: seconds the datagram waited in the socket, or None."""
+        for level, kind, d in anc:
+            if level == socket.SOL_SOCKET and kind == SO_TIMESTAMPNS and len(d) >= ts_len:
+                sec, ns = struct.unpack("@ll", d[:ts_len])
+                return max(0.0, time.time() - (sec + ns / 1e9))
+        return None
+
+    stamps = {s.fileno(): stamped(s) for s, _ in socks}
+
     end = None
     while end is None or time.monotonic() < end:
         if limit is not None and got >= limit and end is None:
@@ -3138,11 +3984,15 @@ def serve(socks, outdir, limit=None, linger=0.0, datagram_log=None):
         for s in ready:
             s, srv = by_fd[s.fileno()]
             try:
-                data, addr = s.recvfrom(65535)
+                if stamps[s.fileno()]:              # v0.69
+                    data, anc, _flags, addr = s.recvmsg(65535, socket.CMSG_SPACE(ts_len))
+                else:
+                    (data, addr), anc = s.recvfrom(65535), ()
             except OSError as e:                    # e.g. Windows: ICMP port unreachable
                 failed("receive", e)
                 continue
             got += 1
+            srv.rx_at, srv.rx_wait = time.monotonic(), socket_wait(anc)    # v0.69
             try:
                 rule = srv.blocked(addr)
                 if rule:                            # summed up, never printed one by one (v0.21, #332)
@@ -3164,9 +4014,11 @@ def serve(socks, outdir, limit=None, linger=0.0, datagram_log=None):
             except Exception as e:
                 failed(f"datagram from {addr[0]}:{addr[1]}", e)
         for s, srv in socks:
+            srv.rx_at = None                        # v0.69: only relay() during answer() is timed
             try:
                 for addr, d in srv.tick():
                     emit(s, srv, "out", addr, d)
+                srv.pos_sent()                      # v0.69 (#1638): relay delays
                 ctl = srv.control_line()            # v0.55
                 if ctl:
                     print(ctl, flush=True)
@@ -3217,7 +4069,15 @@ def main():
                          "matchmaking_min_players; 1 for a test with one phone)")
     ap.add_argument("--max-players", type=int,
                     help="a room locks at once with this many phones (default: --min-players); "
-                         "with --fill-time, rooms can grow up to it")
+                         "with --fill-time, rooms can grow up to it; v0.56: a room also locks when the "
+                         f"next phone would take its roster over {ROSTER_MAX} bytes")
+    ap.add_argument("--split-size", type=int, default=0, metavar="N",
+                    help=f"v0.57 (#1112): send a reliable message over N bytes as fmRUDP pieces of N bytes, as "
+                         f"the phone does (0 = off, the default; {SPLIT_MAX} = on; {SPLIT_MIN}-{SPLIT_MAX - 1} "
+                         "test sizes). A room whose phones all get split messages has no roster byte budget")
+    ap.add_argument("--split-members", metavar="ID,ID,...",
+                    help="v0.57: with --split-size, split only for these member ids (comma-separated); "
+                         "other phones get one piece, as before")
     ap.add_argument("--fill-time", type=float, default=0.0,
                     help="seconds a room with --min-players waits for more phones, up to --max-players, "
                          "before the roster is sent (default 0: lock at --min-players, as v0.12)")
@@ -3230,6 +4090,9 @@ def main():
                          "as v0.36; v0.37, #891)")
     ap.add_argument("--relay-rate", type=int, default=RELAY_RATE,
                     help=f"race messages relayed per second per phone, more are dropped (default {RELAY_RATE})")
+    ap.add_argument("--rcvbuf", type=int, default=RCVBUF_BYTES,
+                    help=f"receive buffer asked for on both ports, bytes; 0 = the system's (default {RCVBUF_BYTES}, "
+                         "v0.70)")
     ap.add_argument("--idle", type=float, default=IDLE_S,
                     help=f"seconds without a datagram before a phone is forgotten (default {IDLE_S:g})")
     ap.add_argument("--max-conns", type=int, default=MAX_CONNS,
@@ -3317,6 +4180,13 @@ def main():
     ap.add_argument("--custom-rooms-clubs", default=os.path.join(here, "data", "rr3-custom-rooms-clubs.json"),
                     help="club rounds as room entries, written by rr3_cc_server.py v6.89 (v0.52, #1269; default "
                          "data/rr3-custom-rooms-clubs.json, read again when it changes; missing = none; 'off' = none)")
+    ap.add_argument("--custom-rooms-sessions", default=os.path.join(here, "data", "rr3-custom-rooms-sessions.json"),
+                    help="one-off race sessions as room entries, written by rr3_cc_server.py v7.29 (v0.62, #1524; "
+                         "default data/rr3-custom-rooms-sessions.json, read again when it changes; missing = none; "
+                         "'off' = none)")
+    ap.add_argument("--omp-session-build", type=int, default=0,
+                    help="first Android build (bNN) with omp-session@v1: a join to a race session from any other "
+                         "build gets 47 (v0.62, #1524; default 0 = no build has it, every session join gets 47)")
     ap.add_argument("--custom-rooms-live", default=os.path.join(here, "data", "rr3-custom-rooms-live.json"),
                     help="file this server writes with every custom room (ids, pass keys, members, state), "
                          "for rr3_cc_server.py (v0.43, #1109; default data/rr3-custom-rooms-live.json, mode 0600)")
@@ -3344,6 +4214,8 @@ def main():
                          "(v0.33, #691; default data/replays; 'off' = not recorded). No addresses")
     ap.add_argument("--replay-days", type=int, default=REPLAY_DAYS,
                     help=f"days of race files kept (default {REPLAY_DAYS})")
+    ap.add_argument("--replay-round-days", type=int, default=REPLAY_ROUND_DAYS,
+                    help=f"v0.60: days a club round's race file is kept (default {REPLAY_ROUND_DAYS})")
     ap.add_argument("--replay-max-mb", type=int, default=REPLAY_MAX_MB,
                     help=f"MB the replay folder may use; the oldest files go first (default {REPLAY_MAX_MB})")
     ap.add_argument("--relay-after-leave", action="store_true",
@@ -3372,9 +4244,23 @@ def main():
         ap.error(f"--min-players and --max-players can't be over {ROOM_MAX} (the game's lobby slots)")
     if a.fill_time < 0:
         ap.error("--fill-time can't be negative")
-    if a.replay_days < 1 or a.replay_max_mb < 1:
-        ap.error("--replay-days and --replay-max-mb must be at least 1")
-    replays = None if a.replays == "off" else Replays(a.replays, a.replay_days, a.replay_max_mb)
+    if a.split_size and not SPLIT_MIN <= a.split_size <= SPLIT_MAX:     # v0.57 (#1112)
+        ap.error(f"--split-size must be 0 (off) or {SPLIT_MIN}-{SPLIT_MAX} (the phone reads at most "
+                 f"{SPLIT_MAX} bytes a piece)")
+    split_members = None
+    if a.split_members is not None:
+        if not a.split_size:
+            ap.error("--split-members needs --split-size")
+        try:
+            split_members = {int(x) for x in a.split_members.split(",") if x.strip()}
+        except ValueError:
+            ap.error("--split-members takes member ids separated by commas")
+        if not split_members:
+            ap.error("--split-members names no member id")
+    if a.replay_days < 1 or a.replay_max_mb < 1 or a.replay_round_days < 1:
+        ap.error("--replay-days, --replay-round-days and --replay-max-mb must be at least 1")
+    replays = None if a.replays == "off" else Replays(a.replays, a.replay_days, a.replay_max_mb,
+                                                      a.replay_round_days)
     try:
         build_policy = BuildGate(BuildAllowlist(a.build_allowlist)) if a.build_allowlist else None
     except (OSError, ValueError) as e:
@@ -3397,8 +4283,10 @@ def main():
         a.custom_rooms_players, rlog, limit=PLAYER_ENTRIES_MAX)
     club_rooms = None if a.custom_rooms_clubs == "off" else CustomRoomsFile(                  # v0.52 (#1269)
         a.custom_rooms_clubs, rlog, limit=CLUB_ENTRIES_MAX)
-    custom = None if admin_rooms is None and player_rooms is None and club_rooms is None else \
-        CustomRoomsSet(admin_rooms, player_rooms, club_rooms)
+    session_rooms = None if a.custom_rooms_sessions == "off" else CustomRoomsFile(            # v0.62 (#1524)
+        a.custom_rooms_sessions, rlog, limit=SESSION_ENTRIES_MAX)
+    custom = None if admin_rooms is None and player_rooms is None and club_rooms is None \
+        and session_rooms is None else CustomRoomsSet(admin_rooms, player_rooms, club_rooms, session_rooms)
     max_players = a.max_players or a.min_players
     outdir = a.out if a.save else None
     if outdir:
@@ -3407,6 +4295,7 @@ def main():
     for port, role in ((a.port, "master"), (a.game_port, "game")):
         s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
         s.bind((a.bind, port))
+        print(receive_buffer(s, a.rcvbuf), flush=True)     # v0.70 (#1638)
         socks.append((s, Server(role, a.record_only, a.game_host, a.game_port, a.min_players,
                                 a.start_delay, Names(a.members, a.usernames, a.names, a.server_key, links),
                                 a.countdown, a.relay_rate, a.idle, not a.no_id_check,
@@ -3423,7 +4312,9 @@ def main():
                                 a.custom_rooms_live if role == "game" else None,
                                 CustomCars(a.custom_rooms_cars) if role == "game" else None,
                                 LeagueCars(a.league_cars) if role == "game" and a.league_cars != "off" else None,
-                                a.control_rate, a.control_mode, a.range_admit_max, a.range_admit_mode)))   # v0.55
+                                a.control_rate, a.control_mode, a.range_admit_max, a.range_admit_mode,   # v0.55
+                                a.split_size, split_members,                                             # v0.57
+                                a.omp_session_build)))                                                   # v0.62
     rooms = (f"{a.min_players}-{max_players}, waiting up to {a.fill_time:g} s for more"
              if a.fill_time > 0 and max_players > a.min_players else f"{a.min_players}")
     where = f"saving datagrams in {outdir}" if outdir else "not saving (--save to keep copies)"
@@ -3447,11 +4338,16 @@ def main():
                     + f", listed in {a.custom_rooms_live}")
     policy_note += f"; status every {STATUS_S:g} s in {a.status_file}"
     policy_note += (f"; grid timeout {a.grid_timeout:g} s" if a.grid_timeout > 0 else "; no grid timeout")
-    policy_note += (f"; OMP race replays in {a.replays} ({a.replay_days} days, {a.replay_max_mb} MB)"
+    policy_note += (f"; OMP race replays in {a.replays} ({a.replay_days} days, club rounds "
+                    f"{a.replay_round_days} days, {a.replay_max_mb} MB)"
                     if replays else "; no race replays (--replays off)")
     policy_note += (f"; datagram log {a.datagram_log}; control messages {a.control_rate} per "        # v0.55
                     f"{CONTROL_WINDOW_S:g} s ({a.control_mode}); range admit cap {a.range_admit_max} IPs "
                     f"({a.range_admit_mode}); {a.max_conns} connections per port, {a.max_per_ip} per IP")
+    policy_note += ("; messages in one piece (no --split-size)" if not a.split_size else                # v0.57
+                    f"; reliable messages over {a.split_size} bytes split into pieces for "
+                    + ("every phone" if split_members is None
+                       else "members " + ", ".join(map(str, sorted(split_members)))))
     print(f"rr3_mp_server.py v{VERSION}. Listening on UDP {a.bind}, {mode}{policy_note}; {where} "
           "(Ctrl+C to stop)", flush=True)
     try:

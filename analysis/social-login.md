@@ -788,7 +788,9 @@ own logout completion address was not pinned.
 
 ### 9.8 Not traced
 
-- The meaning and order of the 27 stats; the strings at `+0x70`, `+0xa0`
+- The meaning and order of the 27 stats (update 2026-12-08: 21 of the 26
+  request words are named from the Character serialiser, see
+  [character-save.md](character-save.md) §4); the strings at `+0x70`, `+0xa0`
   and the u32 at `+0xb8`; the bytes skipped after the Facebook id.
 - Which screen Tom calls "the friends list" (event map, profile compare,
   OMP invite list all read `FriendDetails`); none was checked in game.

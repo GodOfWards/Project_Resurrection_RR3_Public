@@ -8,8 +8,29 @@ was found: ios/docs/details/ios-patch-details.md section 65.
 Part of Project Resurrection's work on Real Racing 3. Not affiliated
 with, endorsed or supported by Electronic Arts.
 
+Version 1.2 (2026-12-09, #1584): `omp-leaguecard@v8` (= Android v8, issue
+#1109, analysis/custom-rooms.md 8.4), the default: v7, and the ROOMS tab
+opens the site logged in. v7's fixed https://site.example.org/rooms is a
+404 on the live site; the login URL with &next=rooms makes CC send the
+player on to the Rooms card. Needs prr-login@v5 (rr3_ios_prr_login.py
+v1.3; `patch` refuses v8 without it). `--version 7` writes v7; `check`
+knows v6, v7 and v8. Untested in game.
+
+  0x101ae2e84  rooms_tap's `bl open_rooms` -> `bl open_rooms_login`
+               (0x101ae2fa0, 64 bytes right after the URL slot, A1;
+               ios/tools/asm/rr3_ios_omp_leaguecard_rooms_login.s): calls
+               prr-login@v5's login_rooms (0x102b50f54: the login URL with
+               &next=rooms, in-game browser); if the browser didn't open
+               (cc::WebBrowserManager +0xa9 still 0, Android +0x101: no
+               member id yet, no prr_secret.dat), v7's open_rooms (the
+               public page in the URL slot, --rooms-url).
+
+Android's v9 (the native room list) is not ported: it needs the layout
+PRR_OMPRooms of game data v12, and the iOS asset set carries data v10
+(tools/rr3_ios_asset_set.py; issue #1584).
+
 Version 1.1 (2026-11-26): `omp-leaguecard@v7` (= Android v7, issue #1109
-C-tab), the default: v6 and a ROOMS tab next to ONLINE EVENT and
+C-tab): v6 and a ROOMS tab next to ONLINE EVENT and
 LEADERBOARD. A tap opens the PRR site's Rooms page (default
 https://site.example.org/rooms, without login; --rooms-url) in the game's
 own browser; the OMP screen stays on its tab. The tab bar is the layout
@@ -69,7 +90,7 @@ at 0x101ae2e30 (A1, after v6's code). No flag bytes.
 
 Usage:
   rr3_ios_omp_leaguecard.py check EXE
-  rr3_ios_omp_leaguecard.py patch IN OUT [--version 6|7] [--rooms-url URL] [--restore]
+  rr3_ios_omp_leaguecard.py patch IN OUT [--version 6|7|8] [--rooms-url URL] [--restore]
 """
 import os
 import struct
@@ -81,10 +102,10 @@ sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "
 import rr3_url_slot as U  # noqa: E402  (tools/: the URL checks shared with Android)
 
 NAME = "omp-leaguecard"
-VERSION = "1.1"
-LATEST = 7
-VERSIONS = (6, 7)
-REQUIRES = []                          # the caves need nothing from another tool
+VERSION = "1.2"
+LATEST = 8
+VERSIONS = (6, 7, 8)
+REQUIRES = []                          # the caves need nothing from another tool (v8 needs prr-login@v5's code)
 
 CAVE_A = 0x101AE2870                   # fill, tap (space A1)
 CAVE_A_END = 0x101AE2FFC               # slot end: the word at 0x101ae2ffc stays zero
@@ -205,6 +226,29 @@ assert CAVE_A + len(CODE_A) == ROOMS
 assert b"online_multiplayer/PRR_OMPTopBar.xml\0ROOMS\0" in ROOMS_V7
 
 
+# v8 (#1584, = Android v8; ios/tools/asm/rr3_ios_omp_leaguecard_rooms_login.s):
+# rooms_tap's `bl open_rooms` -> `bl open_rooms_login`, after the URL slot.
+OPEN_ROOMS = ROOMS + 0x5C              # v7's open_rooms 0x101ae2e8c
+OPEN_ROOMS_CALL = ROOMS + 0x54         # rooms_tap's bl open_rooms 0x101ae2e84
+OPEN_ROOMS_LOGIN = ROOMS_URL_AT + ROOMS_URL_SIZE   # 0x101ae2fa0
+LOGIN_ROOMS = 0x102B50F54              # rr3_ios_prr_login.py v1.3 (prr-login@v5) login_rooms
+ROOMS_LOGIN_V8 = bytes.fromhex(
+    "fd7bbfa9fd030091ebb7419420bd00b000f847f9e00000b4080040f9081940f9"
+    "00013fd6600000b408a4423968000035fd7bc1a8aeffff17fd7bc1a8c0035fd6")
+assert OPEN_ROOMS == 0x101AE2E8C and OPEN_ROOMS_CALL == 0x101AE2E84 and OPEN_ROOMS_LOGIN == 0x101AE2FA0
+assert ROOMS_V7[0x54:0x58] == branch(OPEN_ROOMS_CALL, OPEN_ROOMS, True)
+assert ROOMS_LOGIN_V8[8:12] == branch(OPEN_ROOMS_LOGIN + 8, LOGIN_ROOMS, True)
+assert ROOMS_LOGIN_V8[0x34:0x38] == branch(OPEN_ROOMS_LOGIN + 0x34, OPEN_ROOMS)
+assert OPEN_ROOMS_LOGIN + len(ROOMS_LOGIN_V8) <= CAVE_A_END
+
+
+def has_login_rooms(d):
+    """True when prr-login@v5 (rr3_ios_prr_login.py v1.3, any --url-base) is in
+    the file: its login_rooms at 0x102b50f54 is what v8 calls."""
+    import rr3_ios_prr_login as login
+    return (login.contents(d) or "").startswith("prr-login@v5")
+
+
 def url_slot(url):
     """The 128 bytes of the URL slot (checked as Android's, tools/rr3_url_slot.py
     check_url since #1366: http(s), a host, printable ASCII, 1..127 characters)."""
@@ -227,28 +271,35 @@ def url_of(d):
 
 def sites(v, url=ROOMS_URL):
     """[(address, i00 bytes, bytes of version v)]: v6's sites, v7 adds the tab and the ROOMS code."""
+    login = (OPEN_ROOMS_LOGIN, bytes(len(ROOMS_LOGIN_V8)))
     if v == 6:
         return SITES + [(TAB_LOAD, w(0x940DE974), w(0x940DE974)),
-                        (ROOMS, bytes(len(ROOMS_V7) + ROOMS_URL_SIZE), bytes(len(ROOMS_V7) + ROOMS_URL_SIZE))]
+                        (ROOMS, bytes(len(ROOMS_V7) + ROOMS_URL_SIZE), bytes(len(ROOMS_V7) + ROOMS_URL_SIZE)),
+                        login + (login[1],)]
     tap = [(a, o, branch(TAP_SITE, ROOMS_TAP) if a == TAP_SITE else n) for a, o, n in SITES]
+    rooms = ROOMS_V7
+    if v >= 8:
+        rooms = rooms[:0x54] + branch(OPEN_ROOMS_CALL, OPEN_ROOMS_LOGIN, True) + rooms[0x58:]
     return tap + [(TAB_LOAD, w(0x940DE974), branch(TAB_LOAD, ROOMS, True)),
-                  (ROOMS, bytes(len(ROOMS_V7) + ROOMS_URL_SIZE), ROOMS_V7 + url_slot(url))]
+                  (ROOMS, bytes(len(ROOMS_V7) + ROOMS_URL_SIZE), rooms + url_slot(url)),
+                  login + (ROOMS_LOGIN_V8 if v >= 8 else login[1],)]
 
 
-assert sites(7)[-2][1] == branch(TAB_LOAD, LOADER, True)
+assert sites(7)[-3][1] == branch(TAB_LOAD, LOADER, True)
 
 
 class LeagueCard:
-    """v6 (Android's v6) and v7 (v6 + the ROOMS tab); `check` names them `@v6` / `@v7`."""
+    """v6 (Android's v6), v7 (v6 + the ROOMS tab) and v8 (v7, the tab logged in);
+    `check` names them `@v6` / `@v7` / `@v8`."""
 
     def __init__(self):
-        self.sites = sites(7)                # every site any version writes (with their i00 bytes)
+        self.sites = sites(8)                # every site any version writes (with their i00 bytes)
 
     def state(self, d):
         if all(c.get(d, a, len(o)) == o for a, o, _ in self.sites):
             return "original", None
         url = url_of(d) or ROOMS_URL
-        for v in (7, 6):
+        for v in (8, 7, 6):
             if all(c.get(d, a, len(n)) == n for a, _, n in sites(v, url)):
                 return "patched", f"@v{v}"
         return "unknown", None
@@ -256,10 +307,14 @@ class LeagueCard:
     def apply(self, d, a, restore):
         v = getattr(a, "version", None) or LATEST
         if v not in VERSIONS:
-            raise SystemExit("--version must be 6 or 7")
+            raise SystemExit("--version must be 6, 7 or 8")
         url = getattr(a, "rooms_url", None)
         url = ROOMS_URL if url is None else url
         new = sites(v, url)                 # checks the URL first
+        if not restore and v >= 8 and not has_login_rooms(d):
+            raise SystemExit("omp-leaguecard v8 calls prr-login@v5's login_rooms: first run "
+                             "rr3_ios_prr_login.py patch IN OUT (v1.3, --login-version 5), "
+                             "or write v7: --version 7")
         for at, o, _ in self.sites:
             c.put(d, at, o)
         if not restore:
@@ -280,9 +335,10 @@ DEFAULT_PARTS = list(PARTS)
 
 def add_args(p):
     p.add_argument("--version", type=int, choices=VERSIONS, default=LATEST,
-                   help=f"6 = Android's v6 (v1.0's bytes); 7 = v6 and the ROOMS tab (default {LATEST})")
+                   help=f"6 = Android's v6 (v1.0's bytes); 7 = v6 and the ROOMS tab; 8 = v7, the tab "
+                        f"opens the site logged in, needs prr-login@v5 (default {LATEST})")
     p.add_argument("--rooms-url", default=ROOMS_URL,
-                   help=f"v7: the page the ROOMS tab opens (default {ROOMS_URL}; at most "
+                   help=f"v7, v8: the page the ROOMS tab opens (v8: when the login can't open; default {ROOMS_URL}; at most "
                         f"{ROOMS_URL_SIZE - 1} characters)")
 
 

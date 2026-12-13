@@ -1,0 +1,541 @@
+car_id,car_file,class,paints_328,wheels_329,tyres_32a,ride_32b,flag_32c,official_only_category
+2,2009_chevrolet_cobalt_ss,Prod,1,1,1,1,1,
+6,2010_ford_focus_rs,Prod,1,1,1,1,1,
+7,2013_chevrolet_camaro_zl1,Supercar,1,1,1,1,1,
+8,2009_nissan_370z_(z34),Prod,1,1,1,1,1,
+9,2010_ford_shelby_gt500,Prod,1,1,1,1,1,
+10,2010_bmw_m3_gts,Prod,1,1,1,1,1,
+11,2010_bmw_z4_sdrive35is,Prod,1,1,1,1,1,
+14,2011_nissan_jr_motorsports_gt-r_gt1,Race,1,1,1,1,1,
+16,2013_bmw_m6_coupe,Prod,1,1,1,1,1,
+17,2013_chevrolet_corvette_zr1,Supercar,1,1,1,1,1,
+18,2005_ford_gt,Supercar,1,1,1,1,1,
+22,2010_bmw_m3_gt2_alms,Race,1,1,1,1,1,
+28,2013_mclaren_mp4-12c,Supercar,1,1,1,1,1,
+31,2011_dodge_challenger_srt8,Prod,1,1,1,1,1,
+32,2013_dodge_charger_rt,Prod,1,1,1,1,1,
+33,2010_dodge_viper_srt10_acr-x,Race,1,1,1,1,1,
+34,2011_dodge_challenger_rt,Prod,1,1,1,1,1,
+35,2013_dodge_charger_srt8,Prod,1,1,1,1,1,
+36,2010_dodge_viper_srt10_coupe,Supercar,1,1,1,1,1,
+38,2006_bugatti_veyron_16.4,Supercar,1,1,1,1,1,
+40,2013_koenigsegg_agera_r,Supercar,1,1,1,1,1,
+41,2006_koenigsegg_ccxr,Supercar,1,1,1,1,1,
+44,2012_audi_r8_lms_ultra,Race,1,1,1,1,1,
+45,2013_audi_r8_v10_coupe,Supercar,1,1,1,1,1,
+47,2006_porsche_carrera_gt,Supercar,1,1,1,1,1,
+48,2010_porsche_918_rsr_concept,Race,1,1,1,1,1,
+49,2010_porsche_911_gt3_rs,Prod,1,1,1,1,1,
+50,2012_porsche_911_gt3_rs_4.0,Supercar,1,1,1,1,1,
+51,2010_porsche_911_gt3_cup,Race,1,1,1,1,1,
+52,2012_lamborghini_aventador_lp_700-4,Supercar,1,1,1,1,1,
+54,2009_lamborghini_gallardo_lp560_gt3,Race,1,1,1,1,1,
+55,2010_lamborghini_murcielago_r-sv_gt1,Race,1,1,1,1,1,
+57,1995_mclaren_f1,Supercar,1,1,1,1,1,
+61,2012_bmw_1_series_m_coupe,Prod,1,1,1,1,1,
+63,2013_srt_viper_gts,Supercar,1,1,1,1,1,
+69,2008_lamborghini_gallardo_lp560-4,Supercar,1,1,1,1,1,
+73,2012_mercedes_sls_gt3,Race,1,1,1,1,1,
+74,2011_mercedes_sl_65_amg,Supercar,1,1,1,1,1,
+75,2010_mercedes_sls,Supercar,1,1,1,1,1,
+76,2011_nissan_gt-r_premium_(r35),Supercar,1,1,1,1,1,
+85,2009_honda_s2000_gt,Prod,1,1,1,1,1,
+86,2002_honda_nsx-r,Prod,1,1,1,1,1,
+87,2013_lexus_is-f,Prod,1,1,1,1,1,
+88,2012_lexus_lfa,Supercar,1,1,1,1,1,
+101,2010_bmw_z4_gt3,Race,1,1,1,1,1,
+102,2012_bentley_continental_supersports_coupe,Supercar,1,1,1,1,1,
+104,2013_bentley_continental_gt_speed,Supercar,1,1,1,1,1,
+105,2006_ford_gt_fia_gt1,Race,1,1,1,1,1,
+106,2011_pagani_huayra,Supercar,1,1,1,1,1,
+107,2005_pagani_zonda_f,Supercar,1,1,1,1,1,
+108,2009_pagani_zonda_r,Supercar,1,1,1,1,1,
+109,2010_bmw_m3_coupe,Prod,1,1,1,1,1,
+110,2010_porsche_918_spyder_concept,Supercar,1,1,1,1,1,
+112,2012_audi_tt_rs_coupe,Prod,1,1,1,1,1,
+113,2006_nissan_350z_(z33),Prod,1,1,1,1,1,
+114,2000_nissan_silvia_(s15),Prod,1,1,1,1,1,
+115,1999_nissan_skyline_gt-r_v-spec_(r34),Prod,1,1,1,1,1,
+116,2008_bmw_z4_m_coupe,Prod,1,1,1,1,1,
+117,2013_koenigsegg_agera,Supercar,1,1,1,1,1,
+118,2011_nissan_sumo_power_gt_gt-r_gt1,Race,1,1,1,1,1,
+119,1967_chevrolet_camaro_ss,Prod,1,1,1,1,1,
+120,1969_chevrolet_corvette_stingray_427,Race,1,1,1,1,1,
+121,1966_shelby_ac_cobra_427,Supercar,1,1,1,1,1,
+122,1967_shelby_cobra_gt500,Prod,1,1,1,1,1,
+123,1969_dodge_charger_rt,Prod,1,1,1,1,1,
+124,1971_dodge_challenger_rt,Prod,1,1,1,1,1,
+125,1972_porsche_911_carrera_rs_2.7,Supercar,1,1,1,1,1,
+126,1974_porsche_911_targa,Prod,1,1,1,1,1,
+127,2005_porsche_911_gt2,Supercar,1,1,1,1,1,
+128,1993_porsche_911_carrera_2_speedster,Supercar,1,1,1,1,1,
+129,1995_porsche_911_carrera_rs,Supercar,1,1,1,1,1,
+130,2012_porsche_911_turbo,Supercar,1,1,1,1,1,
+131,2013_porsche_911_rsr,Race,1,1,1,1,1,
+132,2012_ferrari_ff,Supercar,0,0,0,0,0,Road (Supercar/Prod class)
+133,2013_ferrari_f12_berlinetta,Supercar,0,0,0,0,0,F1
+134,2013_ferrari_458_italia,Supercar,0,0,0,0,0,Road (Supercar/Prod class)
+135,2014_lexus_is_f_sport,Prod,1,1,1,1,1,
+136,2002_ferrari_enzo,Supercar,0,0,0,0,0,Road (Supercar/Prod class)
+137,2010_ferrari_599_gto,Supercar,0,0,0,0,0,Road (Supercar/Prod class)
+138,2013_ferrari_458_spider,Supercar,0,0,0,0,0,Road (Supercar/Prod class)
+139,2013_hyundai_i20_wrc,Race,1,1,1,1,1,
+140,2013_bugatti_veyron_16.4_grand_sport_vitesse,Supercar,1,1,1,1,1,
+141,2013_lamborghini_veneno,Supercar,1,1,1,1,1,
+142,2014_mclaren_p1,Supercar,1,1,1,1,1,
+143,2013_hyundai_veloster,Prod,1,1,1,1,1,
+144,2013_aston_martin_db9,Prod,1,1,1,1,1,
+145,2013_aston_martin_vanquish,Prod,1,1,1,1,1,
+146,2013_aston_martin_v12_vantage_s,Prod,1,1,1,1,1,
+147,2013_mclaren_12c_spider,Supercar,1,1,1,1,1,
+148,2014_audi_r8_spyder,Supercar,1,1,1,1,1,
+149,2013_ariel_atom_3.5,Supercar,1,1,1,1,1,
+150,2013_ktm_x_bow_r,Supercar,1,1,1,1,1,
+151,2013_caterham_seven_620r,Supercar,1,1,1,1,1,
+152,2010_ariel_atom_500_v8,Supercar,1,1,1,1,1,
+153,2014_porsche_911_rsr,Race,0,0,0,0,0,GT/other race
+154,2014_porsche_919_hybrid,Race,0,0,0,0,0,Prototype/LMP/Hypercar
+155,2014_audi_r18_e-tron_quattro,Race,0,0,0,0,0,Prototype/LMP/Hypercar
+156,2014_toyota_ts040,Race,0,0,0,0,0,Prototype/LMP/Hypercar
+157,1995_ferrari_f50,Supercar,0,0,0,0,0,Road (Supercar/Prod class)
+158,1987_ferrari_f40,Supercar,0,0,0,0,0,Road (Supercar/Prod class)
+159,2014_ferrari_laferrari,Supercar,0,0,0,0,0,Road (Supercar/Prod class)
+160,2014_aston_martin_v8_vantage_n430,Prod,1,1,1,1,1,
+161,2014_aston_martin_v12_vantage_gt3,Prod,1,1,1,1,1,
+162,2012_aston_martin_v8_vantage_gte,Prod,1,1,1,1,1,
+163,2015_ford_mustang_gt_premium,Prod,1,1,1,1,1,
+164,1985_lamborghini_countach,Supercar,1,1,1,1,1,
+165,1971_lamborghini_miura,Supercar,1,1,1,1,1,
+166,2014_maserati_granturismo_mc_stradale,Supercar,1,1,1,1,1,
+167,2014_maserati_granturismo_r3,Supercar,0,0,1,1,1,Road (Supercar/Prod class)
+168,1951_ferrari_f1_f375,Race,0,0,0,0,0,F1
+169,1995_ferrari_f1_412t2,Race,0,0,0,0,0,F1
+170,2014_ferrari_f1_f14t,Race,0,0,0,0,0,F1
+171,2014_chevrolet_corvette_z51,Race,1,1,1,1,1,
+172,2015_porsche_eagle,Prod,1,1,1,1,1,
+173,2008_spada_codatronca_ts,Supercar,1,1,1,1,1,
+174,2011_spada_codatronca_barchetta,Supercar,1,1,1,1,1,
+177,2014_koenigsegg_one1,Supercar,1,1,1,1,1,
+178,2010_renault_dezir_concept,Supercar,1,1,1,1,1,
+179,2013_renault_clio_cup,Supercar,1,1,1,1,1,
+180,2014_renault_sport_r.s._01,Supercar,1,1,1,1,1,
+181,2015_porsche_919_hybrid,Race,0,0,0,0,0,Prototype/LMP/Hypercar
+182,2015_audi_r18_e-tron_quattro,Race,0,0,0,0,0,Prototype/LMP/Hypercar
+184,2015_nissan_gt-r_lm,Race,0,0,0,0,0,Prototype/LMP/Hypercar
+185,2015_porsche_911_rsr,Race,0,0,0,0,0,GT/other race
+186,2015_porsche_918_spyder_weissach_package,Supercar,1,1,1,1,1,
+187,2015_porsche_boxster_gts,Prod,1,1,1,1,1,
+188,2015_ford_fusion_nascar,Race,0,0,0,0,0,NASCAR
+189,2015_chevrolet_ss_nascar,Race,0,0,0,0,0,NASCAR
+190,2015_toyota_camry_nascar,Race,0,0,0,0,0,NASCAR
+191,2015_lamborghini_asterion_lpi_910-4,Supercar,1,1,1,1,1,
+192,2015_ford_fusion_nascar_penske,Race,0,0,0,0,0,NASCAR
+193,2015_chevrolet_ss_nascar_stewart_haas,Race,0,0,0,0,0,NASCAR
+194,1995_mclaren_f1_gtr,Race,0,0,0,0,0,GT/other race
+195,2015_mclaren_p1_gtr,Race,0,0,0,0,0,GT/other race
+196,2015_mclaren_650s_gt3,Race,0,0,0,0,0,GT/other race
+197,2015_lamborghini_huracan_lp610-4,Supercar,1,1,1,1,1,
+198,2016_koenigsegg_regera,Supercar,1,1,1,1,1,
+199,2016_aston_martin_vulcan,Supercar,1,1,1,1,1,
+200,2016_ford_shelby_gt350r,Supercar,1,1,1,1,1,
+201,2010_lamborghini_sesto_elemento,Supercar,1,1,1,1,1,
+202,2016_chevrolet_ss_nascar_academy,Race,0,0,0,0,0,NASCAR
+203,2016_chevrolet_ss_nascar_harvick,Race,0,0,0,0,0,NASCAR
+204,2016_chevrolet_ss_nascar_elliot,Race,0,0,0,0,0,NASCAR
+205,2016_toyota_camry_nascar_sprint,Race,0,0,0,0,0,NASCAR
+206,2016_toyota_camry_nascar_kenseth,Race,0,0,0,0,0,NASCAR
+207,2016_ford_fusion_nascar_logano,Race,0,0,0,0,0,NASCAR
+208,2016_ford_fusion_nascar_petty,Race,0,0,0,0,0,NASCAR
+209,2016_porsche_718_cayman_s,Prod,1,1,1,1,1,
+210,1975_bmw_3.0_csl,Race,1,1,1,1,1,
+211,2015_bmw_3.0_csl_hommage_r,Supercar,1,1,1,1,1,
+212,2015_hennessey_venom_gt,Supercar,1,1,1,1,1,
+213,2013_jaguar_cx75,Supercar,1,1,1,1,1,
+214,2016_ford_gt_le_mans,Race,0,0,0,0,0,GT/other race
+215,2016_ferrari_488_gte,Race,0,0,0,0,0,GT/other race
+216,2016_porsche_911_rsr_dempsey,Race,0,0,0,0,0,GT/other race
+217,2016_chevrolet_corvette_c7.r,Race,0,0,0,0,0,GT/other race
+218,2011_lotus_type_125,Race,1,1,0,0,0,
+219,2015_lotus_exige_s_360_cup,Race,1,1,1,1,1,
+220,2015_lotus_3-eleven,Race,1,1,1,1,1,
+221,2015_ferrari_fxx-k,Race,0,0,0,0,0,GT/other race
+222,1992_jaguar_xj220,Supercar,1,1,1,1,1,
+223,2017_jaguar_f-type_svr,Prod,1,1,1,1,1,
+224,2015_dodge_challenger_srt_hellcat,Prod,1,1,1,1,1,
+225,1963_jaguar_e-type_lightweight,Race,1,1,1,1,1,
+226,2016_porsche_911_carrera_s,Prod,1,1,1,1,1,
+227,2016_ferrari_f12tdf,Supercar,0,0,0,0,0,F1
+228,2016_holden_commodore_vf,Race,0,0,0,0,0,Supercars (AU V8)
+229,2016_ford_falcon_fg_x,Race,0,0,0,0,0,Supercars (AU V8)
+230,2016_nissan_altima,Race,0,0,0,0,0,Supercars (AU V8)
+231,2016_mclaren_570gt,Supercar,1,1,1,1,1,
+232,2016_mclaren_675lt,Supercar,1,1,1,1,1,
+233,2016_mclaren_mp4-x,Race,1,1,0,0,0,
+234,2017_formula_e_spark-abt_schaeffler_fe02,Race,0,0,0,0,0,Formula E
+235,2017_formula_e_spark-nextev_tcr_formula_002,Race,0,0,0,0,0,Formula E
+236,2017_formula_e_spark-renault_z.e.16,Race,0,0,0,0,0,Formula E
+237,2016_mercedes_amg_gt3,Race,1,1,1,1,1,
+238,2015_renault_megane_trophy_r,Prod,1,1,1,1,1,
+239,2016_mercedes_amg_a45,Prod,1,1,1,1,1,
+240,2017_lamborghini_huracan_lp610-4_r3,Race,0,0,1,1,1,GT/other race
+241,2017_ford_shelby_gt350r_r3,Race,0,0,1,1,1,GT/other race
+242,2017_lamborghini_centenario,Supercar,1,1,1,1,1,
+243,2017_chevrolet_ss_nascar_johnson,Race,0,0,0,0,0,NASCAR
+244,2017_toyota_camry_nascar_busch,Race,0,0,0,0,0,NASCAR
+245,2017_ford_fusion_nascar_patrick,Race,0,0,0,0,0,NASCAR
+246,1990_nissan_skyline_gt-r_group_a_(r32),Race,0,0,0,0,0,GT/other race
+247,1971_nissan_skyline_hard_top_2000_gt-r_(kpgc10),Prod,1,1,1,1,1,
+248,1987_porsche_962c,Race,1,1,0,0,0,
+249,1988_jaguar_xjr-9,Race,1,1,0,0,0,
+250,1991_mazda_787b,Race,1,1,0,0,0,
+251,2017_porsche_911_rsr,Race,0,0,0,0,0,GT/other race
+252,2017_jaguar_cx75_r3,Race,1,1,1,1,1,
+253,2008_mazda_furai,Supercar,0,0,0,0,0,Road (Supercar/Prod class)
+254,2002_mazda_rx-7_spirit_r_(fd),Prod,1,1,1,1,1,
+255,1972_mazda_rx-3,Prod,1,1,1,1,1,
+256,2017_holden_commodore_vf,Race,0,0,0,0,0,Supercars (AU V8)
+257,2017_ford_falcon_fg_x,Race,0,0,0,0,0,Supercars (AU V8)
+258,2017_nissan_altima,Race,0,0,0,0,0,Supercars (AU V8)
+262,2018_mclaren_720s_coupe,Supercar,1,1,1,1,1,
+263,2017_aston_martin_vantage_amr_pro,Race,1,1,1,1,1,
+264,2009_aston_martin_one-77,Supercar,1,1,1,1,1,
+265,2017_aston_martin_vantage_gte,Race,0,0,0,0,0,GT/other race
+266,2018_jaguar_xe_sv_project_8,Prod,1,1,1,1,1,
+267,2018_lamborghini_huracan_super_trofeo,Race,1,1,0,0,0,
+268,1988_mclaren_mp4_4,Race,1,1,0,0,0,
+269,2017_bugatti_chiron,Supercar,1,1,1,1,1,
+270,2000_nissan_silvia_(s15)_r3,Race,1,1,1,1,1,
+271,2018_lamborghini_huracan_performante,Supercar,1,1,1,1,1,
+272,2017_ford_gt,Supercar,1,1,1,1,1,
+273,2017_chevrolet_camaro_ss,Prod,1,1,1,1,1,
+274,2018_chevrolet_camaro_zl1_nascar,Race,0,0,0,0,0,NASCAR
+275,2018_ford_fusion_nascar,Race,0,0,0,0,0,NASCAR
+276,2018_toyota_camry_nascar,Race,0,0,0,0,0,NASCAR
+277,2017_ferrari_812_superfast,Supercar,0,0,0,0,0,Road (Supercar/Prod class)
+278,1984_ferrari_testarossa,Supercar,0,0,0,0,0,Road (Supercar/Prod class)
+279,2004_ferrari_f430,Supercar,0,0,0,0,0,Road (Supercar/Prod class)
+280,2017_ferrari_j50,Supercar,0,0,0,0,0,Road (Supercar/Prod class)
+281,2017_formula_e_srt_01e,Race,0,0,0,0,0,Formula E
+283,2018_porsche_911_rsr,Race,0,0,0,0,0,GT/other race
+284,1970_porsche_917k,Race,1,1,0,0,0,
+285,1998_porsche_911_gt1-98,Race,1,1,0,0,0,
+286,1998_nissan_r390_gt1,Race,1,1,0,0,0,
+287,1990_mercedes_c11,Race,0,0,0,0,0,Prototype/LMP/Hypercar
+288,1998_mercedes_clk-lm,Race,0,0,0,0,0,Prototype/LMP/Hypercar
+289,1990_mercedes_190e_2.5-16_evolution_ii,Prod,1,1,1,1,1,
+290,1986_porsche_959_sport,Prod,1,1,1,1,1,
+291,2018_formula_e_srt05e,Race,0,0,0,0,0,Formula E
+292,2017_pagani_huayra_bc,Supercar,1,1,1,1,1,
+293,2018_holden_commodore_zb,Race,0,0,0,0,0,Supercars (AU V8)
+294,2018_ford_falcon_fg_x,Race,0,0,0,0,0,Supercars (AU V8)
+295,2018_nissan_altima,Race,0,0,0,0,0,Supercars (AU V8)
+296,1977_porsche_936,Race,1,1,0,0,0,
+297,2019_mclaren_600lt,Supercar,1,1,0,0,0,
+298,2018_porsche_911_gt2_rs,Supercar,1,1,1,1,1,
+299,2018_bmw_m8_gte,Race,0,0,0,0,0,GT/other race
+300,1968_porsche_909_bergspyder,Race,0,0,0,0,0,Prototype/LMP/Hypercar
+301,1981_bmw_m1,Supercar,1,1,1,1,1,
+302,2017_bmw_m4_dtm,Race,0,0,0,0,0,DTM
+303,2016_mercedes_amg_c63_dtm,Race,1,1,0,0,0,
+304,1959_porsche_718_rsk,Race,1,1,1,1,1,
+305,1969_nissan_240z_(s30),Prod,1,1,1,1,1,
+306,2018_nissan_gt-r_nismo_(r35),Supercar,1,1,1,1,1,
+307,1992_nissan_300zx_(z32),Prod,1,1,1,1,1,
+308,2018_nissan_370z_nismo_(z34),Prod,1,1,1,1,1,
+309,1997_nissan_skyline_gt-r_v-spec_(r33),Prod,1,1,1,1,1,
+310,2018_ferrari_fxx-k_evo,Race,0,0,0,0,0,GT/other race
+311,2019_nissan_gt-r_(r35)_r3,Race,1,1,1,1,1,
+312,2019_nissan_skyline_gt-r_(r34)_r3,Race,1,1,1,1,1,
+313,2019_nissan_240z_(s30)_r3,Race,1,1,1,1,1,
+314,2019_nissan_370z_(z34)_r3,Race,1,1,1,1,1,
+315,2019_chevrolet_camaro_zl1_nascar,Race,0,0,0,0,0,NASCAR
+316,2019_ford_mustang_nascar,Race,0,0,0,0,0,NASCAR
+317,2019_toyota_camry_nascar,Race,0,0,0,0,0,NASCAR
+319,2018_lamborghini_huracan_gt3,Race,0,0,0,0,0,GT/other race
+320,2018_acura_nsx_gt3,Race,0,0,0,0,0,GT/other race
+321,2018_ferrari_488_gt3,Race,0,0,0,0,0,GT/other race
+322,2018_bmw_m6_gt3,Race,0,1,0,0,0,GT/other race
+323,2018_acura_arx-05,Race,0,0,0,0,0,Prototype/LMP/Hypercar
+324,2018_cadillac_dpi-vr,Race,0,0,0,0,0,Prototype/LMP/Hypercar
+325,2018_mazda_rt24-p,Race,0,0,0,0,0,Prototype/LMP/Hypercar
+326,2018_bugatti_chiron_sport,Supercar,1,1,1,1,1,
+327,1992_bugatti_eb_110_super_sport,Supercar,1,1,1,1,1,
+328,2019_audi_tt_rs_coupe,Prod,1,1,1,1,1,
+329,2018_porsche_919_hybrid_evo,Race,0,0,0,0,0,Prototype/LMP/Hypercar
+330,1984_lancia_lc2_coupe,Race,1,1,0,0,0,
+331,2019_aston_martin_vantage_59,Prod,1,1,1,1,1,
+332,2019_porsche_911_rsr,Race,0,0,0,0,0,GT/other race
+333,2019_porsche_718_cayman_gt4_clubsport,Race,0,0,0,0,0,GT/other race
+334,2019_aston_martin_vantage_gt4,Race,0,0,0,0,0,GT/other race
+335,2018_chevrolet_camaro_gt4r,Race,0,0,0,0,0,GT/other race
+336,2018_mercedes_amg_gt4,Race,0,0,0,0,0,GT/other race
+337,2018_audi_r8_lms_gt4,Race,0,0,0,0,0,GT/other race
+338,2018_porsche_911_gt3_rs,Supercar,1,1,1,1,1,
+339,1979_porsche_935,Race,1,1,0,0,0,
+340,2006_mercedes_slr_mclaren_722,Supercar,1,1,1,1,1,
+341,2019_porsche_911_gt2_rs_clubsport,Race,1,1,1,1,1,
+342,1957_ferrari_500_trc,Race,0,0,0,0,0,GT/other race
+343,1962_ferrari_250_gto,Race,0,0,0,0,0,GT/other race
+344,1989_ferrari_f40_lm,Race,0,0,0,0,0,GT/other race
+345,1999_ferrari_360_modena,Supercar,0,0,0,0,0,Road (Supercar/Prod class)
+346,2019_ferrari_f8_tributo,Supercar,0,0,0,0,0,Road (Supercar/Prod class)
+347,1995_lamborghini_diablo_sv,Supercar,1,1,1,1,1,
+348,2019_lamborghini_aventador_sv_jota,Supercar,1,1,1,1,1,
+349,2018_aston_martin_vantage_gte,Race,0,0,0,0,0,GT/other race
+350,2018_ferrari_488_gte_evo,Race,0,0,0,0,0,GT/other race
+351,2019_ford_gt_le_mans,Race,0,0,0,0,0,GT/other race
+352,2019_formula_1_academy_car,Race,1,1,0,0,0,
+353,2019_formula_1_r.s._19,Race,0,0,0,0,0,F1
+354,2019_formula_1_rb15,Race,0,0,0,0,0,F1
+355,2019_formula_1_str14,Race,0,0,0,0,0,F1
+356,2019_formula_1_sf90,Race,0,0,0,0,0,F1
+357,2019_formula_1_w10_eq_power,Race,0,0,0,0,0,F1
+358,2019_formula_1_vf-19,Race,0,0,0,0,0,F1
+359,2019_formula_1_c38,Race,0,0,0,0,0,F1
+360,2019_formula_1_mcl34,Race,0,0,0,0,0,F1
+361,2019_formula_1_rp19,Race,0,0,0,0,0,F1
+362,2019_formula_1_fw42,Race,0,0,0,0,0,F1
+363,2019_formula_1_amg_gt-r_safety_car,Race,0,0,0,0,0,F1
+364,2016_koenigsegg_agera_rs,Supercar,1,1,1,1,1,
+365,1995_honda_integra_dc2_type-r,Prod,1,1,1,1,1,
+366,2000_honda_civic_ek9_type-r,Prod,1,1,1,1,1,
+367,2018_bmw_m5,Prod,1,1,1,1,1,
+368,2018_bmw_m2_competition,Prod,1,1,1,1,1,
+369,2018_bmw_m4_gt4,Race,0,0,0,0,0,GT/other race
+371,2018_alfa_romeo_4c_competizione,Prod,1,1,1,1,1,
+372,2016_alfa_romeo_giulietta_tcr,Race,1,1,0,0,0,
+373,1993_alfa_romeo_155_v6_ti,Race,1,1,0,0,0,
+374,2019_mclaren_senna,Supercar,1,1,1,1,0,
+375,2020_mclaren_senna_gtr,Supercar,1,0,1,1,0,
+376,2019_porsche_911_gt3_r,Race,0,0,0,0,0,GT/other race
+377,2019_mclaren_720s_gt3,Race,0,0,0,0,0,GT/other race
+379,2019_formula_e_srt05e,Race,1,1,0,0,0,
+380,2019_aston_martin_vantage_gte,Race,0,0,0,0,0,GT/other race
+381,2020_chevrolet_c8.r,Race,0,0,0,0,0,GT/other race
+382,2020_porsche_911_rsr,Race,0,0,0,0,0,GT/other race
+383,2019_formula_e_envision_audi_e-tron_fe06,Race,0,0,0,0,0,Formula E
+384,2019_formula_e_nio_fe-006,Race,0,0,0,0,0,Formula E
+385,2019_formula_e_mercedes_silver_arrow_01,Race,0,0,0,0,0,Formula E
+386,2019_formula_e_penske_ev-4,Race,0,0,0,0,0,Formula E
+387,2019_formula_e_audi_e-tron_fe06,Race,0,0,0,0,0,Formula E
+388,2019_formula_e_ds_e-tense_fe.20,Race,0,0,0,0,0,Formula E
+389,2019_formula_e_99x_electric,Race,0,0,0,0,0,Formula E
+390,2019_formula_e_venturi_mercedes_silver_arrow_01,Race,0,0,0,0,0,Formula E
+391,2019_formula_e_i-type_4,Race,0,0,0,0,0,Formula E
+392,2019_formula_e_im02,Race,0,0,0,0,0,Formula E
+393,2019_formula_e_ife.20,Race,0,0,0,0,0,Formula E
+394,2019_formula_e_m6electro,Race,0,0,0,0,0,Formula E
+395,2018_brabham_bt62,Race,1,1,1,1,0,
+396,2020_formula_1_r.s._20,Race,0,0,0,0,0,F1
+397,2020_formula_1_rb16,Race,0,0,0,0,0,F1
+398,2020_formula_1_at-01,Race,0,0,0,0,0,F1
+399,2020_formula_1_sf1000,Race,0,0,0,0,0,F1
+400,2020_formula_1_w11_eq_performance,Race,0,0,0,0,0,F1
+401,2020_formula_1_vf-20,Race,0,0,0,0,0,F1
+402,2020_formula_1_c39,Race,0,0,0,0,0,F1
+403,2020_formula_1_mcl35,Race,0,0,0,0,0,F1
+404,2020_formula_1_rp20,Race,0,0,0,0,0,F1
+405,2020_formula_1_fw43,Race,0,0,0,0,0,F1
+406,2019_porsche_935,Race,1,1,1,1,1,
+407,2020_toyota_camry_nascar_joe_gibbs_racing,Race,0,0,0,0,0,NASCAR
+408,2020_ford_mustang_nascar_stewart_haas_racing,Race,0,0,0,0,0,NASCAR
+409,2020_ford_mustang_nascar_penske,Race,0,0,0,0,0,NASCAR
+410,2020_chevrolet_camaro_zl1_nascar_hendrick_motorsports,Race,0,0,0,0,0,NASCAR
+411,2020_chevrolet_camaro_zl1_nascar_chip_ganassi_racing,Race,0,0,0,0,0,NASCAR
+412,2020_chevrolet_camaro_zl1_nascar_richard_childress_racing,Race,0,0,0,0,0,NASCAR
+413,2020_chevrolet_camaro_zl1_nascar_richard_petty_motorsports,Race,0,0,0,0,0,NASCAR
+414,2018_bentley_continental_gt3,Race,0,0,0,0,0,GT/other race
+415,2020_ford_shelby_gt500,Supercar,1,1,1,1,1,
+416,2010_chevrolet_corvette_c6.r,Race,0,0,0,0,0,GT/other race
+417,2020_aston_martin_valkyrie,Supercar,1,1,0,0,0,
+418,2020_lamborghini_essenza_scv12,Race,1,1,0,0,0,
+419,2020_mclaren_765lt,Supercar,1,1,1,1,1,
+421,2019_volkswagen_id.r,Race,1,1,0,0,0,
+422,2020_porsche_taycan_turbo_s,Supercar,1,1,0,0,0,
+423,2021_audi_e-tron_gt_concept,Supercar,1,1,0,0,0,
+424,2009_audi_r15_tdi,Race,0,0,0,0,0,Prototype/LMP/Hypercar
+425,2009_aston_martin_dbr_1-2,Race,1,1,0,0,0,
+426,2009_porsche_rsr_spyder_evo,Race,1,1,0,0,0,
+427,2021_hennessey_venom_f5,Supercar,1,1,1,1,1,
+428,2017_acura_nsx,Supercar,1,1,1,1,1,
+429,2020_bugatti_divo,Supercar,1,1,1,1,1,
+430,2020_chevrolet_corvette_c8,Supercar,1,1,1,1,1,
+431,2021_toyota_camry_nascar_joe_gibbs_racing,Race,0,0,0,0,0,NASCAR
+432,2021_toyota_camry_nascar_23xi,Race,0,0,0,0,0,NASCAR
+433,2021_ford_mustang_nascar_stewart_haas_racing,Race,0,0,0,0,0,NASCAR
+434,2021_ford_mustang_nascar_penske,Race,0,0,0,0,0,NASCAR
+435,2021_chevrolet_camaro_zl1_nascar_hendrick_motorsports,Race,0,0,0,0,0,NASCAR
+436,2021_chevrolet_camaro_zl1_nascar_chip_ganassi_racing,Race,0,0,0,0,0,NASCAR
+437,2021_chevrolet_camaro_zl1_nascar_richard_childress_racing,Race,0,0,0,0,0,NASCAR
+438,2021_chevrolet_camaro_zl1_nascar_richard_petty_motorsports,Race,0,0,0,0,0,NASCAR
+439,2020_lotus_evija,Supercar,1,1,1,1,1,
+440,2020_formula_e_envision_audi_e-tron_fe07,Race,0,0,0,0,0,Formula E
+441,2020_formula_e_nio_333_001,Race,0,0,0,0,0,Formula E
+442,2020_formula_e_mercedes_silver_arrow_02,Race,0,0,0,0,0,Formula E
+443,2020_formula_e_penske_ev-5,Race,0,0,0,0,0,Formula E
+444,2020_formula_e_audi_e-tron_fe07,Race,0,0,0,0,0,Formula E
+445,2020_formula_e_ds_e-tense_fe20,Race,0,0,0,0,0,Formula E
+446,2020_formula_e_porsche_99x_electric,Race,0,0,0,0,0,Formula E
+447,2020_formula_e_venturi_mercedes_silver_arrow_02,Race,0,0,0,0,0,Formula E
+448,2020_formula_e_jaguar_i-type_5,Race,0,0,0,0,0,Formula E
+449,2020_formula_e_nissan_im02,Race,0,0,0,0,0,Formula E
+450,2020_formula_e_bmw_ife.21,Race,0,0,0,0,0,Formula E
+451,2020_formula_e_mahindra_m7electro,Race,0,0,0,0,0,Formula E
+452,2021_porsche_911_rsr,Race,0,0,0,0,0,GT/other race
+453,2020_formula_e_srt05e,Race,1,1,0,0,0,
+454,2020_lamborghini_sian_fkp_37,Supercar,1,1,1,1,1,
+455,2021_formula_1_esports_challenger,Race,1,1,0,0,0,
+456,2021_formula_1_a521,Race,0,0,0,0,0,F1
+457,2021_formula_1_rb16b,Race,0,0,0,0,0,F1
+458,2021_formula_1_at-02,Race,0,0,0,0,0,F1
+459,2021_formula_1_sf21,Race,0,0,0,0,0,F1
+460,2021_formula_1_w12_e_performance,Race,0,0,0,0,0,F1
+461,2021_formula_1_vf-21,Race,0,0,0,0,0,F1
+462,2021_formula_1_c41,Race,0,0,0,0,0,F1
+463,2021_formula_1_mcl35m,Race,0,0,0,0,0,F1
+464,2021_formula_1_amr21,Race,0,0,0,0,0,F1
+465,2021_formula_1_fw43b,Race,0,0,0,0,0,F1
+466,2020_audi_rs_5_coupe,Prod,1,1,1,1,1,
+467,2020_porsche_911_turbo_s,Supercar,0,0,0,0,0,Road (Supercar/Prod class)
+468,1992_bmw_m3_e30,Prod,0,0,0,0,0,Road (Supercar/Prod class)
+469,1962_chevrolet_grand_sport,Race,1,1,1,1,0,
+470,2021_bentley_continental_gt_speed,Supercar,1,1,1,1,1,
+471,1968_chevrolet_camaro_z28_(racing),Race,1,1,1,1,0,
+472,2021_bugatti_la_voiture_noire,Supercar,1,1,1,1,1,
+473,2021_bugatti_bolide,Supercar,1,1,1,1,1,
+474,2021_volkswagen_golf_gti,Prod,1,1,1,1,1,
+475,2009_porsche_997_gt3-rsr,Race,0,0,0,0,0,GT/other race
+476,2009_aston_martin_v8_vantage_gt2,Race,0,0,0,0,0,GT/other race
+477,2020_lamborghini_huracan_sto,Supercar,1,1,1,1,1,
+478,2019_nissan_leaf_nismo_rc,Race,1,1,1,1,1,
+479,2015_volkswagen_golf_xl_sport,Race,1,1,1,1,1,
+480,2021_porsche_911_gt3,Prod,1,1,1,1,1,
+481,2019_apollo_intensa_emozione,Supercar,1,1,1,1,1,
+482,2021_bmw_m4,Prod,1,1,1,1,1,
+483,2022_bmw_m4_gt3,Race,0,0,0,0,0,GT/other race
+484,2022_cadillac_ct5-v_blackwing,Prod,1,1,1,1,1,
+485,2019_koenigsegg_jesko,Supercar,1,1,1,1,1,
+486,2020_mercedes_c63s,Race,1,1,1,1,1,
+487,2019_chevrolet_corvette_c7_zr1_,Supercar,1,1,1,1,1,
+488,2021_formula_e_envision_audi_e-tron_fe07,Race,0,0,0,0,0,Formula E
+489,2021_formula_e_nio_333_001,Race,0,0,0,0,0,Formula E
+490,2021_formula_e_mercedes_silver_arrow_02,Race,0,0,0,0,0,Formula E
+491,2021_formula_e_penske_ev-5,Race,0,0,0,0,0,Formula E
+493,2021_formula_e_ds_e-tense_fe21,Race,0,0,0,0,0,Formula E
+494,2021_formula_e_porsche_99x_electric,Race,0,0,0,0,0,Formula E
+495,2021_formula_e_venturi_mercedes_silver_arrow_02,Race,0,0,0,0,0,Formula E
+496,2021_formula_e_jaguar_i-type_5,Race,0,0,0,0,0,Formula E
+497,2021_formula_e_nissan_im03,Race,0,0,0,0,0,Formula E
+498,2021_formula_e_bmw_ife.21,Race,0,0,0,0,0,Formula E
+499,2021_formula_e_mahindra_m7electro,Race,0,0,0,0,0,Formula E
+500,2021_audi_rs_3,Prod,1,1,1,1,1,
+501,2021_lamborghini_countach_lpi_800-4,Supercar,1,1,1,1,1,
+502,2022_porsche_718_cayman_gt4_rs,Race,0,0,0,0,0,GT/other race
+503,2022_aston_martin_valhalla,Supercar,1,1,1,1,1,
+504,2022_chevrolet_c8_z06,Supercar,1,1,1,1,1,
+505,2018_chevrolet_camaro_zl1_1le,Supercar,1,1,1,1,1,
+506,2020_mercedes_amg_gt_black_series,Supercar,1,1,1,1,1,
+507,2021_audi_r8,Prod,1,1,1,1,1,
+508,1980_audi_quattro_b2,Race,1,1,1,0,1,
+509,2020_porsche_911_gt2_rs_clubsport_manthey_25,Race,1,1,1,1,1,
+510,2022_ferrari_sf90_stradale,Supercar,0,0,0,0,0,Road (Supercar/Prod class)
+511,2022_formula_1_a522,Race,0,0,0,0,0,F1
+512,2022_formula_1_rb18,Race,0,0,0,0,0,F1
+513,2022_formula_1_at03,Race,0,0,0,0,0,F1
+514,2022_formula_1_f1-75,Race,0,0,0,0,0,F1
+515,2022_formula_1_f1_w13,Race,0,0,0,0,0,F1
+516,2022_formula_1_vf-22,Race,0,0,0,0,0,F1
+517,2022_formula_1_c42,Race,0,0,0,0,0,F1
+518,2022_formula_1_mcl36,Race,0,0,0,0,0,F1
+519,2022_formula_1_amr22,Race,0,0,0,0,0,F1
+520,2022_formula_1_fw44,Race,0,0,0,0,0,F1
+521,1999_mitsubishi_lancer_evolution_vi,Prod,1,1,1,1,1,
+522,1998_subaru_impreza_22b_sti,Prod,1,1,1,1,1,
+523,2023_nissan_z,Prod,1,1,1,1,1,
+524,2022_ford_mustang_nascar,Race,0,0,0,0,0,NASCAR
+525,2022_toyota_camry_nascar,Race,0,0,0,0,0,NASCAR
+526,2022_chevrolet_camaro_zl1_nascar,Race,0,0,0,0,0,NASCAR
+527,1998_mercedes_clk_gtr_strabenversion,Supercar,1,1,1,1,1,
+528,1996_porsche_911_gt1_strabenbersion,Supercar,1,1,1,1,1,
+529,2023_ferrari_daytona_sp3,Supercar,0,0,0,0,0,Road (Supercar/Prod class)
+530,2007_lamborghini_reventon,Supercar,1,1,1,1,1,
+531,1995_nissan_gt-r_lm_(r33),Prod,1,1,1,1,1,
+532,1989_mazda_mx-5,Prod,1,1,1,1,1,
+533,2020_mazda_mx-5,Prod,1,1,1,1,1,
+534,2022_aston_martin_v12_vantage,Supercar,1,1,1,1,1,
+535,2021_pagani_huayra_r,Supercar,1,1,1,1,1,
+536,2021_aston_martin_v12_speedster,Prod,1,1,1,1,1,
+537,2022_formula_e_gen3_show_car,Race,1,1,0,0,0,
+538,2001_bmw_m3_gtr_street,Prod,1,1,1,1,1,
+539,2021_ferrari_296_gtb,Supercar,0,0,0,0,0,Road (Supercar/Prod class)
+540,2021_ferrari_monza_sp1,Supercar,0,0,0,0,0,Road (Supercar/Prod class)
+541,2022_radical_sr10_xxr,Race,1,1,1,1,1,
+542,2022_formula_e_gen3_championship_car,Race,0,0,0,0,0,Formula E
+543,2021_lotus_emira,Prod,1,1,1,1,1,
+544,2021_porsche_mission_r,Race,1,1,1,1,1,
+545,2019_morgan_plus_six,Prod,1,1,1,1,1,
+546,2023_formula_1_a523,Race,0,0,0,0,0,F1
+547,2023_formula_1_rb19,Race,0,0,0,0,0,F1
+548,2023_formula_1_at04,Race,0,0,0,0,0,F1
+549,2023_formula_1_sf-23,Race,0,0,0,0,0,F1
+550,2023_formula_1_f1_w14,Race,0,0,0,0,0,F1
+551,2023_formula_1_vf-23,Race,0,0,0,0,0,F1
+552,2023_formula_1_c43,Race,0,0,0,0,0,F1
+553,2023_formula_1_mcl60,Race,0,0,0,0,0,F1
+554,2023_formula_1_amr23,Race,0,0,0,0,0,F1
+555,2023_formula_1_fw45,Race,0,0,0,0,0,F1
+556,2023_ford_mustang_nascar,Race,0,0,0,0,0,NASCAR
+557,2023_toyota_camry_nascar,Race,0,0,0,0,0,NASCAR
+558,2023_chevrolet_camaro_zl1_nascar,Race,0,0,0,0,0,NASCAR
+559,2023_porsche_963_lmdh,Race,0,0,0,0,0,Prototype/LMP/Hypercar
+560,2023_pagani_utopia,Supercar,1,1,1,1,1,
+561,2022_mclaren_artura,Supercar,1,1,1,1,1,
+562,2022_koenigsegg_jesko_absolut,Supercar,1,1,1,1,1,
+563,2023_bmw_m_hybrid_v8,Race,0,0,0,0,0,Prototype/LMP/Hypercar
+564,2022_acura_nsx_type_s,Supercar,1,1,1,1,1,
+565,2019_bmw_z4_m40i,Prod,1,1,1,1,1,
+566,2023_ktm_x_bow_gt_xr,Supercar,1,1,1,1,1,
+567,2023_acura_arx-06,Race,0,0,0,0,0,Prototype/LMP/Hypercar
+568,2023_rimac_nevera,Supercar,0,1,1,1,1,Road (Supercar/Prod class)
+569,2017_oreca_07_lmp2,Race,1,1,0,0,1,
+570,2023_ferrari_499p,Race,0,0,0,0,0,Prototype/LMP/Hypercar
+571,2022_koenigsegg_gemera,Supercar,1,1,1,1,1,
+572,2024_toyota_yaris_wrc,Race,0,0,0,0,1,Rally/WRC
+573,2024_ford_mustang_dark_horse,Race,1,1,1,1,1,
+574,2022_koenigsegg_cc850,Supercar,1,1,1,1,1,
+575,2017_aston_martin_vulcan_amr_pro,Supercar,1,1,1,1,1,
+576,2024_formula_1_a524,Race,0,0,0,0,0,F1
+577,2024_formula_1_rb20,Race,0,0,0,0,0,F1
+578,2024_formula_1_vcarb01,Race,0,0,0,0,0,F1
+579,2024_formula_1_sf-24,Race,0,0,0,0,0,F1
+580,2024_formula_1_f1_w15,Race,0,0,0,0,0,F1
+581,2024_formula_1_vf-24,Race,0,0,0,0,0,F1
+582,2024_formula_1_c44,Race,0,0,0,0,0,F1
+583,2024_formula_1_mcl38,Race,0,0,0,0,0,F1
+584,2024_formula_1_amr24,Race,0,0,0,0,0,F1
+585,2024_formula_1_fw46,Race,0,0,0,0,0,F1
+586,2024_formula_1_valente,Race,0,0,0,0,0,F1
+587,2024_ford_puma_rally1_wrc,Race,0,0,0,0,1,Rally/WRC
+588,2024_ferrari_sf90_xx_stradale,Supercar,0,0,0,0,0,Road (Supercar/Prod class)
+589,2024_hyundai_i20_n_rally1_hybrid,Race,0,0,0,0,1,Rally/WRC
+590,2020_mclaren_speedtail_2020,Supercar,1,1,0,1,1,
+591,2022_nissan_z_gt4,Race,1,1,1,1,1,
+592,2022_bugatti_centodieci,Supercar,1,1,1,1,1,
+593,2023_ford_focus_st,Prod,1,1,1,1,1,
+594,2023_aston_martin_valour,Supercar,1,1,1,1,1,
+595,2026_zenvo_aurora_tur,Supercar,1,1,1,1,1,
+596,2008_mitsubishi_lancer_evolution_x,Prod,1,1,1,1,1,
+597,2025_porsche_taycan_turbo_gt,Supercar,1,1,1,1,1,
+598,2020_duqueine_d08_lmp3,Race,0,0,0,0,0,Prototype/LMP/Hypercar
+599,2024_lotus_evija_x,Supercar,0,0,1,1,1,Road (Supercar/Prod class)
+600,2023_honda_civic_type_r,Prod,1,1,1,1,1,
+601,2022_automobili_pininfarina_battista_with_furiosa,Supercar,1,1,1,1,1,
+602,2023_automobili_pininfarina_battista_edizione_nino_farina,Supercar,1,1,1,1,1,
+603,2020_ligier_js_p320,Race,0,0,0,0,0,Prototype/LMP/Hypercar
+604,2022_mclaren_artura_gt4,Race,1,1,1,1,1,
+605,2024_peugeot_9x8_hypercar,Race,0,0,0,0,0,Prototype/LMP/Hypercar
+606,2012_audi_a5_dtm,Race,0,0,0,0,0,DTM
+607,2022_lotus_emira_gt4,Race,1,1,1,1,1,
+608,2023_mclaren_solus_gt,Supercar,1,1,1,1,1,
+609,2021_audi_s1_e-tron_quattro,Prod,1,1,0,0,0,
+610,2024_radical_rxc,Supercar,1,1,1,1,1,

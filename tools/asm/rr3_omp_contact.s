@@ -1,4 +1,4 @@
-// New code for tools/rr3_omp_contact.py v2 (`omp-contact@v2`)
+// New code for tools/rr3_omp_contact.py v3 (`omp-contact@v3`)
 // (libRealRacing3.so v14.0.1 arm64, develified build), issue #471.
 // Part of Project Resurrection's work on Real Racing 3. Not affiliated
 // with, endorsed or supported by Electronic Arts.
@@ -6,11 +6,14 @@
 // - .text at 0xfed000, the start of the free end of the dead benchmark
 //   table filler 0xfec9c4..0xfede6c (tables/lib-code-caves.csv; requires
 //   nothing). #471 uses 0xfed000..0xfed080; #639 uses 0xfed080.. (agreed
-//   2026-11-13). v2 uses 29 of the 32 words (0xfed000..0xfed074).
+//   2026-11-13). v2 and v3 use 29 of the 32 words (0xfed000..0xfed074).
 // - Two entries, each reached with `b` from the develified code.
 // - "Contact on" (the switch, as in v1): the game mode
 //   ([[GOT 0x1f6d5d8]]+0x10c78) is 0x18 (OMP), omp = [[GOT 0x1f6dac0]] is
-//   not NULL and the StartMatch reply's field 6 (omp+0x41c) is not 0.
+//   not NULL and bit 0 of the StartMatch reply's field 6 (omp+0x41c) is set.
+//   v3 (#1524): `tbz`/`tbnz w8, #0` at both reads; v2 had `cbz`/`cbnz w8`
+//   (any bit = contact on). Bit 1 is slipstream (omp-slipstream@v1), bit 2
+//   the session-room marker (omp-session@v1): neither turns contact on.
 //
 // cave_mode (from 0xb2c050, in the RuleSet_P2P_AntiGriefing tick
 //   0xb2bdfc): x19 = the rule set, x21 = the remote player's car; w1 is
@@ -56,7 +59,7 @@ cave_mode:
     ldr     x8, [x8]
     cbz     x8, 1f
     ldr     w8, [x8, #0x41c]            // StartMatch reply field 6
-    cbz     w8, 1f
+    tbz     w8, #0, 1f                  // bit 0: contact (v2: cbz w8)
     mov     w1, wzr                     // contact on: mode 0
 1:  b       MODE_BACK                   // mov x0, x21; bl SetCollisionMode
 
@@ -71,6 +74,6 @@ cave_force:
     ldr     x8, [x8]
     cbz     x8, 3f
     ldr     w8, [x8, #0x41c]
-    cbnz    w8, 2f
+    tbnz    w8, #0, 2f                  // bit 0: contact (v2: cbnz w8)
 3:  b       NO_SCALE
 2:  b       SCALE

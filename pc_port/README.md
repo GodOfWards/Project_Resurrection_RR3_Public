@@ -17,16 +17,20 @@ repo. Issue #1063.
 | [tools/](tools/) | PC tools of our own (scripts, checks) with their tests. None yet |
 | [tables/](tables/) | PC builds and tables. None yet |
 
-**Status (2026-12-03):** the port's code is imported and brought up to
-upstream `cc69c45` (v1.4.0, 32-bit ARMv7 libs; below); PRR changes so far: the self-updater is off,
+**Status (2026-12-04):** the port's code is imported and brought up to
+upstream `5b2326b` (after v1.4.0: input rework, controller rumble,
+Winter theme without its music; below); PRR changes so far: the self-updater is off,
 pinned dependencies, TLS with our CA for our CC, online mode only by
 choice with safe redirects, file reads confined to the port's folders. Nothing built or tested by us. The decisions waiting for
 Tom are listed in #1063 and #1223.
 
-**Imported code:** `port/` and `fork-root/` follow the fork at commit
-`cc69c45` (2026-12-03, upstream v1.4.0 "32-bit Supports": ARMv7 game
-libs next to ARM64), merged three-way into our changes on 2026-12-03
-(base `4de1e25`, the previous merge; issue #1223).
+**Imported code:** `port/` and `fork-root/` follow upstream at commit
+`5b2326b` (2026-12-04: keyboard, mouse steering and wheel scrolling,
+controller deadzone, sensitivity and rumble, gamepad cursor hidden
+without a pad, Winter theme), merged three-way into our changes on
+2026-12-04 (base `cc69c45`, the previous upstream merge; issue #1223).
+Upstream's `assets/winter_bgm.mp3` is not imported (source and licence
+not stated): kept out (Tom, 2026-12-04) until PythonnXD states its source and licence.
 Upstream files are byte-for-byte the fork's except where a `PRR:`
 comment marks our change; our own files are new (`fetch_deps.*`,
 `third_party.lock.json`, `src/prr_tls_pins.h`, `src/prr_depot_stamp.h`,
@@ -38,12 +42,14 @@ To copy our work to the fork, Tom copies
 `pc_port/port/` to the fork's `port/` and `pc_port/fork-root/*` to its
 root (steps: [docs/pc-upstream-merges.md](docs/pc-upstream-merges.md),
 "Copying our work to the fork").
-**Fork in sync (2026-12-03):** the fork's `main` at `bce8ecd` (our
-changes `b7e77f9` on top of `cc69c45`, the README banner restored in
-`a01c6f0`, and our "Project Resurrection changes" README section) has a
-`port/` identical to `main`'s `pc_port/port/` at `5772635` and a
-`README.md` identical to `pc_port/fork-root/README.md` at `96b2594`. The
-next upstream merge uses `bce8ecd` as its base. Third-party dependencies (`port/third_party/`), builds and user
+**Fork in sync (2026-12-04):** the fork's `main` at `77274bb` (our
+copy of the upstream `5b2326b` merge, #1448, on top of `bce8ecd`) has a
+`port/` identical to `main`'s `pc_port/port/` and a `README.md`
+identical to `pc_port/fork-root/README.md` at `8b3d76c`. The fork's
+history doesn't hold upstream's 9 commits (copied, not synced), so GitHub
+shows it behind upstream; don't press "Sync fork". The next upstream
+merge uses `5b2326b` as its base ("Which base" in
+[docs/pc-upstream-merges.md](docs/pc-upstream-merges.md)). Third-party dependencies (`port/third_party/`), builds and user
 data are ignored by `port/.gitignore` and never committed. Every change we
 make to `port/` is noted at the top of the file it touches or in the
 fork's `README.md`, as GPL-3.0 asks (§6 of the review).
@@ -111,6 +117,7 @@ Everything below is untested in game until Tom builds the port.
 | #1360 | 2026-12-02 | v1.3.1: version folders | Online mode from Extract or `profile.ini`; S4, V4, V5 for version folders |
 | #1386 | 2026-12-03 | Manual version folders, rewritten texts | Online mode, folder names, delete checks |
 | #1409 | 2026-12-03 | v1.4.0: 32-bit ARMv7 support | S4/S6 on the 32-bit shims (X1), lib-folder deletes checked (X2) |
+| #1448 | 2026-12-04 | `5b2326b`: input rework, rumble, gamepad cursor, Winter theme | Code-patch sites checked inside the lib's code; Winter music not imported |
 
 **Reviews and analysis** (no code)
 

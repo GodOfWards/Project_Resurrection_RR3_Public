@@ -377,7 +377,7 @@ w, [x, #0x6d4]` in the lib) that tell 0 or 6 apart:
 | Reader | Test | Effect for a mode-0 opponent |
 |---|---|---|
 | 0x159bea4 | mode → opacity | 1.0: drawn solid (step 3) |
-| 0xb1c3f0 | `== 0` and the flag `[game+0x10ba9]` | calls 0xc2bf0c (→ 0x159ba94 on the car's renderer), as for local cars. Not traced further. |
+| 0xb1c3f0 | `== 0` and the flag `[game+0x10ba9]` | calls 0xc2bf0c (→ 0x159ba94 on the car's renderer), as for local cars. Only for the view's own car: harmless for contact (step 5). |
 | 0xc2d920 (in `SetPosition` 0xc2d888) | `== 0` and `w5` bit 0 | sets **mode 5** and `+0x848` = 1500 (see below) |
 | 0x19ce048 and others past 0x19c0000 | `== 0` | other classes (Nimble), not car objects |
 
@@ -401,3 +401,91 @@ timer runs (`[x21+0x6d4]` == 5 → keep 5).
 **Force scale.** 0x1597634 scales by the percentage only when
 `[[x23]+0x54d0]` is 0 (else 1.0); unchanged by v2. x8 is reloaded at
 0x1597634 and on the 0x1597664 path, so the cave may use it.
+
+## Step 5: the two open points of step 4, Android and iOS (research, 2026-12-09)
+
+The two points step 4 left open, also left open by the iOS port
+(`ios/docs/details/ios-patch-details.md` section 52, PR #965). Static
+reading only: the develified lib (md5 `0e8cc145…`) and the iOS i09-alpha
+executable (`game/ios/RealRacing3-i09-alpha.gz`, md5 `28bd72f3…`
+unpacked). No iOS tool writes any address read here, so these are i00's
+bytes. Nothing was tested in game. The iOS car offsets are Android's + 0xc
+(mode `+0x6e0`, flags `+0x6e5..+0x6e7`, timer `+0x850`) or + 8 (`+0x280`
+renderer, `+0x6d8` network flag), as section 52 found.
+
+### 5.1 The 0xb1c3f0 reader: only the view's own car, a draw pass
+
+0xb1c3f0 sits in 0xb1c25c, a per-view draw function (its only caller is
+0x13bf030; x1 = the view, cars at `[view]`, count `[view+8]`, one car at
+`[view+0x10]`, camera at `[view+0x18]`). It draws in three passes
+(0xcf7be4 with 3, 4 and 5):
+
+| Pass | Cars | Call |
+|---|---|---|
+| 0xb1c3a4..0xb1c400 | **only the car equal to `[view+0x10]`**, not network-controlled (`+0x6cc` = 0), visible (0x156440c), `+0x28` set, the flag `[game+0x10ba9]` set **and mode 0** | 0xc2bf0c → 0x159ba94 |
+| 0xb1c434..0xb1c46c | every such car | 0xc2bf30 → 0x159bb1c |
+| 0xb1c4a4..0xb1c4e8 | every such car **except** `[view+0x10]` | 0xc2d638 |
+
+So the mode test applies to one car per view, the view's own car. 0x159ba94
+draws it unless the camera is one of the inside views (`[cam+0x63c]`, or
+`[cam+0x634]` when that is -1, in the set 1, 3, 5, 7, 27, 28, 30 and the
+car's `+0x45b` set). Its draw call 0x15764cc then skips the car again when
+it is the player's car (`+0x49c` = `[game+0x54f0]`) in views 1, 27 or 28.
+The flag `[game+0x10ba9]` is set to 1 at 0x14c0eb8 when a setting
+(`[[[GOT 0x1f6d648]]]+0x140`) is on; 0x1579674 reads it too.
+
+**For contact:** an opponent reaches this pass only if it is the view's own
+car, that is if the camera follows an opponent. Your own car is already
+mode 0 in OMP, as in any race. If an opponent were the view's car, mode 0
+gives it the extra draw a local car gets: a drawing change, nothing in
+physics or collisions. **Harmless; no change needed.** Which car fills
+`[view+0x10]` was not followed to its writer (inferred: the car the camera
+follows).
+
+**iOS twin: 0x10009e018** in the same function (loop 0x10009dfd0..
+0x10009e030): the car equal to `[view+0x10]`, `+0x6d8` bit 0 clear,
+visible (0x10095ae04), `+0x30` = 1, then the flag `[game+0xfe89]` (= Android
+`+0x10ba9`) and the mode merged into one test (`cmp w8,#1; ccmp w9,#0,#0,eq`),
+then `bl 0x10094dcf8` (= 0xc2bf0c: `+0x6e5` = 1 → 0x10098eef4 with
+`+0x473`). Same rule, same conclusion.
+
+### 5.2 Snap to mode 5: confirmed on both, at most one frame
+
+| Step | Android | iOS |
+|---|---|---|
+| network sample path; snaps when squared distance / 16 > `[x+0x130]` | 0xc2de10, test 0xc2deb8 | 0x10094f380, test 0x10094f40c |
+| its `SetPosition` call with `w5` = 1 | 0xc2def4 | 0x10094f448 |
+| `SetPosition` | 0xc2d888 | 0x10094ee50 |
+| mode 0 and `w5` → mode 5, `+0x6d9`/`+0x6e5` = 1, `+0x6da`/`+0x6e6` = 0 | 0xc2d920..0xc2d958 (`tbz w21,#0`) | 0x10094eeec..0x10094ef20 (`cbz w20`: any non-zero `w5`) |
+| timer 1500 | `+0x848` | `+0x850` (0x10094ef44) |
+| timer runs out, mode 5 → 0 | 0xc2a034 | 0x10094c020..0x10094c050 |
+| `SetCollisionMode` stores the mode with no check of the old one | 0xc280e4 (`str w1,[x0,#0x6d4]`) | 0x10094a358 (`str w1,[x0,#0x6e0]`) |
+
+So on both, a far network sample switches a mode-0 opponent to mode 5 (a
+ghost for 1500), and the anti-griefing tick's next call stores mode 0 again,
+because `SetCollisionMode` overwrites any mode. The car is a ghost for at most
+the rest of that frame and can then be solid while overlapping your car;
+the 45% impulse pushes the two apart. The leftover timer does nothing: it
+only acts on mode 5 (0xc2a034, 0x10094c024). In develified OMP (mode 6) the
+snap never sets mode 5. **Whether the push feels bad is still for the game
+test** (#259).
+
+**Possible v3 (sketch, not designed or approved):** keep a car in mode 5
+while its timer runs, and the game's own timer (0xc2a034 / 0x10094c020)
+returns it to 0. In `cave_mode`, the contact-on branch's `mov w1, wzr`
+becomes:
+
+```
+ldr  w9, [x21, #0x6d4]      // iOS: #0x6e0 (x21 = the car on both)
+cmp  w9, #5
+csel w1, w9, wzr, eq        // 5 stays 5, else 0
+```
+
+That's two more words. Android's cave holds 32 words (0xfed000..0xfed080,
+#639 from 0xfed080) and v2 uses 29, so 31 fit. iOS: 26 of the slot's 32
+words (0x102b4fc00..0x102b4fc80) are used, so 28 fit. No new site. Calling
+`SetCollisionMode(5)` again each frame writes the same flags `SetPosition`
+set and leaves the timer alone (it doesn't touch `+0x848`/`+0x850` before
+0xc2813c on Android / 0x10094a384 on iOS; the rest of Android's
+0xc2813c path was not read). Only worth doing if the game test finds the
+snap push bad.

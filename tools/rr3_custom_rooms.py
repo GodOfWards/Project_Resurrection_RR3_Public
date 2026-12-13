@@ -60,6 +60,42 @@ league's this week), "round" (null or {"club", "champ", "round"}, whole
 numbers above 0: CC files the race under that round) and "overflow"
 (default true; false: a join to a full room is refused, never seated in
 an overflow room).
+v1.6 (#1532, Tom 2026-12-08): rooms on any track with any shipped car
+group. check_entry() refuses: a track that isn't an online race layout
+(ONLINE_OFF: 29, the same layout and time as 22, and 143, Yas Marina's
+tutorial layout; tables/track-names.csv online=no), in "track" or in
+"races"; a size over ROOM_SIZE_MAX (22) or over the track's grid seats
+(GRID_SEATS, moved here from rr3_mp_server.py, which imports it since
+v0.58; with "races" the smallest grid of the list counts); "cars" with
+"race_now": true (Race Now seats players who come with their league's
+cars). With "cars" set, "league" is not required (1 is filled in): the
+servers take the payout league from the group (rr3_cc_server.py v7.19,
+rr3_clubs.py pay()). Whether "cars" is a shipped group is checked by CC,
+which reads --omp-data and omp-group-shipped.csv; this file only checks
+the key's spelling. Untested in game.
+v1.7 (#1524 S2, race sessions: Practice -> Qualy -> Race): three new
+keys, for every file. "phases" (default null: not a session) is a list of
+0-2 {"kind": "practice" | "qualy", "from", "to", "laps"}: practice before
+qualy, each kind once, times UTC as "open" (Unix seconds after the
+check), from < to, no overlap, the first from at or after "open", the last
+to at or before "start" (the race room opens at the last to; [] = a
+session that is the Race alone, its room opens at "open"), laps 1-20. A
+session entry needs a "start" (the race start), private true and no
+"every" / "race_now". "grid" (default null) is a list of member ids in
+grid order (CC writes it at the end of the last phase; kept in its order,
+not sorted); "fill" (default 30, 5-300) is the seconds a Practice or Qualy
+run waits after its first phone with a car. A fourth file,
+data/rr3-custom-rooms-sessions.json (written only by rr3_cc_server.py:
+one-off sessions, SESSION_ENTRIES_MAX entries), joins CustomRoomsSet
+after the clubs file. phase_at() names the phase of an entry at a time.
+Untested in game.
+v1.8 (#1524 decision 24, 2026-12-10): "member_cars" (default null), a
+session's car per driver: {member id: car id}, only with "phases" (a
+session), member ids above 0 that are in "members", car ids 0-32767
+(MP's car message is a short). rr3_sessions.py v1.2 and rr3_clubs.py v1.9
+write it; MP v0.65 refuses any other car from that member (and their
+linked phones) in the session's runs and race. Kept as {int: int}.
+Untested in game.
 """
 import calendar
 import json
@@ -67,7 +103,7 @@ import os
 import re
 import time
 
-VERSION = "1.5"
+VERSION = "1.8"
 
 # Track ids the game's schedule lookup finds (0x1422da4); moved from
 # rr3_cc_server.py v6.59 (which imports it from here since v6.60).
@@ -76,16 +112,47 @@ TRACK_IDS = frozenset([21, 22, 24, 26, *range(29, 33), *range(38, 48), *range(49
                        *range(133, 137), *range(139, 170), *range(171, 217)])
 
 ROOM_MAX = 43                   # the game's lobby slots
+ROOM_SIZE_MAX = 22              # v1.6 (#1532): a custom room's size, at most (bigger rooms wait for a 22+ test)
+ONLINE_OFF = frozenset([29, 143])       # v1.6: TRACK_IDS that aren't online race layouts (track-names.csv)
+# v0.42 of rr3_mp_server.py (#1112), moved here in v1.6 (#1532): grid seats
+# per track id below ROOM_MAX (places 1..n with a gridPosition spot in the
+# track's gamemodes/<layout>.evt), from tables/track-grid-spots.csv
+# (rr3_track_grid.py v1, 2026-11-25). Tracks not listed have 43 or 44
+# (ovals, Daytona, Bathurst) or are unknown: ROOM_MAX.
+GRID_SEATS = {
+    **dict.fromkeys(range(207, 212), 14),                  # sebring-johnson
+    **dict.fromkeys(range(212, 217), 20),                  # sebring-school
+    **dict.fromkeys([30, 39, 42, 70, 74, 77, 80, 100, 103, 104, 122, 128, 130, 171, 172, 173, 174, 175,
+                     194, 195], 24),
+    **dict.fromkeys(range(144, 149), 26),                  # monaco-gp, singapore-circuit
+    **dict.fromkeys(range(199, 207), 28),                  # brazil-circuit, sebring-circuit
+    **dict.fromkeys([21, 22, 26, 29, 32, 38, 40, 41, 43, 44, 45, 46, 47, *range(49, 58), 59, 60, 62,
+                     *range(64, 70), 71, 72, 73, 75, 76, 78, 79, *range(81, 87), 91, *range(111, 117),
+                     126, 127, *range(133, 137), *range(139, 144), *range(149, 170), *range(176, 194),
+                     196, 197], 22),
+}
+
+
+def size_max(tracks):
+    """v1.6 (#1532): the largest room size for these track ids:
+    ROOM_SIZE_MAX, or the smallest grid among them when fewer."""
+    return min([ROOM_SIZE_MAX] + [GRID_SEATS.get(t, ROOM_MAX) for t in tracks])
 LEAGUES = 3                     # our numbering: 1 = C, 2 = B, 3 = A
 DEFAULTS = {"start": None, "size": 8, "min_players": 2, "private": False, "members": None,
             "rated": False, "contact": None, "notice": None, "race_now": False,
             "every": None, "until": None, "races": None, "owner": None,
-            "cars": None, "round": None, "overflow": True}                     # v1.5 (#1269)
+            "cars": None, "round": None, "overflow": True,                    # v1.5 (#1269)
+            "phases": None, "grid": None, "fill": 30,                       # v1.7 (#1524)
+            "member_cars": None}                                            # v1.8 (#1524 decision 24)
 KEYS = {"id", "name", "open", "start", "track", "laps", "league", "size", "min_players", "private",
         "members", "rated", "contact", "notice", "race_now", "every", "until", "races", "owner",
-        "cars", "round", "overflow"}
+        "cars", "round", "overflow", "phases", "grid", "fill", "member_cars"}
 PLAYER_ENTRIES_MAX = 300                # v1.3 (#1227): entries the players file may hold
 CLUB_ENTRIES_MAX = 500                  # v1.5 (#1269): entries the clubs file may hold
+SESSION_ENTRIES_MAX = 200               # v1.7 (#1524): entries the sessions file may hold
+PHASE_KINDS = ("practice", "qualy")     # v1.7: in this order
+PHASE_LAPS = (1, 20)                    # v1.7: laps per run (the game's lap clamp, #116)
+FILL_S = (5, 300)                       # v1.7: a run's wait after its first phone with a car
 CARS_RE = re.compile(r"[A-Za-z0-9_]{1,64}")     # v1.5: a car group key (onlinemp.dat)
 ROUND_KEYS = ("club", "champ", "round")         # v1.5: a club round's numbers
 EVERY_MIN, EVERY_MAX = 300, 86400       # v1.2 (#1218): seconds between a repeating entry's starts
@@ -169,18 +236,25 @@ def check_entry(e, track_ids=TRACK_IDS):
                 return None, f"races: a list of 1-{RACES_MAX} {{track, laps}}"
             for x in races:
                 if (not isinstance(x, dict) or set(x) != {"track", "laps"} or not is_int(x["track"])
-                        or x["track"] not in track_ids or not is_int(x["laps"]) or not 1 <= x["laps"] <= 99):
-                    return None, "races: each needs a known track id and laps 1-99"
+                        or x["track"] not in track_ids or x["track"] in ONLINE_OFF or not is_int(x["laps"]) or not 1 <= x["laps"] <= 99):
+                    return None, "races: each needs a known online track id and laps 1-99"
             r["races"] = [{"track": x["track"], "laps": x["laps"]} for x in races]
             r["track"], r["laps"] = races[0]["track"], races[0]["laps"]
     if not is_int(r.get("track")) or r["track"] not in track_ids:
         return None, f"track {r.get('track')!r} is not a known track id"
+    if r["track"] in ONLINE_OFF:                                                        # v1.6 (#1532)
+        return None, f"track {r['track']} is not an online race layout"
     if not is_int(r.get("laps")) or not 1 <= r["laps"] <= 99:
         return None, "laps: 1-99"
+    if r.get("league") is None and r["cars"] is not None:     # v1.6 (#1532): the group gives the payout league
+        r["league"] = 1
     if not is_int(r.get("league")) or not 1 <= r["league"] <= LEAGUES:
         return None, f"league: 1-{LEAGUES} (1 = C)"
-    if not is_int(r["size"]) or not 2 <= r["size"] <= ROOM_MAX:
-        return None, f"size: 2-{ROOM_MAX}"
+    biggest = size_max([x["track"] for x in r["races"]] if r["races"] else [r["track"]])     # v1.6 (#1532)
+    if not is_int(r["size"]) or not 2 <= r["size"] <= biggest:
+        return None, (f"size: 2-{biggest}" + ("" if biggest == ROOM_SIZE_MAX else
+                                               " (the track's grid seats)" if not r["races"] else
+                                               " (the smallest grid of races)"))
     if not is_int(r["min_players"]) or not 2 <= r["min_players"] <= r["size"]:
         return None, "min_players: 2-size"
     for k in ("private", "rated", "race_now", "overflow"):
@@ -188,6 +262,8 @@ def check_entry(e, track_ids=TRACK_IDS):
             return None, f"{k}: true or false"
     if r["race_now"] and r["private"]:
         return None, "race_now: only for a public entry (private: false)"
+    if r["race_now"] and r["cars"] is not None:                                         # v1.6 (#1532)
+        return None, "race_now: not with cars (Race Now seats players with their league's cars)"
     if r["contact"] is not None and not isinstance(r["contact"], bool):
         return None, "contact: true, false or null"
     m = r["members"]
@@ -207,12 +283,103 @@ def check_entry(e, track_ids=TRACK_IDS):
         if r["every"] is not None:
             return None, "round: not with every"
         r["round"] = {k: rd[k] for k in ROUND_KEYS}
+    why = check_session(r)                                                              # v1.7 (#1524)
+    if why:
+        return None, why
     n = r["notice"]
     if n is not None and not (isinstance(n, str) and 1 <= len(n.strip()) <= NOTICE_MAX):
         return None, f"notice: null or 1-{NOTICE_MAX} characters"
     if n is not None:
         r["notice"] = n.strip()
     return r, None
+
+
+def check_session(r):
+    """v1.7 (#1524 S2): why an entry's "phases", "grid" and "fill" can't
+    be used, or "" (r is changed in place: phase times as Unix seconds,
+    grid and fill checked)."""
+    if not is_int(r["fill"]) or not FILL_S[0] <= r["fill"] <= FILL_S[1]:
+        return f"fill: {FILL_S[0]}-{FILL_S[1]} seconds"
+    g = r["grid"]
+    if g is not None:
+        if not (isinstance(g, list) and all(is_int(x) and x > 0 for x in g)) or len(set(g)) != len(g):
+            return "grid: null or a list of different member ids"
+        r["grid"] = list(g)
+    mc = r["member_cars"]                                   # v1.8 (decision 24)
+    if mc is not None:
+        if r["phases"] is None:
+            return "member_cars: only in a session (with phases)"
+        if not isinstance(mc, dict):
+            return "member_cars: null or {member id: car id}"
+        out = {}
+        for k, v in mc.items():
+            try:
+                m = int(k)
+            except (TypeError, ValueError):
+                return "member_cars: keys are member ids"
+            if m <= 0 or str(m) != str(k).strip() or not is_int(v) or not 0 <= v <= 32767:
+                return "member_cars: {member id: car id 0-32767}"
+            if r["members"] is not None and m not in r["members"]:
+                return f"member_cars: {m} is not in members"
+            out[m] = v
+        r["member_cars"] = out
+    ph = r["phases"]
+    if ph is None:
+        return ""
+    if not isinstance(ph, list) or len(ph) > len(PHASE_KINDS):
+        return f"phases: a list of 0-{len(PHASE_KINDS)} {{kind, from, to, laps}}"
+    if r["start"] is None:
+        return "phases: a session needs a start (the race start)"
+    if r["every"] is not None or r["race_now"]:
+        return "phases: not with every or race_now"
+    if not r["private"]:
+        return "phases: a session is private (its members are the registered drivers)"
+    out, at = [], r["open"]
+    for x in ph:
+        if not isinstance(x, dict) or set(x) != {"kind", "from", "to", "laps"}:
+            return "phases: each is {kind, from, to, laps}"
+        if x["kind"] not in PHASE_KINDS or any(y["kind"] == x["kind"] for y in out):
+            return "phases: kind practice or qualy, each once"
+        if out and PHASE_KINDS.index(x["kind"]) < PHASE_KINDS.index(out[-1]["kind"]):
+            return "phases: practice before qualy"
+        try:
+            f, t = parse_time(x["from"]), parse_time(x["to"])
+        except ValueError as e:
+            return f"phases: {e}"
+        if not f < t:
+            return "phases: from must be before to"
+        if f < at:
+            return "phases: in order, no overlap, the first not before open"
+        if t > r["start"]:
+            return "phases: the last to must not be after start (the race room opens then)"
+        if not is_int(x["laps"]) or not PHASE_LAPS[0] <= x["laps"] <= PHASE_LAPS[1]:
+            return f"phases: laps {PHASE_LAPS[0]}-{PHASE_LAPS[1]}"
+        out.append({"kind": x["kind"], "from": f, "to": t, "laps": x["laps"]})
+        at = t
+    r["phases"] = out
+    return ""
+
+
+def race_open(e):
+    """v1.7 (#1524): when a session's race room opens: the last phase's
+    to, else the entry's open. For any entry: its open."""
+    ph = e.get("phases") or []
+    return ph[-1]["to"] if ph else e["open"]
+
+
+def phase_at(e, now):
+    """v1.7 (#1524): (kind, phase) of a checked entry at Unix time now:
+    ("practice" | "qualy", the phase dict) inside a phase window, ("race",
+    None) from race_open() to the start, (None, None) else (before open,
+    a gap, after the start, or not a session)."""
+    if e.get("phases") is None:
+        return None, None
+    for x in e["phases"]:
+        if x["from"] <= now < x["to"]:
+            return x["kind"], x
+    if race_open(e) <= now < e["start"]:
+        return "race", None
+    return None, None
 
 
 def check_rooms(data, track_ids=TRACK_IDS, limit=ENTRIES_MAX):
@@ -323,16 +490,17 @@ class CustomRoomsSet:
     rooms), or None. An admin entry wins over a player entry of the same
     id; entries() expands repeating entries at clock() or now.
     v1.5 (#1269): clubs, the club rounds file (the same kinds of source),
-    after the other two (an earlier source wins on an id clash)."""
+    after the other two (an earlier source wins on an id clash).
+    v1.7 (#1524): sessions, the one-off sessions file, after clubs."""
 
-    def __init__(self, admin=None, players=None, clubs=None):
-        self.admin, self.players, self.clubs = admin, players, clubs
+    def __init__(self, admin=None, players=None, clubs=None, sessions=None):
+        self.admin, self.players, self.clubs, self.sessions = admin, players, clubs, sessions
         self.clock = time.time
 
     def base(self, force=False):
         out = list(self.admin.base(force)) if self.admin is not None else []
         ids = {e["id"] for e in out}
-        for src in (self.players, self.clubs):
+        for src in (self.players, self.clubs, self.sessions):
             if src is not None:
                 more = [e for e in src.base(force) if e["id"] not in ids]
                 out += more

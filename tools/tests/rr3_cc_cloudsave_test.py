@@ -53,6 +53,8 @@ requests (no game; HTTP only on 127.0.0.1):
   character.2.dat; save_check refuses a bundle with an empty one;
   load_presets offers none.
 
+v7.36 (#1653): a PUT that passes save_check() is checksummed once, not
+again for its log line; a failing one still logs "not a blob (checksum)".
 Usage: python3 tools/tests/rr3_cc_cloudsave_test.py
 """
 import contextlib
@@ -875,5 +877,36 @@ finally:
 savers_f2 = server.data_savers(None, None, [], sv2)
 assert [x[0] for x in savers_f2] == ["cloud save keys"]
 assert server.data_savers(None, None, [], saves) == []               # not deferred: written at once, as before
+
+# v7.36 (#1653): a PUT that passes save_check() is checksummed once (by
+# save_check), not again for the log line; one that fails it still gets
+# blob_note's own check ("not a blob (checksum)")
+sums = []
+real_sum = server.blob.checksum
+
+
+def sum_spy(b):
+    sums.append(len(b))
+    return real_sum(b)
+
+
+server.blob.checksum = sum_spy
+try:
+    body_36 = bundle(4000, b"v736")
+    assert server.save_check(body_36, named(body_36)) is None
+    k36, _url = sv2.new_slot(4243, "h")
+    sums.clear()                                                     # the PUT's own from here
+    code, text = sv2.put(k36, body_36)
+    assert code == 200 and "(blob mode 1, unpacks to " in text and text.endswith("stored, 1 version(s)"), text
+    assert sums == [len(body_36) - 8], sums                         # save_check's only
+    sums.clear()
+    bad_36 = body_36[:20] + bytes([body_36[20] ^ 1]) + body_36[21:]
+    k36, _url = sv2.new_slot(4244, "h")
+    code, text = sv2.put(k36, bad_36)
+    assert code == 200 and "(not a blob (checksum))" in text, text
+    assert len(sums) == 2, sums                                      # save_check's, then blob_note's
+    assert server.blob_note(body_36, True) == server.blob_note(body_36)
+finally:
+    server.blob.checksum = real_sum
 
 print("rr3_cc_cloudsave_test: all checks passed")

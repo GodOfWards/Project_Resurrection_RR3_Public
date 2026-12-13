@@ -60,6 +60,14 @@ length is what `strlen` finds; a 63-byte string plus the NUL = 64.
    capstone.
 4. Same search in the two 32-bit libs in `game/32-bit/`.
 
+**Published first by RETR0.** The same location (`.rodata 0x52fa90`, 63
+bytes plus the NUL) and the same rule (read the key from the player's own
+lib, never publish it) were already public on 2026-11-20 in RETR0's
+[`docs/reference/SAVE_SYSTEM_ANALYSIS.md`](https://github.com/Tankonline/RETR0-Server/blob/main/docs/reference/SAVE_SYSTEM_ANALYSIS.md)
+(SV-06; Tankonline/RETR0-Server, docs CC BY 4.0). The steps above are our
+own search; our save docs had been compared with that document a week
+earlier (#1104, 2026-11-25).
+
 ## Reproduce
 
 ```

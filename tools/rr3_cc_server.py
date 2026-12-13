@@ -225,7 +225,15 @@ and /prr/api/replay/<id> (players with car, position, status, time;
 per-slot columns t ms after the lights, x/y dm, h degrees, v km/h, n
 node, f brake/throttle bits; lap lines, finishes, leaves; a track outline;
 max-age=300). Race heads (matches, match/<id>, player pages, me/matches)
-carry "replay": the id or null. No member ids.
+carry "replay": the id or null. No member ids. v7.23 (#1565): a private
+(invite) room's race is left out of the list; replay/<id> and its race
+head's "replay" still give it.
+Track lines (v7.24, #1565): --track-lines (default data/track-lines.csv,
+a copy of tables/track-lines.csv; missing: the repo's table; 'off' =
+none). Public /prr/api/trackline/<track_id>: the layout's node line and
+road edges ("line", "left", "right", [[x, y], ...] dm, one per node),
+track id -> layout from --clubs-track-names; max-age=86400; 404 for an
+id without a line.
 WTT board (v6.15, #362): public /prr/api/wtt (live week: track, cars,
 start/end, drivers, bands, top 10; last week's winner), wtt/weeks and
 wtt/<event>?limit=&offset= (100 a page), from --prize-events, the stored
@@ -364,6 +372,7 @@ Files, by default next to this script:
   data/rr3-leaderboard.json  --times
   data/rr3-usernames.json    --usernames
   data/rr3-username-claims.json --username-claims (v5.74)
+  data/rr3-username-history.jsonl --username-history (v7.14; names: staff only)
   data/rr3-members.json      --members
   data/ghosts/               --ghosts (ghost files and index.json)
   data/saves/                --cloud-save-dir (cloud save backups by member id, v5.63; private)
@@ -1963,7 +1972,7 @@ Usage:
 # (OMP_ROOMS_MAX), open rooms first, then by start. Public entries, plus a
 # private one for its "members"; entries whose window hasn't ended.
 # name: the room's name; info "Spa - 3 laps - B League - in 25 min" (or
-# "when full", "opens in 40 min"); players "3/8" (the open MP room's, else
+# "when full" (v7.33: "waits for 8 players"), "opens in 40 min"); players "3/8" (the open MP room's, else
 # 0); link: the rr3:// join link while MP holds the room open, else "" (JOIN
 # does nothing). Text parts: printable ASCII ("?" for others), no "|", at
 # most 55 characters (the lib's buffer); a link over 127 characters is
@@ -2466,7 +2475,380 @@ Usage:
 # link); the links file is unchanged. member_banned() asks the blocklist
 # once for the member (its group hook covers the group) instead of once
 # per group member. Same answers as v7.12. No new flag. Untested on the box.
-VERSION = "7.13"
+# v7.14 (#1495): username history. --username-history FILE (default
+# data/rr3-username-history.jsonl, 'off' = none): set_username appends one
+# JSON line {"member", "date", "from", "to", "chosen"?} when a member's
+# shown name changes (by the link group's data member, never a player key
+# or phone id); seeded from --usernames + the claims' "since" when missing.
+# The sync log line gets "(renamed A -> B)". Staff lookup: GET
+# /prr/api/admin/names?member=N (every line) or ?name=X (every member who
+# ever showed X, case ignored) and --username-history-report
+# [MEMBER_OR_NAME]. Assumed (Tom to confirm, #1495): staff only, kept
+# forever, player renames only, no backups folded in, no hold on a freed
+# name. Untested on the box.
+# v7.15 (#1115 fixes, analysis/race-teams.md 8.1, 8.2, 10.1, 10.3): the
+# 10675 status-1 tail (also the 10670 create and 10671 join tails, now the
+# same full tail) sends the leader's member id (#1: IsRaceTeamOwner, so the
+# leader gets the Manage tab, edit, kick and invite), private = 1 for a
+# private team (#6: editing a private team's motto no longer makes it
+# public), rank -1 ("-"), the team's created time and activity 2
+# ("ACTIVE"); team score, personal total 0, goal id -1. A 10675 of 4 words
+# (the view-team popup: RT id, region, goal id, team id) takes the team
+# from word 3 (was word 2, the goal id: the popup showed the asker's own
+# team). 10672 rows send leader = 1 on the leader's row (tail score,
+# leader, level, pending). No new flag; the teams file is unchanged.
+# Untested on the box.
+# v7.16 (#1269, Tom 2026-12-07: no car group staff approval): clubs
+# (rr3_clubs.py v1.4). A championship can use a PRR_ group in --omp-data
+# that has shipped (a date in --clubs-groups-shipped and an asset list
+# offered since), whatever its stock PR spread (0.5 is a reference shown
+# to admins, not a rule); EA groups are not usable or listed. POST
+# /prr/api/admin/groups is gone (404). Approvals stored in the clubs file
+# are ignored and left in it. No new flag. Untested on the box.
+# v7.17 (#1498 D1): rule t11, LOG ONLY (no hold). --legal-stats-data DIR
+# (the decrypted car files and carupgrade.upgrades the phones have, made
+# by `rr3_legal_stats.py decrypt`; needs rr3_legal_stats.py next to this
+# script): a new Time Trial best of a Legacy car whose 4 stats match no
+# legal (PR, stats) tuple of the car, computed from those files
+# (analysis/legal-car-stats.md), logs one line "t11 (log only) member M
+# event E ...: better than every legal tuple at this PR | worse than a
+# legal tuple at this PR | no legal tuple at this PR | no car file". The
+# check runs in a thread of its own (a car's set takes up to ~1.3 s the
+# first time; 16 cars cached). Power2 cars: not covered (t8 unchanged).
+# Without the flag t11 is off and the start line says so. Read-only
+# --legal-stats-report: every Time Trial record in --race-history checked
+# the same way, totals first and last. t8 and t9 are unchanged. Untested on
+# the box.
+# v7.18 (#1269, #1212; Tom 2026-12-07: "disable the car group uptake
+# checks": a new asset list can't be declined, so a shipped group is on
+# every phone that can reach online): clubs (rr3_clubs.py v1.5) no longer
+# check car groups per entrant. A shipped PRR_ group in --omp-data is
+# usable by everyone: registering, an admin adding an entrant, the 10536
+# car list window (the syncing phone is no longer passed) and room open
+# don't read the --asset-uptake record per phone; nobody is left out "for
+# the data update". clubs_ctx no longer gives Clubs the phones of a link
+# group. --asset-uptake, --asset-uptake-report and the hourly per-group
+# verdicts stay as information (staff view, log). Nothing enforces uptake
+# for the weekly OMP rotation (it never did in code; the procedure in
+# docs/multiplayer.md now asks for the list to ship a day before a group
+# is first raced). No new flag. Untested on the box.
+# v7.19 (#1532, Tom 2026-12-08): custom rooms on any track with any
+# shipped car group (rr3_custom_rooms.py v1.6, MP v0.58). An entry with
+# "cars" (admin or player room, not a club round) is used only when the
+# key is a shipped PRR_ group in --omp-data (rr3_clubs group_ready, as
+# club championships; --clubs off: none is), else it is skipped, logged
+# once "custom rooms: <id>: cars <key> not a shipped group, skipped (why)",
+# and gets no room, no list in --custom-rooms-cars (MP v0.58 refuses its
+# joins) and no listing. Its league is the group's payout league
+# (rr3_clubs pay()), whatever the entry says. CustomRooms.follow gives the
+# group too: the 10536 handler serves it in fields 4-6 and the payout
+# league in field 32, as for club rounds, to a member MP holds in the
+# room, after their site Join, and for private rooms that list them from
+# 10 min before they open (the served league is left as it is). The site
+# Join of a group room needs club_build_ok (b62+ Android, or an iPhone
+# with our groups and contact). Player rooms: me/rooms "create" lists
+# every online race layout (the clubs list, size = 22 or the track's grid
+# seats) and every shipped group (key, readable name, cars, payout
+# league), no leagues; me/rooms/create takes track, laps 1-20, size 2 to
+# that, cars, start, private (no league); the entry carries "cars" and the
+# payout league; still unrated, 30 open, 10 a day. /prr/api/rooms and
+# me/rooms rows give "cars" and "group_name" ("class" is the group's name
+# for such rooms); the ROOMS panel shows the group and drops "pick X
+# first" for them. No new flag. Untested in game.
+# v7.20 (#1269, Tom 2026-12-08: "championships ... may use a balanced EA
+# group"): clubs (rr3_clubs.py v1.6). An EA (non-PRR_) group in
+# --omp-data is usable by championships, club rounds and custom rooms with
+# "cars" (group_ready) when every car has a stock PR in --clubs-car-pr and
+# the spread is at most 0.5 (#1024, the weekly rotation's rule); no ship
+# date (EA groups are in every phone's own onlinemp.dat). Over 0.5:
+# refused, the spread in why (and in the custom rooms "skipped" log
+# line). PRR_ groups are unchanged. clubs/options, the staff view and
+# me/rooms "create" list the balanced EA groups next to ours; every group
+# row has "name" (rr3_clubs.group_title: "PRR_F1_2020" -> "F1 2020",
+# "OMP_V1310_TOURNAMENT_006" -> "F1 2024" from a small table, other EA
+# keys from their cars' shared make, else the key with spaces), which
+# group_title() here (rooms' "group_name" and "class") also gives. No new
+# flag. Untested in game.
+# v7.21 (#471, Tom 2026-12-09: "i15+ and b58+ should get contact"): the
+# contact thresholds' defaults are now the first builds with
+# omp-contact@v2: --omp-contact-build 58 (was 57, the v1 build, whose
+# cars don't collide) and --omp-contact-ios-build 15 (was 0, no iPhone;
+# i13 has v1). The box already runs with both flags, so a CC started
+# without them now does the same. Club rounds still need
+# --omp-groups-ios-build for iPhones (club_build_ok). No new flag.
+# v7.22 (#691, Tom 2026-12-09: "fix outline()"): a replay's track line
+# (outline) skips a "lap" with a backward node wrap in it. A car that
+# rolled back over the line and crossed it again made a 9 s "lap" the
+# shortest, so the outline was a few metres by the line and the page drew
+# no track (Sebring, 2026-12-09). No new flag.
+# v7.23 (#1565 part 3, Tom 2026-12-09): replays of private (invite) rooms,
+# linked only from the race result. rr3_mp_server.py v0.59 records them
+# with "private": true in the race file's header. Such a race is left out
+# of /prr/api/replays (and its paging); /prr/api/replay/<id> still answers
+# it, and its race head (match/<id>, matches, player pages) carries
+# "replay": the id as any race. replay/<id> now gives "private" (true or
+# false). The --replays-cache summaries carry "private"; the cache file is
+# now format 2, so a format 1 file (no flag) is ignored once and every
+# replay file is read again (in the scan thread, outside the lock). Same
+# retention as every replay (MP's --replay-days, 14). The id is a
+# timestamp: unlisted, not secret. No new flag. Untested on the box.
+# v7.24 (#1565 part 2, Tom 2026-12-09): the track's own line. Public
+# /prr/api/trackline/<track_id> answers the layout's node line and both
+# road edges from --track-lines (default data/track-lines.csv, a copy of
+# the repo's tables/track-lines.csv written by rr3_track_lines.py v1;
+# missing: the repo's table; 'off' = none): "line", "left", "right" as
+# [[x, y], ...] dm, one point per node (the replay's n), max-age=86400.
+# The track id finds its layout in --clubs-track-names. 404 for an id
+# without a line (the page keeps the replay's outline then). The replay
+# JSON is unchanged. New flag: --track-lines. Untested on the box.
+# v7.25 (#1565 part 2, review of #1573): TrackLines keeps each layout's
+# answer as ready-made JSON bytes built at load (about 2 MB, was about
+# 13 MB of Python lists); a request adds only "track". The start log names
+# the files actually read, and says so when --track-lines or
+# --clubs-track-names was given and is missing (the repo's table is read
+# then). Same answers as v7.24. No new flag. Untested on the box.
+# v7.26 (#1302): track names for the site from tables/track-names.csv.
+# track_names() gives the schedule's race names first (as before), then
+# the table's (--clubs-track-names, missing: the repo's table; 'off' = the
+# schedule's only), named as clubs name them ("Red Bull Ring GP
+# (morning)"), for every id the schedule doesn't name: a race without
+# "name", a room or selector race on a track outside the schedule. Covers
+# /prr/api/matches, match/<id>, live, replays, rooms, the ROOMS panel and
+# room popups. The start log says how many names were read and names each
+# schedule track still without one ("track names: track N: no name, the
+# site shows Track N"). No new flag. Untested on the box.
+# v7.27 (#1585, Tom 2026-12-09): --news-poll-ios-build N, the iOS twin of
+# --news-poll-build: an iPhone on PRR iNN with NN >= N has the iOS port of
+# news-poll@v1 (ios/tools/rr3_ios_news_poll.py), so its 10748 gets the
+# news-poll order and kept ids, and the site's room Join says "close":
+# true for it, as for Android bNN >= --news-poll-build. 0 (default) = none,
+# iPhones as before. Untested on the box and in game.
+# v7.28 (#1607): unnamed_tracks() returns [] with no schedule, so a start
+# without --omp (report modes, self-hosted servers) no longer stops with
+# AttributeError (v7.26 bug). Same answers otherwise. No new flag.
+# v7.29 (#1524 S2-S8, race sessions: Practice -> Qualy -> Race;
+# rr3_sessions.py v1.0, rr3_custom_rooms.py v1.7, rr3_clubs.py v1.7, MP
+# v0.62):
+# - One-off sessions, made by the server admin on the site (decision 22),
+#   in --sessions (new, default data/rr3-sessions.json, written in the
+#   background; 'off' = no sessions), written for MP as room entries to
+#   --custom-rooms-sessions (new, default
+#   data/rr3-custom-rooms-sessions.json). Championship rounds may have a
+#   Practice and a Qualy (clubs v1.7). Nothing changes until a session is
+#   made or a round gets a phase.
+# - StartMatch for a Practice or Qualy run (MP's live room "phase"): the
+#   phase's laps, field 6 = 4 (bit 2, session room; contact bit 0 off,
+#   decision 20) when every starter is an Android member on a build >=
+#   --omp-session-build (new, default 0 = none: bit 2 is never sent, the
+#   run is an ordinary unrated race); unrated, the match tagged "session"
+#   and "phase" and dropped at settle (never on results or ratings). The
+#   cars of the run are checked against the session's group (S7
+#   safeguard 3; the 4 figures wait for #1498 D1). The race: as a custom
+#   room (contact as set, no bit 2, rated only with "rated"); a one-off
+#   session's settled race is its result.
+# - Practice and Qualy best laps from MP's lap rows (--mp-laps, read every
+#   15 s): candidate laps (a 54 with a new best), in the window, not under
+#   the track floor, the run's car in the group; a lap with a 57 "on" is
+#   flagged, not dropped (decision 18); staff can remove a lap.
+# - The grid at the end of the last phase: qualy time, then the server-wide
+#   rating (1000 if none), then registration time.
+# - Registration (one-off sessions): capped at size, up to the race start,
+#   refused for blocklisted members (v7.31: no build check, decision 17).
+# - API: GET /prr/api/sessions, /prr/api/sessions/<id> (public, max-age
+#   15), GET /prr/api/me/sessions/<id>, POST /prr/api/me/sessions/<id>/
+#   register|withdraw, POST /prr/api/admin/sessions/create and
+#   admin/sessions/<id>/<edit|cancel|remove_lap|restore_lap> (staff), GET
+#   /prr/api/admin/sessions/<id> (the page with member ids). A popup (10748)
+#   once per registered member of a one-off session from T0 - 1 h to the
+#   race start, with the join link (rounds keep their club popups).
+#   Untested in game.
+# v7.30 (#1629 B): --ghost-top-report builds the trusted top speeds per car
+# and event once (Ghosts.top_groups, as the start re-check), for v6.96's
+# pool and v6.37's, instead of one pass over the whole ghost index per
+# ghost: --ghost-top-event 61268 (~7,000 ghosts) ran for hours on the box
+# (2026-12-10). Same output; read-only as before. No new flag.
+# v7.31 (#1524 decision 17, 2026-12-10): Practice and Qualy runs need the
+# session patch, the Race doesn't. Registration to a one-off session no
+# longer checks the build (any allowed build, iPhones included);
+# session_build_ok only feeds the session page's note (rr3_sessions v1.1
+# "runs_ok": a member with a phone on Android >= --omp-session-build in
+# their link group). StartMatch unchanged: bit 2 only in runs where every
+# starter has the patch; the race never gets it. Set the same
+# --omp-session-build on MP v0.63, which refuses unpatched phones in runs
+# only. No new flag. Untested in game.
+# v7.32 (#1524 decision 24, 2026-12-10): one car per driver in a session
+# (rr3_sessions v1.2, rr3_clubs v1.9, rr3_custom_rooms v1.8, MP v0.65).
+# POST me/sessions/<id>/register takes {"car": id} (one-off sessions: a
+# car of the session's group, required; Register now refuses builds that
+# can't pick a group car, club_build_ok); POST me/sessions/<id>/car
+# {"car": id} changes it (one-off drivers and a round's entrants) until the
+# session's first phase opens. The picks go into the room entries as
+# "member_cars" (MP refuses any other car); after a pick both room files
+# are written at once. GET sessions/<id> adds "car_choices" (the group's
+# cars with names, from --clubs-car-pr), me/sessions/<id> adds "car",
+# "car_name", "car_lock_at", "car_locked". 10536 is unchanged: its car
+# lists are group keys the phone looks up in its own onlinemp.dat, so a
+# one-car list per driver would need one-car groups in the game data
+# (#1524 decision 24, option 2: not server-only). No new flag. Untested
+# in game.
+# v7.33 (#1227, Tom 2026-12-10): a room without a start says "waits for N
+# players" (N = its size) in the ROOMS row, not "when full". The JOIN
+# popup is "<name> - <what follows the row's last ' - '>"
+# (omp-leaguecard@v9 join_tap), so players saw "Racer dee8's room - when
+# full", read it as "the room is full" and cancelled. The rest of the row
+# keeps the remaining room (55 characters in all). No new flag. Untested
+# in game.
+# v7.34 (#1227, Tom 2026-12-10: "fix the CC follow() bug"): the room a
+# member is heading for (CustomRooms.follow(), the group 10536 serves)
+# keeps the room MP last seated them in after MP takes them out (a wrong
+# car, 47), unless they tapped a site Join after that seat. Before, a
+# member taken out fell back to their newest queued site Join: 52858
+# made a room, tapped Join on another 1.5 s later, then joined his own in
+# game, and after his first 47 CC served the other room's F1 group while
+# he kept joining his own (2026-12-10 15:46). CC remembers each member's
+# last seat from MP's live file (an order, no clock), until the entry
+# leaves that file. No new flag. Untested in game.
+# v7.35 (#1651, Tom 2026-12-10: "go with option A"): v7.34's held room
+# also comes from MP v0.68's "seats" in --custom-rooms-live (each member
+# seated in a room, with the time, kept after a 47 or a leave). Before,
+# CC saw a seat only if a request read the live file while the member was
+# still in the room (from the 39 to the 47, seconds in car select); a
+# quiet server could miss it, and the next JOIN showed the league's cars
+# again. A seat seen only in "seats" loses to a site Join queued after
+# its time. With MP before v0.68 nothing changes. No new flag. Untested
+# in game.
+# v7.36 (#1653, Tom 2026-12-11: "go ahead with 1-3"): CPU, from the box's
+# py-spy --gil profile (analysis/cc-load.md). (1) The prize list (10781)
+# asks Times.has_row() per due event instead of building the event's whole
+# board with rows() (12.2% of CC's CPU); same answer. (2) The BinaryBlob
+# checksum (rr3_cc_blob.checksum, 18.3%) reads 4 signed bytes at a time
+# with struct: 2.9x faster, same result. (3) A cloud save PUT's log line
+# (blob_note) no longer checksums the save again after save_check()
+# passed (4.5%). No new flag; answers unchanged.
+# v7.37 (#1653, Tom 2026-12-11: "go ahead with 1-4"): CPU, from a py-spy
+# --gil profile of v7.36 at 660 online (analysis/cc-load.md 3.4). (1) The
+# boards (rows, the OMP board) take each player's viewer-independent hide
+# state (shadow, ban, tester) from a cache, rebuilt whenever one of its
+# lists changes (Times.static_kinds; was ~16%). (2) display_name looks the
+# --names file up in a map built once per read of the file (2.5%). (3) The
+# ghost index keeps its names per event (GhostIndex), so the t9 top speed
+# and path checks of a kept ghost read only that event's ghosts, not all
+# ~160k (9.3%). (4) The admit file is encoded with json.dumps
+# (rr3_build_policy v1.6; 2.8%). No new flag; answers and files unchanged.
+# v7.38 (#1661, Tom 2026-12-11: "go ahead with v7.38 fixes 1-3"): CPU of
+# the site link check and join (MemberMove, 23% of CC's GIL time at 700
+# online, run under the server lock; analysis/cc-load.md 3.5). (1) A dry
+# run (me/link/check) no longer deep-copies the state for `before` (only
+# an apply writes). (2) The move state holds only the involved members'
+# OMP leagues and username claims (merge_omp, merge_claims touch no
+# other); put_back patches those entries in place. (3) The leagues file is
+# parsed for a move only when its (mtime, size) changed since CC last read
+# or wrote it (stat on every call, so an admin's edit is still seen at
+# once). No new flag; answers and files unchanged.
+# v7.39 (#1663, Tom 2026-12-11: go ahead with items 2, 3 and 5): CPU, from
+# a clean py-spy --gil --nonblocking profile of v7.37 at peak
+# (analysis/cc-load.md 3.6). (2) A sync's header (blob.header) and player
+# key (player_key, header + HMAC) are worked out once per request, not
+# 6-10 times (sync_memo; blob.subsyncs gets the header's end and
+# rr3_cc_blob.reply the subsyncs; ~7.5% + 4.3% of CC's GIL time). (3) apply_actions
+# keeps the sorted approve/reject lines of --lb-banned with each line's
+# player key, rebuilt when the file, the links or the members change; per
+# sync only the stored time is looked up (5.3%). (5) The admit file keeps
+# what it wrote (rr3_build_policy v1.7; 4.5%). No new flag; answers, files
+# and log lines unchanged.
+# v7.40 (#1672, Tom 2026-12-12: "code both fixes in one PR"): the Live
+# racing cards (/prr/api/live, the dashboard) and the league card's racing
+# count keep only the players still racing (omp_card_rosters): (1) a
+# starter who sent their FinishedMatch (finished, left or dnf) leaves the
+# card; (2) a member on several open matches' rosters shows only on the
+# newest. A card with nobody left is not shown; "racing" counts each
+# player once. Box check 2026-12-12: 4 members on two cards at once, 32
+# starters for 28 players. Settling, ratings and results unchanged (they
+# still wait for every starter).
+# v7.41 (#1413 F11, Tom 2026-12-12: "go ahead with F11 and F12, 5 s is
+# fine"): the in-game boards (10477, 10484) are built once per event and
+# kept up to BOARD_CACHE_S (5 s), not rebuilt for every request under the
+# server lock. A py-spy --gil profile of v7.39 at ~800 online gave
+# Times.rows 17.9% of CC's GIL time; event 33695 alone was asked ~25,000
+# times an hour (3,146 rows each). A new best on an event, or any other
+# Times.save(), drops that event's board (save() without events: every
+# board); a change of the ban, tester, shadow, link or member lists drops
+# all of them at once (static_kinds), and so do a rename and an edit of
+# --names; a held change made without save() reaches other players'
+# boards within 5 s. The asking player's own row is always taken
+# from the live entry, so a new time shows at once. Friends' and admin
+# views (friends_ok, show_all) are built as before. No new flag.
+# v7.42 (#1413 F12, Tom 2026-12-12: "go ahead with F11 and F12"): the data
+# writer encodes the times file and the ghost index in pieces (one event of
+# the times, JSON_CHUNK ghosts) and takes the server lock per piece, not for
+# the whole file (dumps_chunked, DirtyFile(chunked=True)). v6.42 encoded
+# each file whole under the lock, in one C call that also keeps the GIL:
+# ~0.2 s off the box for 127k times, every 30 s per file, while every
+# request waited (the py-spy profile of v7.39: JSON encoding 15.7% of CC's
+# GIL time, about half of it the data writer). Same file bytes when nothing
+# changes during the write; a change made meanwhile marks the file again,
+# so the next write (30 s) has it. No new flag; same log lines.
+# v7.43 (#1673, Tom 2026-12-12: "Yes, file v7.40 and start a session"):
+# CPU, from a py-spy --gil --nonblocking profile of v7.39
+# (analysis/cc-load.md 3.7). (2) A board built from the entries (the
+# cached public board, friends' and admin views) takes the --names map
+# once, not per row (1.8%), and the v7.37 hide cache is kept when a
+# member is added: only the new member's key is dropped, with the cached
+# boards that hold it (the cache was renewed whole, and with it every
+# v7.41 board, on every new member; hide_kind 4.7%). (3) Every JSON file
+# CC writes with json.dump is encoded with json.dumps and written at once
+# (json.dump always takes the pure-Python encoder; ~2%). Item 1 of #1673
+# (10484 without the board) is not done: v7.41's board cache answers a
+# 10484 in ~0.08 ms, 35x less than building the times. No new flag;
+# answers, files and log lines unchanged.
+# v7.44 (#1269, Tom 2026-12-12: "fix the cut-off classification"): a
+# custom room's race (club rounds and race sessions included) keeps, for a
+# player whose own FinishedMatch row has status 2 ("left") and a time,
+# that time as "cut_ms" in the stored record. The game's 30 s countdown
+# after the winner (analysis/lap-limit.md section 6.7) stops the last car
+# still racing, and its phone reports exactly that: status 2 with the
+# winner's time + about 30 s. rr3_clubs.result_rows (clubs v1.10) reads
+# such a row as "running", classified by laps, instead of DNF. Only the
+# phone's own row counts; the status ("left"), positions, ratings and
+# every other record and answer are unchanged. No new flag.
+# v7.45 (#1269 decision 20, Tom 2026-12-12: "go ahead, implement the
+# starting grid"): with rr3_clubs.py v1.11 every club round's room entry
+# carries "grid" (the club's grid mode, frozen at room open; MP v0.72
+# seats the phones in that order at the start). club_session_grid passes
+# the drivers in that order to rr3_sessions (v1.3) as "rest_order": in a
+# round with a Qualy, drivers with no qualy time follow the club's grid
+# instead of rating. The clubs API takes the new fields (round_grid,
+# grid_mode / grid_n / grid_manual) through rr3_clubs. No new flag.
+# v7.46 (#1413 F14, Tom 2026-12-12: "go ahead with F14 and F13, 60 s is
+# fine"): BOARD_CACHE_S 60 s (was 5 s). A wall-clock py-spy of v7.43 showed
+# boards still ~38% of the syncs' lock time: a board was kept 5 s from its
+# build, and the biggest boards (61264 with 12,289 rows, 2967-2970 with
+# ~9,000) are asked less often than every 5 s, so they were rebuilt on every
+# request. Every change that drops a board at once still does (a save, the
+# ban, tester, blocklist, shadow and link lists, a rename, --names); a new
+# member keeps them (v7.43). Only a held flag set without save() now takes
+# up to 60 s to reach other players' boards. No new flag.
+# v7.47 (#1413 F13, Tom 2026-12-12: "go ahead with F14 and F13"): a sync
+# with livery uploads (10545) reads the member's current cars (the pending
+# state, or the zip and an old folder from disk) before the server lock
+# (LiveryStore.prefetch); under it, put_many only checks that nothing
+# changed since (the pending entry, the zip's and folder's stat) and
+# compares. Was 13.5% of the syncs' lock time in a wall-clock py-spy of
+# v7.43: every upload read and unpacked the member's whole zip under the
+# lock. When the state changed meanwhile (or the member is new), it is read
+# under the lock as before. Same answers, files and log lines; no new flag.
+# v7.48 (#1686, Tom 2026-12-13: "start a session"): the v7.37 hide cache
+# and v7.41's boards are kept while a --lb-testers or --lb-banned file is
+# missing. hide_sig() stood for each list by id() of its frozenset, and
+# HiddenList.refresh() put a new frozenset() there on every check (once a
+# second) while the file stayed missing: the hide cache, and with it every
+# cached board, was renewed every second (py-spy --gil of v7.43 on the box,
+# where data/lb-testers.txt didn't exist: hide_static 8.1%, public_board
+# 11%, group_answer 9.8%). (1) _list_sig compares a list by its members,
+# not its object; (2) HiddenList.refresh() keeps its objects while the file
+# stays missing. A list whose members really change still renews both.
+# Same answers, files and log lines; no new flag.
+VERSION = "7.48"
 
 import argparse
 import base64
@@ -2483,12 +2865,14 @@ import fnmatch
 import gzip
 import hashlib
 import importlib
+import itertools
 import hmac
 import http.cookies
 import http.server
 import json
 import math
 import os
+import queue
 import re
 import secrets
 import shutil
@@ -2521,8 +2905,9 @@ except ImportError:
     rr3_dat = None
 from rr3_build_policy import AdmitFile, Blocklist, BuildAllowlist, BuildGate, BUILD_TAG_RE, BUILD_TAG_TEXT_RE, ip_key
 from rr3_custom_rooms import CustomRoomsFile, CustomRoomsSet, TRACK_IDS, PLAYER_ENTRIES_MAX, \
-    check_rooms   # v6.60 (#1109); v6.78 (#1227): player rooms
+    check_rooms, expand, ONLINE_OFF, size_max   # v6.60 (#1109); v6.78 (#1227): player rooms; v7.19 (#1532)
 import rr3_clubs                        # v6.89 (#1269): clubs, championships and rounds
+import rr3_sessions                     # v7.29 (#1524): race sessions
 
 class TimedLock:
     """The server lock (v5.83, #248): a plain Lock that also adds up, per
@@ -2760,6 +3145,8 @@ def add_metrics_reasons(reasons):
 
 
 TIMES_WRITE_S = 30             # v6.39 (#1008): --times is saved at most this often (and at stop)
+BOARD_CACHE_S = 60.0            # v7.41 (#1413 F11): an event's public board is reused this long (0 = off); v7.46 (F14): was 5
+JSON_CHUNK = 2000               # v7.42 (#1413 F12): ghost index entries encoded per take of the server lock
 GHOST_INDEX_WRITE_S = 30        # v6.39 (#1008): ghosts/index.json likewise
 WRITE_AT_ONCE = [False]         # v6.39 (#1008): True = every mark() writes at once (tests that read the files)
 
@@ -2785,8 +3172,9 @@ class DirtyFile:
     and goes back to the system when it is freed. The write stays outside
     the lock."""
 
-    def __init__(self, path, every, encode, mode=0o644):
+    def __init__(self, path, every, encode, mode=0o644, chunked=False):
         self.path, self.every, self.encode, self.mode = path, every, encode, mode
+        self.chunked = chunked          # v7.42 (#1413 F12): encode(lock) takes the lock itself, per piece
         self.dirty, self.saved = False, 0.0
         self.write_lock = threading.Lock()     # one writer of the file at a time
 
@@ -2803,7 +3191,11 @@ class DirtyFile:
         seconds) when written, else None. A failed encode or write keeps
         the file marked (tried again at the next call) and raises: OSError,
         TypeError, ValueError, or RuntimeError (a dict changed size while
-        it was encoded: a thread that changed it without the lock)."""
+        it was encoded: a thread that changed it without the lock).
+        v7.42 (#1413 F12): chunked: the file is unmarked under the lock,
+        then encode(lock) runs outside it and takes the lock per piece; a
+        change made meanwhile marks the file again (the next write has it),
+        a failed encode marks it again and raises."""
         now = time.time() if now is None else now
         with self.write_lock:
             with lock if lock is not None else contextlib.nullcontext():
@@ -2811,9 +3203,16 @@ class DirtyFile:
                     return None
                 if not force and now - self.saved < self.every:
                     return None
-                out, counts = self.encode()     # a failure leaves the file marked
+                if not self.chunked:
+                    out, counts = self.encode()     # a failure leaves the file marked
                 self.dirty = False
                 self.saved = now
+            if self.chunked:
+                try:
+                    out, counts = self.encode(lock)
+                except BaseException:
+                    self.dirty = True
+                    raise
             t = time.monotonic()
             try:
                 os.makedirs(os.path.dirname(os.path.abspath(self.path)), exist_ok=True)
@@ -2826,6 +3225,26 @@ class DirtyFile:
                 self.dirty = True               # a plain bool: no lock needed to set it back
                 raise
             return tuple(counts) + (len(out), time.monotonic() - t)
+
+def dumps_chunked(lock, d, per=JSON_CHUNK):
+    """v7.42 (#1413 F12): json.dumps(d, separators=(",", ":")) for a dict
+    d, made in pieces of `per` keys with lock (None = none) taken for each
+    piece, so other threads get the lock in between. The keys are listed
+    once under the lock; a key removed meanwhile is left out, one added
+    meanwhile waits for the next write (its change marks the file again).
+    The same text as one json.dumps when d doesn't change: each piece is
+    json.dumps of a dict of those keys, without its braces."""
+    held = lock if lock is not None else contextlib.nullcontext()
+    with held:
+        keys = list(d)
+    parts = []
+    for i in range(0, len(keys), per):
+        with held:
+            sub = {k: d[k] for k in keys[i:i + per] if k in d}
+            if sub:
+                parts.append(json.dumps(sub, separators=(",", ":"))[1:-1])
+    return "{" + ",".join(parts) + "}"
+
 
 def load_key_file(path):
     """32 secret bytes kept as base64 in path (one line, mode 0600); the
@@ -3286,6 +3705,8 @@ HOLD_REASONS = {                # code -> text for the log, --held-report and th
     "t8": "car stats better than the usual stats for the car and PR (modified car)",   # v6.14; v6.21 better only
     "t9": "ghost more than 2 s above 1.05 x the car's usual top speed (speed hack)",    # v6.37 (#771)
 }
+# t10: draft (#1290, --entry-report), not a hold yet. t11 (v7.17, #1498 D1): LOG ONLY, never in
+# "held": a Legacy car's stats that match no legal tuple (LegalStatsLog, --legal-stats-data).
 # v6.14 (#771) t8: the 10451 record carries the car's own stats (rr3_cc_blob.race_history
 # "stats" = 0, top speed mph, 0-60 s, braking ft, g). One car at one PR has the same stats
 # for every honest player (WTT 74842, car 194 PR 51.2: 225 mph; speed cheats 316 and 347).
@@ -3372,6 +3793,123 @@ class CarStats:
 
     def size(self):
         return sum(len(ms) for d in self.seen.values() for ms in d.values())
+
+
+# --- v7.17 (#1498 D1): rule t11, legal car stats (log only) ------------------------
+LEGAL_STATS = [None]            # v7.17: the LegalStatsLog, set by main() with --legal-stats-data
+LEGAL_QUEUE_MAX = 1000          # v7.17: checks waiting for t11's thread at most (more are dropped, counted)
+LEGAL_TEXT = {                  # v7.17: rr3_legal_stats.LegalStats.check() result -> t11 log text
+    "better": "better than every legal tuple at this PR (edited car data?)",
+    "worse": "worse than a legal tuple at this PR (wear or servicing?)",
+    "no_pr": "no legal tuple at this PR for the car",
+    "no_car": "no car file for the car in --legal-stats-data",
+}
+
+
+def legal_line(legal, member, event, time_ms, car, pr, stats):
+    """t11 (v7.17): the log line for one Time Trial record, or None when
+    its stats are legal, the car is Power2 (not covered) or the record is
+    unreadable. stats: the record's 5 floats (the first 0)."""
+    got = stats_tuple(stats)
+    if got is None or not pr:
+        return None
+    r = legal.check(car, pr, got)
+    if r["result"] not in LEGAL_TEXT:
+        return None
+    return (f"member {member} event {event} {time_ms / 1000:.3f} s car {car} PR {round(float(pr), 2):g} "
+            f"stats {' '.join(f'{x:g}' for x in got)}: {LEGAL_TEXT[r['result']]}"
+            + (f" (closest legal: {' '.join(f'{x:g}' for x in r['near'])})" if r.get("near") else ""))
+
+
+class LegalStatsLog:
+    """v7.17 (#1498 D1): rule t11, log only. Checks a new Time Trial best's
+    car stats against the legal set of its car (rr3_legal_stats.LegalStats)
+    in a daemon thread of its own (outside the server lock: a car's set
+    takes up to ~1.3 s to build), and logs "t11 (log only) ..." for a
+    record that matches no legal tuple. sync=True (tests): submit() checks
+    in the caller's thread."""
+
+    def __init__(self, legal, log=print, sync=False):
+        self.legal, self.log, self.sync = legal, log, sync
+        self.queue = queue.Queue(LEGAL_QUEUE_MAX)
+        self.dropped = self.checked = self.flagged = 0
+        if not sync:
+            threading.Thread(target=self.run, name="t11", daemon=True).start()
+
+    def submit(self, member, event, time_ms, car, pr, stats):
+        job = (member, event, time_ms, car, pr, stats)
+        if self.sync:
+            return self.check(job)
+        try:
+            self.queue.put_nowait(job)
+        except queue.Full:
+            self.dropped += 1
+        return None
+
+    def check(self, job):
+        try:
+            line = legal_line(self.legal, *job)
+        except Exception as e:          # a bad car file must not stop the thread
+            line = f"member {job[0]} event {job[1]} car {job[3]}: check failed ({type(e).__name__}: {e})"
+        self.checked += 1
+        if line:
+            self.flagged += 1
+            self.log("t11 (log only) " + line)
+        return line
+
+    def run(self):
+        while True:
+            self.check(self.queue.get())
+
+
+def legal_stats_report(history_path, legal, untrusted=()):
+    """--legal-stats-report (v7.17, #1498 D1): read-only, every Time Trial
+    record with stats in --race-history checked against its car's legal set
+    (rule t11): how many Legacy records match, how many don't (better than
+    every legal tuple, worse than one: possible wear, no legal tuple at
+    the PR), Power2 and cars without a file counted apart. Members in
+    untrusted (banned, testers) are marked. Totals first and last."""
+    recs = []
+    try:
+        with open(history_path, encoding="utf-8") as f:
+            for line in f:
+                try:
+                    r = json.loads(line)
+                    if r.get("mode") != blob.MODE_TIME_TRIAL or r.get("skipped") or not r.get("pr") \
+                            or stats_tuple(r.get("stats")) is None or r.get("event") in IGNORED_EVENTS:
+                        continue
+                    recs.append((int(r["car"]), r["member"], r["event"], int(r["time_ms"]), float(r["pr"]),
+                                 r["stats"]))
+                except (ValueError, KeyError, TypeError, AttributeError):
+                    continue
+    except OSError as e:
+        return f"legal stats report: {history_path}: {e}"
+    count = {k: 0 for k in ("legal", "better", "worse", "no_pr", "power2", "no_car", "bad")}
+    lists = {k: [] for k in LEGAL_TEXT}
+    cars = set()
+    for car, m, ev, ms, pr, stats in sorted(recs, key=lambda x: x[0]):     # one car's set at a time
+        got = stats_tuple(stats)
+        res = legal.check(car, pr, got)
+        count[res["result"]] = count.get(res["result"], 0) + 1
+        if res["result"] in ("legal", "better", "worse", "no_pr"):
+            cars.add(car)
+        if res["result"] in lists:
+            lists[res["result"]].append(
+                f"member {m}{' (banned or tester)' if m in untrusted else ''} event {ev}: {ms / 1000:.3f} s "
+                f"car {car} PR {round(pr, 2):g} stats {' '.join(f'{x:g}' for x in got)}"
+                + (f" (closest legal: {' '.join(f'{x:g}' for x in res['near'])})" if res.get("near") else ""))
+    legacy = count["legal"] + count["better"] + count["worse"] + count["no_pr"]
+    total = (f"legal stats report (v{VERSION}, #1498 D1, rule t11): {len(recs)} Time Trial record(s) with stats; "
+             f"Legacy: {legacy} on {len(cars)} car(s), {count['legal']} legal, "
+             f"{legacy - count['legal']} not: {count['better']} better than every legal tuple, "
+             f"{count['worse']} worse than a legal tuple (possible wear), {count['no_pr']} no legal tuple at "
+             f"their PR; Power2 (not covered): {count['power2']}; no car file: {count['no_car']}")
+    heads = {"better": "better than every legal tuple at the PR (edited car data?):",
+             "worse": "worse than a legal tuple at the PR (wear or servicing?):",
+             "no_pr": "no legal tuple at the PR:",
+             "no_car": "no car file:"}
+    return (total + "".join("\n" + heads[k] + "".join("\n  " + x for x in lists[k]) for k in heads)
+            + "\n" + total)
 
 
 class Floors:
@@ -3711,9 +4249,52 @@ def asset_uptake_report(uptake_path, results_path, md5=None, now=None, days=ASSE
     return "\n".join(out), ok
 
 
+_SYNC_MEMO = threading.local()  # v7.39 (#1663): this thread's sync_memo()
+
+
+def sync_memo(plain):
+    """v7.39 (#1663): sync_header() and player_key() of this exact plain
+    (the same bytes object) are worked out once until sync_memo(None),
+    which the handler calls when the request ends (no body is kept past
+    its request). One POST /CC_Sync.php asked for them 6-10 times (~12% of
+    CC's GIL time at peak, analysis/cc-load.md 3.6). Per thread: each
+    request has its own. Outside a memo (tests, tools) both work as
+    before. The header dict is shared by its callers, so none may change
+    it (none does)."""
+    _SYNC_MEMO.m = None if plain is None else {"plain": plain}
+
+
+def _sync_memo(plain):
+    m = getattr(_SYNC_MEMO, "m", None)
+    return m if m is not None and m["plain"] is plain else None
+
+
+def sync_header(plain):
+    """blob.header(plain), once per request (v7.39, sync_memo)."""
+    m = _sync_memo(plain)
+    if m is None:
+        return blob.header(plain)
+    h = m.get("header")
+    if h is None:
+        h = m["header"] = blob.header(plain)
+    return h
+
+
 def player_key(plain, server_key):
-    """Return a private, stable key for the requesting player."""
-    h = blob.header(plain)
+    """Return a private, stable key for the requesting player. v7.39
+    (#1663): once per request and server key (sync_memo)."""
+    m = _sync_memo(plain)
+    if m is None:
+        return _player_key(plain, server_key)
+    k = ("key", server_key)
+    key = m.get(k)
+    if key is None:
+        key = m[k] = _player_key(plain, server_key)
+    return key
+
+
+def _player_key(plain, server_key):
+    h = sync_header(plain)
     if h["android_id"]:
         return private_player_key(server_key, "a", h["android_id"])
     if h["synergy_id"]:
@@ -3871,8 +4452,8 @@ class MemberLinks:
         os.makedirs(os.path.dirname(os.path.abspath(self.path)), exist_ok=True)
         tmp = self.path + ".tmp"
         with open(tmp, "w") as f:
-            json.dump({"groups": self.groups, "linked": self.linked, "sent": self.sent, "seen": self.seen},
-                      f, indent=1, sort_keys=True)
+            f.write(json.dumps({"groups": self.groups, "linked": self.linked, "sent": self.sent, "seen": self.seen},
+                               indent=1, sort_keys=True))     # v7.43 (#1673): dumps, one write
             f.flush()
             os.fsync(f.fileno())
         os.replace(tmp, self.path)
@@ -3927,6 +4508,9 @@ class MemberLinks:
         return rest if len(rest) >= 2 else []
 
 
+_MISS = object()                # v7.37 (#1653): a key not in a cache yet
+
+
 class Times:
     """Best Time Trial time per event and player, kept in a JSON file:
     {"<event>": {"<player key>": {"name": .., "time_ms": .., "car": .., "pr": .., "date": ..}}}
@@ -3946,7 +4530,7 @@ class Times:
     def __init__(self, path, name, tag, rivals, skip_queued=False, names_path=None, server_key=None,
                  usernames_path=None, members_path=None, mail=None, events=None,
                  new_per_ip=NEW_PLAYERS_PER_IP, shadow_path=None, shadow_other=False, cars=None,
-                 claims_path=None):
+                 claims_path=None, history_path=None):
         self.path, self.name, self.tag, self.rivals = path, name, tag, rivals
         self.cars = cars
         self.shadow_path, self.shadow_other = shadow_path, shadow_other
@@ -3991,7 +4575,8 @@ class Times:
         except FileNotFoundError:
             self.usernames = {}
         self.skipped = set()
-        self.times_file = DirtyFile(path, TIMES_WRITE_S, self.times_encode)     # v6.39 (#1008): save() only marks; save_times writes
+        self.times_file = DirtyFile(path, TIMES_WRITE_S, self.times_encode_chunked,  # v6.39 (#1008): save() only marks; save_times writes
+                                    chunked=True)                                    # v7.42 (#1413 F12): an event per lock
         try:
             self.data = json.load(open(path))
         except FileNotFoundError:
@@ -4008,6 +4593,7 @@ class Times:
         self.by_member = {i: k for k, i in self.members.items()}
         self.assign_existing()
         self.load_claims(claims_path)
+        self.load_history(history_path)         # v7.14 (#1495): after the claims (their "since" seeds it)
 
     def entry_problem(self, e):
         """Why a stored entry must not be kept, or None (v5.45)."""
@@ -4054,7 +4640,7 @@ class Times:
             rejected.append(dict(b, date=today, version=VERSION))
         tmp = rejected_path + ".tmp"
         with open(tmp, "w") as f:
-            json.dump(rejected, f, indent=1)
+            f.write(json.dumps(rejected, indent=1))     # v7.43 (#1673)
         os.replace(tmp, rejected_path)
         self.save()
         print(f"times: {len(bad)} stored entr{'y' if len(bad) == 1 else 'ies'} rejected, kept in "
@@ -4119,7 +4705,7 @@ class Times:
             os.makedirs(os.path.dirname(os.path.abspath(self.shadow_path)), exist_ok=True)
             tmp = self.shadow_path + ".tmp"
             with open(tmp, "w") as f:
-                json.dump(sorted(self.shadowed), f, indent=1)
+                f.write(json.dumps(sorted(self.shadowed), indent=1))     # v7.43 (#1673)
             os.replace(tmp, self.shadow_path)
 
     def data_member(self, member):
@@ -4202,43 +4788,170 @@ class Times:
         e = self.data.get(str(event), {}).get(key)
         return list(e.get("held") or []) if isinstance(e, dict) else []
 
-    def hide_kind(self, key, viewer, event=None):
-        """Why player key's data is hidden from viewer (a player key; None
-        = the public): None (shown), "shadow" (v5.13, --shadow-other),
-        "ban" (v5.80, #607), "tester" (v5.84, #606: --lb-testers) or, with
-        an event, "held" (v5.84, #606: that time is held). The owner always
-        sees their own."""
-        if key == viewer:
-            return None
+    def hide_static(self, key):
+        """v7.37 (#1653): the part of hide_kind() that doesn't depend on the
+        viewer or the event: "shadow", "ban", "tester" or None."""
         if self.shadow_other and self.is_shadowed(key):     # v6.56: per group (#979 D17)
             return "shadow"
         if self.banned(key):
             return "ban"
         if self.tester(key):
             return "tester"
+        return None
+
+    @staticmethod
+    def _list_sig(x, refs):
+        """v7.37 (#1653): a member list (lb_banned, testers) for hide_sig():
+        a HiddenList is refreshed (as `m in x` would) and stands for its
+        current frozenset; another frozenset for itself; anything else is
+        copied (it may change in place).
+        v7.48 (#1686): the frozenset itself, compared by its members, not
+        its id(): a list re-read (or rebuilt) with the same members keeps
+        the cache (a missing file gave a new empty frozenset every second)."""
+        if x is None:
+            return None
+        if isinstance(x, HiddenList):
+            x.refresh()
+            x = x.members
+        if not isinstance(x, frozenset):
+            x = frozenset(x)
+        refs.append(x)
+        return x
+
+    def hide_sig(self):
+        """v7.37 (#1653): a value that changes whenever hide_static() could
+        answer differently for some key: the shadow switch and list, the
+        member ids (add_member only adds; a replaced dict is a new
+        object), the link groups (MemberLinks never changes them in
+        place), the ban list, the blocklist rules and the testers. The
+        objects are kept with it (refs), so an id is never reused while it
+        is compared. None = can't tell (an unknown blocklist or links
+        object): no cache."""
+        refs = []
+        bl, links = self.blocklist, self.links
+        if bl is not None:
+            if not hasattr(bl, "_refresh") or not hasattr(bl, "_members"):
+                return None
+            bl._refresh()               # what Blocklist.member() does first
+            blp = (bl._members, bl._mp_members if getattr(bl, "mp", False) else None,
+                   getattr(bl, "group", None))
+            refs.append(blp)
+            blp = tuple(map(id, blp))
+        else:
+            blp = None
+        if links is not None:
+            if not isinstance(links, MemberLinks):
+                return None
+            refs.append(links.groups)
+            lp = id(links.groups)
+        else:
+            lp = None
+        shadow = None
+        if self.shadow_other:
+            shadow = frozenset(self.shadowed)
+            refs.append(shadow)
+        refs += [self.members, self.by_member]
+        sig = (bool(self.shadow_other), shadow, lp, blp, self._list_sig(self.lb_banned, refs),
+               self._list_sig(self.testers, refs), id(self.members), len(self.members),
+               id(self.by_member), len(self.by_member))
+        return sig, refs
+
+    def static_kinds(self):
+        """v7.37 (#1653): {player key: hide_static(key)}, filled as keys are
+        asked, for the boards (rows, the OMP board). A new dict whenever
+        hide_sig() changes, so an entry always matches the current lists.
+        Was ~16% of CC's CPU at 660 online (py-spy, 2026-12-11): every row
+        of every board expanded its link group 2-3 times. None = no cache
+        (hide_kind computes as before)."""
+        s = self.hide_sig()
+        if s is None:
+            return None
+        sig, refs = s
+        cache = self.__dict__.get("_static_cache")
+        if cache is not None and cache[0] != sig:
+            cache = self._static_grown(cache, sig, refs)     # v7.43 (#1673)
+        if cache is None or cache[0] != sig:
+            cache = self._static_cache = (sig, refs, {})
+        return cache[2]
+
+    # hide_sig()'s fields: len(members) and len(by_member)
+    _SIG_MEMBERS, _SIG_BY_MEMBER = 7, 9
+
+    def _static_grown(self, cache, sig, refs):
+        """v7.43 (#1673): keep the static_kinds() cache when the only change
+        is new members (add_member: members and by_member grew by the same
+        n, same objects, every other field of hide_sig() equal). A new
+        member can change hide_static() only for its own key (a rule may
+        name the id before it exists; a new id is in no link group), so
+        only those keys' entries are dropped. The v7.37 cache was replaced
+        on every new member (4.7% of CC's GIL time in hide_kind), and with
+        it every cached board (v7.41). The cached boards that hold a
+        dropped key are dropped. Returns the kept cache, or None (renew it
+        whole, as before)."""
+        old, a, b = cache[0], self._SIG_MEMBERS, self._SIG_BY_MEMBER
+        n = sig[a] - old[a]
+        if n <= 0 or sig[b] - old[b] != n or old[:a] + old[a + 1:b] != sig[:a] + sig[a + 1:b] \
+                or old[b + 1:] != sig[b + 1:]:
+            return None
+        new = list(itertools.islice(reversed(self.members), n))   # dicts keep insertion order
+        of = self.links._of if self.links is not None else {}
+        for k in new:
+            m = self.members[k]
+            if self.by_member.get(m) != k or m in of:
+                return None
+        kinds = cache[2]
+        gone = [k for k in new if kinds.pop(k, _MISS) is not _MISS]
+        if gone:
+            # v7.41's boards (public_board) are kept while static_kinds() is the
+            # same dict: drop each one that holds a dropped key (every key a board
+            # shows was asked for while building it; a key that wasn't asked is on
+            # no board built with this dict)
+            boards = self.__dict__.get("_boards") or {}
+            for ev in [ev for ev, x in boards.items() if any(k in x["order"] for k in gone)]:
+                del boards[ev]
+        cache = self._static_cache = (sig, refs, kinds)
+        return cache
+
+    def hide_kind(self, key, viewer, event=None, static=None):
+        """Why player key's data is hidden from viewer (a player key; None
+        = the public): None (shown), "shadow" (v5.13, --shadow-other),
+        "ban" (v5.80, #607), "tester" (v5.84, #606: --lb-testers) or, with
+        an event, "held" (v5.84, #606: that time is held). The owner always
+        sees their own. static (v7.37, #1653): static_kinds(), the cached
+        hide_static() answers (same result)."""
+        if key == viewer:
+            return None
+        if static is None:
+            kind = self.hide_static(key)
+        else:
+            kind = static.get(key, _MISS)
+            if kind is _MISS:
+                kind = static[key] = self.hide_static(key)
+        if kind is not None:
+            return kind
         if event is not None and self.held(key, event):
             return "held"
         return None
 
-    def hidden(self, key, viewer, friends_ok=False, event=None):
+    def hidden(self, key, viewer, friends_ok=False, event=None, static=None):
         """True when player key's data must not be shown to viewer. With
         friends_ok (the friends' views), a banned player (Tom, #607) or a
         tester (v5.84) stays visible to their PRR friends; a shadowed one
         or a held time (owner only, #606) does not."""
-        kind = self.hide_kind(key, viewer, event)
+        kind = self.hide_kind(key, viewer, event, static)
         if kind in ("ban", "tester") and friends_ok and viewer and self.friends is not None \
                 and self.friends.are_friends(key, viewer):
             return False
         return kind is not None
 
-    def shown(self, key, e, viewer, friends_ok=False, event=None):
+    def shown(self, key, e, viewer, friends_ok=False, event=None, static=None):
         """v5.84 (#606): the entry of player key on event that viewer sees:
         e itself, the previous best kept with a held time (e["prev"]), or
-        None (hidden)."""
-        kind = self.hide_kind(key, viewer, event)
+        None (hidden). static: see hide_kind (v7.37)."""
+        kind = self.hide_kind(key, viewer, event, static)
         if kind == "held":
             p = e.get("prev")
-            if not p or self.hidden(key, viewer, friends_ok):   # the member itself may be hidden too
+            if not p or self.hidden(key, viewer, friends_ok, static=static):   # the member itself may be hidden too
                 return None
             return p
         if kind in ("ban", "tester") and friends_ok and viewer and self.friends is not None \
@@ -4270,7 +4983,9 @@ class Times:
         os.makedirs(os.path.dirname(os.path.abspath(self.members_path)), exist_ok=True)
         tmp = self.members_path + ".tmp"
         with open(tmp, "w") as f:
-            json.dump({"next": self.next_member, "members": self.members}, f, indent=1, sort_keys=True)
+            # v7.43 (#1673): json.dumps and one write (json.dump always takes
+            # the pure-Python encoder); the same bytes
+            f.write(json.dumps({"next": self.next_member, "members": self.members}, indent=1, sort_keys=True))
         os.replace(tmp, self.members_path)
 
     def names_key(self, k):
@@ -4302,11 +5017,29 @@ class Times:
                 self.names_cache = (mtime, {})
         return self.names_cache[1]
 
-    def display_name(self, key):
+    def names_by_key(self):
+        """v7.37 (#1653): the --names file as {player key: name}, built once
+        per read of the file (display_name ran names_key, a regex and an
+        HMAC, on every entry for every board row). The first entry for a
+        key wins, as in the old loop."""
+        names = self.names()
+        hit = self.__dict__.get("_names_map")
+        if hit is None or hit[0] is not names or hit[1] != self.server_key:
+            m = {}
+            for k, v in names.items():
+                m.setdefault(self.names_key(k), str(v)[:24])
+            hit = self._names_map = (names, self.server_key, m)
+        return hit[2]
+
+    def display_name(self, key, by_key=None):
+        """by_key (v7.43, #1673): names_by_key(), taken once by a caller
+        that names many rows (rows()); None = take it here."""
         key = self.data_key(key)                # v6.56 (#1098): a linked phone shows its group's name
-        for k, v in self.names().items():
-            if self.names_key(k) == key:
-                return str(v)[:24]
+        if by_key is None:
+            by_key = self.names_by_key()
+        name = by_key.get(key)                  # v7.37 (#1653): one lookup, not a scan
+        if name is not None:
+            return name
         if key in self.usernames:
             return self.usernames[key]
         return self.name or "Racer " + key[-4:]
@@ -4330,22 +5063,88 @@ class Times:
             member, key = self.data_member(member), self.data_key(key)
         shown, note = self.claim(member, username, key)
         changed = self.claims_dirty
-        if self.usernames.get(key) != shown:
+        old = self.usernames.get(key, "")
+        if old != (shown or ""):
             if shown:
                 self.usernames[key] = shown
             else:
                 del self.usernames[key]
             self.save_usernames()
+            self.board_changed()    # v7.41 (#1413 F11): the new name on every cached board at once (rare)
+            # v7.14 (#1495): a line in --username-history (by the data member)
+            # and "renamed A -> B" in the sync log line, only when the shown
+            # name changes
+            self.record_rename(member, old, shown or "", username)
+            note = ", ".join(n for n in (note, f"renamed {old or '(none)'} -> {shown or '(none)'}") if n)
         if changed:
             self.save_claims()
         return note
+
+    # v7.14 (#1495): username history. The defaults the issue proposed, which
+    # Tom has not decided yet (each is one spot to change):
+    # - staff only: GET admin/names and --username-history-report, nothing
+    #   in the player answers or on the site;
+    # - kept forever: no pruning, no cap per member;
+    # - only the player's own renames (set_username); --names overrides are
+    #   not recorded (display_name() reads them, they never pass here);
+    # - seeded from --usernames and the claims' "since" only (no old box
+    #   backups folded in);
+    # - no hold on a freed name (claim() frees it at once, as in v5.74).
+    def load_history(self, path):
+        """--username-history: one JSON line per change of a member's shown
+        name, appended, never rewritten: {"member", "date" (UTC, ISO 8601),
+        "from", "to" (shown names, "" = none), "chosen" (what the player
+        typed, when it differs from "to")}. When the file is missing it is
+        seeded with one line per player with a username: {"member", "date"
+        (the claim's "since" or null), "from": null, "to", "seed": true}."""
+        self.history_path, self.history = path, {}     # member -> [line], oldest first
+        if not path:
+            return
+        try:
+            with open(path) as f:
+                self.history = read_username_history(f)
+            return
+        except FileNotFoundError:
+            pass
+        lines = []
+        for k in sorted(self.usernames, key=lambda k: (self.members.get(k, 1 << 62), k)):
+            m = self.members.get(k)
+            if m is None:
+                continue
+            low = self.claimed_by.get(m)
+            since = self.claims[low].get("since") if low in self.claims else None
+            if low is not None and self.claims.get(low, {}).get("name") != self.usernames[k]:
+                since = None                    # shown with a suffix: the claim is someone else's
+            lines.append({"member": m, "date": since, "from": None, "to": self.usernames[k], "seed": True})
+        self.append_history(lines)
+        print(f"username history seeded: {len(lines)} name(s)", flush=True)
+
+    def append_history(self, lines):
+        """Append lines to --username-history (the file is created even
+        with none, so a restart doesn't seed it again)."""
+        for r in lines:
+            self.history.setdefault(r["member"], []).append(r)
+        if not self.history_path:
+            return
+        os.makedirs(os.path.dirname(os.path.abspath(self.history_path)), exist_ok=True)
+        with open(self.history_path, "a") as f:
+            f.write("".join(json.dumps(r) + "\n" for r in lines))
+
+    def record_rename(self, member, old, new, chosen):
+        """v7.14 (#1495): member's shown name went from old to new ("" =
+        none); chosen = what the player sent."""
+        r = {"member": member, "date": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+             "from": old, "to": new}
+        if chosen and chosen != new:
+            r["chosen"] = chosen
+        self.append_history([r])
 
     def save_usernames(self):
         if self.usernames_path:
             os.makedirs(os.path.dirname(os.path.abspath(self.usernames_path)), exist_ok=True)
             tmp = self.usernames_path + ".tmp"
             with open(tmp, "w") as f:
-                json.dump(self.usernames, f, indent=1, sort_keys=True)
+                f.write(json.dumps(self.usernames, indent=1, sort_keys=True))     # v7.43 (#1673)
             os.replace(tmp, self.usernames_path)
 
     def load_claims(self, path):
@@ -4386,8 +5185,8 @@ class Times:
         os.makedirs(os.path.dirname(os.path.abspath(self.claims_path)), exist_ok=True)
         tmp = self.claims_path + ".tmp"
         with open(tmp, "w") as f:
-            json.dump({"claims": self.claims, "taken": {str(m): n for m, n in self.taken.items()}},
-                      f, indent=1, sort_keys=True)
+            f.write(json.dumps({"claims": self.claims, "taken": {str(m): n for m, n in self.taken.items()}},
+                               indent=1, sort_keys=True))     # v7.43 (#1673)
         os.replace(tmp, self.claims_path)
 
     def admin_owner(self, low):
@@ -4463,11 +5262,26 @@ class Times:
         if moved:
             self.save()
 
-    def save(self):
+    def save(self, events=None):
         """v6.39 (#1008): marks the times changed; save_times writes them
         (writer thread, every TIMES_WRITE_S, and at stop). Was a full
-        indented rewrite here, under the server lock, at every new best."""
+        indented rewrite here, under the server lock, at every new best.
+        v7.41 (#1413 F11): also drops the cached boards (board_changed):
+        those of `events` (add_history's new bests), or all when None."""
+        self.board_changed(events)
         self.times_file.mark()
+
+    def board_changed(self, events=None):
+        """v7.41 (#1413 F11): forget the cached public board of each of
+        `events`, or every cached board when None."""
+        boards = self.__dict__.get("_boards")
+        if not boards:
+            return
+        if events is None:
+            boards.clear()
+        else:
+            for ev in events:
+                boards.pop(str(ev), None)
 
     def save_times(self, lock=None, now=None, force=False):
         """v6.39 (#1008): write --times (compact) if changed, see DirtyFile.
@@ -4480,6 +5294,14 @@ class Times:
         lock; no copy, v6.39 copied every entry), and the entry count."""
         return (json.dumps(self.data, separators=(",", ":")),
                 (sum(len(v) for v in self.data.values() if isinstance(v, dict)),))
+
+    def times_encode_chunked(self, lock):
+        """v7.42 (#1413 F12): times_encode() in pieces, one event per take
+        of lock (dumps_chunked); the data writer's encode."""
+        with lock if lock is not None else contextlib.nullcontext():
+            data = self.data
+            counts = (sum(len(v) for v in data.values() if isinstance(v, dict)),)
+        return dumps_chunked(lock, data, per=1), counts
 
     def add_history(self, payload, key, now=None, client_ok=True):
         """Store new bests from a result upload (10451) of player key.
@@ -4523,6 +5345,9 @@ class Times:
                     if visible:
                         entry["prev"] = {f: visible[f] for f in PREV_FIELDS if f in visible}
                 ev[key] = entry
+                if LEGAL_STATS[0] is not None:     # v7.17 (#1498 D1): t11, log only
+                    LEGAL_STATS[0].submit(self.members.get(key, 0), r["event"], r["time_ms"], r["car"],
+                                          r["pr"], r.get("stats"))
                 if why:
                     self.note(key, r["event"], f"held: {entry['time_ms']} ms ({', '.join(why)})"
                               + (f" car {r['car']} PR {entry['pr']} stats {self.stats_text(entry)}"
@@ -4535,7 +5360,7 @@ class Times:
         for event in touched:               # v5.84: another held time's field may have caught up (T2)
             self.recheck(event, now)
         if new:
-            self.save()
+            self.save(touched)              # v7.41 (#1413 F11): only these events' boards are dropped
         if mailed:
             self.mail.save()                # once per request (v5.9; was once per mail)
         return new
@@ -4904,13 +5729,41 @@ class Times:
         if hasattr(lst, "refresh"):
             lst.refresh()
         n = 0
-        for verb, member, event, time_ms in sorted(getattr(lst, "actions", ())):
-            key = self.by_member.get(self.data_member(member))     # v6.56
-            e = self.data.get(str(event), {}).get(key) if key else None
+        for verb, member, event, time_ms, key, ev in self.action_plan(getattr(lst, "actions", ())):
+            e = self.data.get(ev, {}).get(key)
             if e and e["time_ms"] == time_ms and (e.get("held") or verb == "reject"):
                 if self.admin_act(verb, member, event, time_ms, "lb-banned.txt") is None:
                     n += 1
         return n
+
+    def action_plan(self, actions):
+        """v7.39 (#1663): apply_actions' lines in sorted order as (verb,
+        member, event, time_ms, player key, str(event)), only lines whose
+        member has a key (the others can't act; the key is the group's
+        primary's, v6.56). Kept while the lines (HiddenList.actions, a new
+        frozenset when the file changes), the link groups (MemberLinks
+        replaces them, never changes them in place) and by_member (a new
+        dict, or a longer one after add_member) stay the same; was a sort
+        and two lookups per line on every sync (5.3% of CC's GIL time).
+        An acting line's admin_act changes only times, so the keys hold
+        through the loop."""
+        links = self.links
+        if not isinstance(actions, frozenset) or (links is not None and not isinstance(links, MemberLinks)):
+            sig = None
+        else:
+            sig = (id(actions), id(links.groups) if links is not None else None,
+                   id(self.by_member), len(self.by_member))
+        cache = self.__dict__.get("_action_plan")
+        if sig is not None and cache is not None and cache[0] == sig:
+            return cache[2]
+        plan = []
+        for verb, member, event, time_ms in sorted(actions):
+            key = self.by_member.get(self.data_member(member))     # v6.56
+            if key:
+                plan.append((verb, member, event, time_ms, key, str(event)))
+        if sig is not None:             # the objects kept with it, so no id is reused
+            self._action_plan = (sig, (actions, links.groups if links is not None else None, self.by_member), plan)
+        return plan
 
     def rejected_time(self, key, event, time_ms):
         """v6.09 (#768): is time_ms on event of player key named by a
@@ -4981,29 +5834,141 @@ class Times:
         show_all (v5.88, #606): every stored time as stored, held, banned
         and testers included (an admin's Ghost Challenge rival rows); v5.94
         puts why a row is hidden from the asking player in its "hidden"
-        ("held", "ban", "tester", "shadow" or None)."""
+        ("held", "ban", "tester", "shadow" or None).
+        v7.41 (#1413 F11): the plain view (no friends_ok, no show_all) comes
+        from the event's cached public board (cached_rows). The row dicts
+        may be shared with other callers: read them, don't change them."""
+        if not friends_ok and not show_all and BOARD_CACHE_S > 0:
+            got = self.cached_rows(event, key)
+            if got is not None:
+                return got
+        return self.built_rows(event, key, friends_ok, show_all)
+
+    def board_row(self, k, e, hidden=None, by_key=None):
+        """One board row for player key k's shown entry e (rows()). by_key
+        (v7.43, #1673): names_by_key(), taken once by a caller that builds
+        a whole board."""
+        # entries from before player keys were keyed by name
+        name = self.display_name(k, by_key) if ":" in k else k
+        return dict(s1=name, i18=self.members.get(k, 0), s2="", s3="", s4="", s5=self.tag,
+                    i8c=e["car"], time=e["pr"], s6="", i84=0, i88=e["time_ms"], i80=0,
+                    key=k, hidden=hidden, t=e.get("t"))     # v6.15 (#362): t for the site
+
+    def board_clock(self):
+        """v7.41: the cache's clock (tests replace it)."""
+        return time.monotonic()
+
+    def public_board(self, event, entries, static):
+        """v7.41 (#1413 F11): the event's board as a stranger sees it
+        (built_rows(event, None)), kept in self._boards up to BOARD_CACHE_S
+        while the event's dict and the static_kinds() dict are the same
+        objects and the --names file is unchanged (names() stats it). Also keeps each key's place in the event's dict (the sort
+        is stable, so equal times stay in that order) and each shown key's
+        row index. Boards older than BOARD_CACHE_S are dropped here."""
+        ev = str(event)
+        now = self.board_clock()
+        self.names()                    # re-read when the file changed
+        names = self.names_cache[0] if self.names_path else None
+        boards = self.__dict__.setdefault("_boards", {})
+        b = boards.get(ev)
+        if b is not None and b["data"] is entries and b["static"] is static and b["names"] == names \
+                and 0 <= now - b["at"] < BOARD_CACHE_S:
+            return b
+        for k in [k for k, x in boards.items() if not 0 <= now - x["at"] < BOARD_CACHE_S]:
+            del boards[k]
+        order, rows = {}, []
+        by_key = self.names_by_key()            # v7.43 (#1673): once per board, not per row
+        for i, (k, e) in enumerate(entries.items()):
+            order[k] = i
+            if self.entry_problem(e):
+                continue
+            e = self.shown(k, e, None, False, event, static)
+            if e is not None:
+                rows.append(self.board_row(k, e, by_key=by_key))
+        rows.sort(key=lambda r: r["i88"])
+        for i, r in enumerate(rows):
+            r["i84"] = i
+        b = boards[ev] = dict(at=now, data=entries, static=static, names=names, rows=rows, order=order,
+                              pos={r["key"]: i for i, r in enumerate(rows)})
+        return b
+
+    def cached_rows(self, event, key):
+        """v7.41 (#1413 F11): rows(event, key) from the cached public
+        board. Other players' rows don't depend on who asks (hide_kind is
+        the same for every viewer but the owner), so only the asking
+        player's own row is redone: from their live entry, as the owner
+        always sees it (hide_kind(key, key) is None), put where the stable
+        sort would put it, with the ranks after it renumbered (copied rows,
+        the cached ones stay as they are). None = can't answer from the
+        cache (no ban-check cache, or an entry newer than the board):
+        built_rows() then."""
+        if event in IGNORED_EVENTS:
+            return [], -1
+        entries = self.data.get(str(event), {})
+        if not entries:
+            return [], -1
+        static = self.static_kinds()
+        if static is None:
+            return None
+        b = self.public_board(event, entries, static)
+        rows, order = b["rows"], b["order"]
+        j = b["pos"].get(key, -1) if key is not None else -1
+        e = entries.get(key) if key is not None else None
+        own = self.board_row(key, e) if e is not None and not self.entry_problem(e) else None
+        if own is None and j < 0:
+            return list(rows), -1
+        if own is not None and j >= 0:
+            own["i84"] = j
+            if own == rows[j]:
+                return list(rows), j
+        if own is not None and key not in order:
+            return None
+        out = rows[:j] + rows[j + 1:] if j >= 0 else list(rows)
+        lo = j if j >= 0 else len(out)
+        me = -1
+        if own is not None:
+            me = bisect.bisect_left(out, (own["i88"], order[key]),
+                                    key=lambda r: (r["i88"], order[r["key"]]))
+            out.insert(me, own)
+            lo = min(lo, me)
+        for i in range(lo, len(out)):
+            if out[i]["i84"] != i:
+                out[i] = dict(out[i], i84=i)
+        return out, me
+
+    def built_rows(self, event, key, friends_ok=False, show_all=False):
+        """rows() built from the entries (v7.41: the cache's fallback, and
+        the friends' and admin views)."""
         entries = {} if event in IGNORED_EVENTS else self.data.get(str(event), {})
         rows = []
+        static = self.static_kinds() if entries else None     # v7.37 (#1653): cached ban checks
+        by_key = self.names_by_key() if entries else None     # v7.43 (#1673): once per call, not per row
         for k, e in entries.items():
             if self.entry_problem(e):                   # v5.1; v5.45 also car list and time
                 continue
             hidden = None
             if show_all:
-                hidden = self.hide_kind(k, key, event)
+                hidden = self.hide_kind(k, key, event, static)
             else:
-                e = self.shown(k, e, key, friends_ok, event)   # shadowed (v5.13), banned (v5.80), held (v5.84)
+                e = self.shown(k, e, key, friends_ok, event, static)   # shadowed (v5.13), banned (v5.80), held (v5.84)
             if e is None:
                 continue
-            # entries from before player keys were keyed by name
-            name = self.display_name(k) if ":" in k else k
-            rows.append(dict(s1=name, i18=self.members.get(k, 0), s2="", s3="", s4="", s5=self.tag,
-                             i8c=e["car"], time=e["pr"], s6="", i84=0, i88=e["time_ms"], i80=0,
-                             key=k, hidden=hidden, t=e.get("t")))     # v6.15 (#362): t for the site
+            rows.append(self.board_row(k, e, hidden, by_key))
         rows.sort(key=lambda r: r["i88"])
         for i, r in enumerate(rows):
             r["i84"] = i                    # the game shows rank i84 + 1
         me = next((i for i, r in enumerate(rows) if r.get("key") == key), -1)
         return rows, me
+
+    def has_row(self, event, key):
+        """v7.36 (#1653): rows(event, key)[1] >= 0 without building the
+        board: the asking player's own entry is always shown to them
+        (hide_kind(key, key) is None), so it has a row when it is stored
+        and passes entry_problem()."""
+        if event in IGNORED_EVENTS:
+            return False
+        e = self.data.get(str(event), {}).get(key)
+        return e is not None and not self.entry_problem(e)
 
 
 GHOST_MAX = 64 << 10            # largest ghost file accepted by PUT (v5.42; largest real: 15.7 KB)
@@ -5502,6 +6467,85 @@ class TlsCerts:
 TLS = [None]                    # v6.62 (#1015): a TlsCerts with --tls-cert/--tls-key; None = plain http only
 
 
+class GhostIndex(dict):
+    """v7.37 (#1653): Ghosts.ghosts, a dict that also keeps its names per
+    event (the text after the last "_"), in the dict's own order: by_event
+    [ev] lists exactly the names `for k in ghosts if k.rpartition("_")[2]
+    == ev` would, in the same order (a new name goes last in both; a
+    replaced one keeps its place in both). speed_note and top_tops (the t9
+    check of every kept ghost) scanned all ~160k names for one event: 9.3%
+    of CC's CPU at 660 online. Every way to add or remove a name goes
+    through the methods below; JSON and copies see a plain dict."""
+
+    def __init__(self, *a, **kw):
+        super().__init__(*a, **kw)
+        self.by_event = {}
+        for k in self:
+            self.by_event.setdefault(k.rpartition("_")[2], {})[k] = None
+
+    def _add(self, k):
+        self.by_event.setdefault(k.rpartition("_")[2], {})[k] = None
+
+    def _remove(self, k):
+        ev = k.rpartition("_")[2]
+        d = self.by_event.get(ev)
+        if d is not None:
+            d.pop(k, None)
+            if not d:
+                del self.by_event[ev]
+
+    def names_on(self, event):
+        """The names on event (a list, safe to iterate while the index changes)."""
+        return list(self.by_event.get(str(event), ()))
+
+    def __setitem__(self, k, v):
+        if k not in self:
+            self._add(k)
+        super().__setitem__(k, v)
+
+    def __delitem__(self, k):
+        super().__delitem__(k)
+        self._remove(k)
+
+    def pop(self, k, *default):
+        had = k in self
+        v = super().pop(k, *default)
+        if had:
+            self._remove(k)
+        return v
+
+    def popitem(self):
+        k, v = super().popitem()
+        self._remove(k)
+        return k, v
+
+    def setdefault(self, k, v=None):
+        if k not in self:
+            self[k] = v
+        return self[k]
+
+    def update(self, *a, **kw):
+        for k, v in dict(*a, **kw).items():
+            self[k] = v
+
+    def __ior__(self, other):
+        self.update(other)
+        return self
+
+    def clear(self):
+        super().clear()
+        self.by_event = {}
+
+    def __copy__(self):
+        return dict(self)
+
+    def __deepcopy__(self, memo):
+        return copy.deepcopy(dict(self), memo)
+
+    def __reduce_ex__(self, protocol):
+        return dict, (dict(self),)
+
+
 class Ghosts:
     """Time Trial ghost files (issue #94, analysis/leaderboard-ghosts.md).
 
@@ -5514,11 +6558,21 @@ class Ghosts:
 
     CHECKED_FILE = "checked.json"       # v6.18 (#833): ghosts that passed check_stored, see there
 
+    @property
+    def ghosts(self):
+        """The index's ghosts: {name: entry}, a GhostIndex (v7.37, #1653)."""
+        return self._ghosts
+
+    @ghosts.setter
+    def ghosts(self, d):
+        self._ghosts = d if isinstance(d, GhostIndex) else GhostIndex(d)
+
     def __init__(self, folder, url, events=None, cars=None):
         self.dir, self.url, self.events, self.cars = folder, url, events, cars
         os.makedirs(folder, exist_ok=True)
         self.index_path = os.path.join(folder, "index.json")
-        self.index = DirtyFile(self.index_path, GHOST_INDEX_WRITE_S, self.index_encode)   # v6.39 (#1008): save() only marks
+        self.index = DirtyFile(self.index_path, GHOST_INDEX_WRITE_S, self.index_encode_chunked,  # v6.39 (#1008): save() only marks
+                               chunked=True)                    # v7.42 (#1413 F12): JSON_CHUNK ghosts per lock
         try:
             d = json.load(open(self.index_path))
         except FileNotFoundError:
@@ -5669,6 +6723,16 @@ class Ghosts:
         return (json.dumps({"slots": self.slots, "ghosts": self.ghosts}, separators=(",", ":")),
                 (len(self.ghosts), len(self.slots)))
 
+    def index_encode_chunked(self, lock):
+        """v7.42 (#1413 F12): index_encode() with the ghosts in pieces of
+        JSON_CHUNK per take of lock (dumps_chunked); the slots (small) in
+        one. The data writer's encode."""
+        with lock if lock is not None else contextlib.nullcontext():
+            ghosts = self.ghosts
+            counts = (len(ghosts), len(self.slots))
+            slots = json.dumps(self.slots, separators=(",", ":"))
+        return '{"slots":' + slots + ',"ghosts":' + dumps_chunked(lock, ghosts) + "}", counts
+
     def upload_path(self, key):
         return os.path.join(self.dir, f"upload_{key}.bin")
 
@@ -5708,7 +6772,10 @@ class Ghosts:
         on event only when given, without the ghost named skip."""
         trusted = getattr(self, "trusted", None)
         out = {}
-        for k, g in list(self.ghosts.items()):
+        gh = self.ghosts
+        # v7.37 (#1653): with an event, only its names (GhostIndex), same order
+        items = list(gh.items()) if event is None else [(k, gh[k]) for k in gh.names_on(event) if k in gh]
+        for k, g in items:
             m, _, ev = k.rpartition("_")
             if (k == skip or g.get("car") != car or not g.get("lap_ms") or not ev.isdigit()
                     or (event is not None and ev != str(event))):
@@ -5837,8 +6904,9 @@ class Ghosts:
         path = self.path_of(name)
         if not path or not lap_ms:
             return ""
-        others = [(self.path_of(k), g["lap_ms"]) for k, g in list(self.ghosts.items())
-                  if k != name and k.endswith(f"_{event}") and g.get("lap_ms")]
+        gh = self.ghosts                # v7.37 (#1653): the event's names only (GhostIndex), same order
+        others = [(self.path_of(k), g["lap_ms"]) for k, g in [(k, gh.get(k)) for k in gh.names_on(event)]
+                  if g is not None and k != name and k.endswith(f"_{event}") and g.get("lap_ms")]
         others = [(p, t) for p, t in others if p]
         if len(others) < GHOST_SPEED_MIN:
             return ""
@@ -6408,13 +7476,15 @@ def save_list_reply(save_id, upload_time, url, meta=""):
 SAVE_PEEK_PLAIN = 64 << 10      # unpacked bytes read to name the subsyncs of a sync refused for size
 
 
-def blob_note(body):
+def blob_note(body, checked=False):
     """What a stored save looks like, without its content: the BinaryBlob
-    mode and declared unpacked size, or why it is not a blob (log only)."""
+    mode and declared unpacked size, or why it is not a blob (log only).
+    checked (v7.36, #1653): save_check() passed on body, so its checksum is
+    right and not computed again."""
     if len(body) < 8:
         return "not a blob (too short)"
     chk, mode = struct.unpack_from("<II", body)
-    if chk != blob.checksum(body[8:]):
+    if not checked and chk != blob.checksum(body[8:]):
         return "not a blob (checksum)"
     if mode == 1 and len(body) >= 12:
         return f"blob mode 1, unpacks to {struct.unpack_from('<I', body, 8)[0]} bytes"
@@ -6436,7 +7506,7 @@ def peek_subsync_types(body, plain_max=SAVE_PEEK_PLAIN):
         if len(d) < 12 or struct.unpack_from("<I", d, 4)[0] != 1:
             return []
         plain = zlib.decompressobj().decompress(d[12:], plain_max)
-        i = blob.header(plain)["end"] + 4
+        i = sync_header(plain)["end"] + 4
         types = []
         while i + 16 <= len(plain):
             t, _t2, _z, n = struct.unpack_from("<IIII", plain, i)
@@ -6535,13 +7605,13 @@ class CloudSaves:
             return
         tmp = self.slots_path + ".tmp"
         with open(tmp, "w") as f:
-            json.dump({"slots": self.slots, "restores": self.restores}, f, indent=1, sort_keys=True)
+            f.write(json.dumps({"slots": self.slots, "restores": self.restores}, indent=1, sort_keys=True))     # v7.43
         os.replace(tmp, self.slots_path)
 
     def save_pins(self):
         tmp = self.pins_path + ".tmp"
         with open(tmp, "w") as f:
-            json.dump(self.pins, f, indent=1, sort_keys=True)
+            f.write(json.dumps(self.pins, indent=1, sort_keys=True))     # v7.43 (#1673)
             f.flush()
             os.fsync(f.fileno())
         os.replace(tmp, self.pins_path)
@@ -6559,7 +7629,7 @@ class CloudSaves:
     def save_site(self):
         tmp = self.site_path + ".tmp"
         with open(tmp, "w") as f:
-            json.dump({"members": self.site}, f, indent=1, sort_keys=True)
+            f.write(json.dumps({"members": self.site}, indent=1, sort_keys=True))     # v7.43 (#1673)
             f.flush()
             os.fsync(f.fileno())
         os.replace(tmp, self.site_path)
@@ -6712,13 +7782,14 @@ class CloudSaves:
         locks), before self.lock is taken; under it only the rename, the
         iPhone mark, the cache entry and trim(); the folder's fsync after.
         Before, all of it ran under self.lock, which the server lock waits
-        for (10660, 10661, 47, 22, link). -> (stored, md5, count kept)."""
+        for (10660, 10661, 47, 22, link). -> (stored, md5, count kept,
+        checked: save_check() passed, v7.36)."""
         folder = self.member_dir(member)
         md5 = hashlib.md5(body).hexdigest()
         with self.lock:
             old = self.stored(folder)
             if old and old[-1].endswith(f"-{md5}.bin") and self.is_ios(folder, old[-1]) == bool(ios):
-                return False, md5, len(old)
+                return False, md5, len(old), False
         os.makedirs(folder, exist_ok=True)
         stamp = datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
         name = f"{stamp}-{md5}.bin"
@@ -6748,7 +7819,7 @@ class CloudSaves:
             if os.path.exists(tmp):
                 os.remove(tmp)
         fsync_dir(folder)
-        return True, md5, n
+        return True, md5, n, why is not None and why[0] is None
 
     def put(self, key, body, build_policy=None):
         """HTTP PUT /save/<key>. -> (HTTP status, log text). Never logs content."""
@@ -6765,10 +7836,10 @@ class CloudSaves:
             self.save_slots()
             ios = bool(slot.get("ios"))     # v6.65
         try:
-            new, md5, n = self.store_upload(member, body, ios)     # v7.12 (#1413 F2): written outside self.lock
+            new, md5, n, checked = self.store_upload(member, body, ios)    # v7.12 (#1413 F2): written outside self.lock
         except OSError as e:
             return 500, f"member {member}: not stored ({e.__class__.__name__})"
-        return 200, (f"member {member}: {len(body)} bytes md5 {md5} ({blob_note(body)}): "
+        return 200, (f"member {member}: {len(body)} bytes md5 {md5} ({blob_note(body, checked)}): "
                      + ("stored" if new else "same as newest") + f", {n} version(s)")
 
     def done(self, payload):
@@ -7096,7 +8167,7 @@ class Mail:
         os.makedirs(os.path.dirname(os.path.abspath(self.path)), exist_ok=True)
         tmp = self.path + ".tmp"
         with open(tmp, "w") as f:
-            json.dump(self.data, f, indent=1, sort_keys=True)
+            f.write(json.dumps(self.data, indent=1, sort_keys=True))     # v7.43 (#1673): dumps, one write
         os.replace(tmp, self.path)
 
     def add(self, to, event, sender, lap_ms, car, now=None, save=True):
@@ -7398,7 +8469,9 @@ class Friends:
     def write(path, data, private=False, compact=False):
         """Write data as JSON to path through path.tmp (mode 0600 if
         private, else 0644). compact (v6.10, #759): no indent, no sorted
-        keys, encoded in one go (json.dumps uses the C encoder only then)."""
+        keys, encoded in one go (json.dumps uses the C encoder only then).
+        v7.43 (#1673): the indented file is encoded with json.dumps too
+        (Python 3.13+ has the C encoder with indent); the same bytes."""
         if not path:
             return 0
         os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
@@ -7409,7 +8482,7 @@ class Friends:
             if compact:
                 f.write(text)
             else:
-                json.dump(data, f, indent=1, sort_keys=True)
+                f.write(json.dumps(data, indent=1, sort_keys=True))     # v7.43 (#1673): one write
         os.replace(tmp, path)
         return len(text) if compact else 0
 
@@ -8045,9 +9118,10 @@ def omp_board_rows(ratings, p, key, times, now):
         return None
     me_member = times.members.get(key) if key != "unknown" else None
     rows, me = [], -1
+    static = times.static_kinds()       # v7.37 (#1653): cached ban checks
     for m, e in ratings.leaderboard():
         k = times.by_member.get(m)
-        if k is not None and times.hide_kind(k, key) is not None:
+        if k is not None and times.hide_kind(k, key, static=static) is not None:
             continue
         if m == me_member:
             me = len(rows)
@@ -8187,7 +9261,7 @@ class OmpLeagueCarsFile:
         os.makedirs(os.path.dirname(os.path.abspath(self.path)), exist_ok=True)
         tmp = self.path + ".tmp"
         with open(tmp, "w") as f:
-            json.dump(data, f, indent=1, sort_keys=True)
+            f.write(json.dumps(data, indent=1, sort_keys=True))     # v7.43 (#1673): dumps, one write
         os.chmod(tmp, 0o644)
         os.replace(tmp, self.path)
         self.last = data
@@ -8504,7 +9578,7 @@ class OmpClassesFile:
         os.makedirs(os.path.dirname(os.path.abspath(self.path)), exist_ok=True)
         tmp = self.path + ".tmp"
         with open(tmp, "w") as f:
-            json.dump(data, f, indent=1)
+            f.write(json.dumps(data, indent=1))     # v7.43 (#1673)
         os.chmod(tmp, 0o644)
         os.replace(tmp, self.path)
         self.last = data
@@ -8764,9 +9838,10 @@ def omp_rotation(cfg, now):
 
 
 # v6.04 (#471): car contact in OMP (rr3_omp_contact.py, StartMatch field 6).
-OMP_CONTACT_BUILD = [57]                # --omp-contact-build: first Android build with omp-contact@v1
-OMP_CONTACT_IOS_BUILD = [0]             # --omp-contact-ios-build: first iOS build (iNN) with it; 0 = none (v6.11)
+OMP_CONTACT_BUILD = [58]                # --omp-contact-build: first Android build with omp-contact@v2 (v7.21; was 57, v1)
+OMP_CONTACT_IOS_BUILD = [15]            # --omp-contact-ios-build: first iOS build (iNN) with omp-contact@v2 (v7.21; was 0); 0 = none (v6.11)
 OMP_SLIPSTREAM_BUILD = [0]              # --omp-slipstream-build: first Android build with omp-slipstream@v1; 0 = none (v6.82)
+OMP_SESSION_BUILD = [0]                 # --omp-session-build: first Android build with omp-session@v1; 0 = none (v7.29)
 MEMBER_BUILDS = {}                      # member id -> latest build seen: ("b", NN) Android, ("i", NN) iOS (v6.11)
 MEMBER_BUILDS_MAX = 200000
 MEMBER_BUILD_RE = re.compile(r"PRR ([bi])([0-9]{2,})-")
@@ -8776,6 +9851,7 @@ RR3_LINK_BUILD = [62]                   # --rr3-link-build: first Android build 
 RR3_LINK_IOS_BUILD = [0]                # --rr3-link-ios-build: first iOS build (iNN) with rrtv-link@v2; 0 = none (v6.65)
 OMP_CARD_IOS_BUILD = [0]                # --omp-card-ios-build: first iOS build (iNN) with omp-leaguecard@v6; 0 = none (v6.65)
 NEWS_POLL_BUILD = [62]                  # --news-poll-build: first Android build with news-poll@v1; 0 = none (v6.67)
+NEWS_POLL_IOS_BUILD = [0]               # --news-poll-ios-build: first iOS build (iNN) with news-poll@v1; 0 = none (v7.27)
 NEWS_POLL_HOLD_S = [120]                # --news-poll-hold-s: a news-poll build's popup offered this recently keeps its id
 OMP_ROOMS_BUILD = [0]                   # --omp-rooms-build: first Android build with omp-leaguecard@v9; 0 = none (v6.70)
 OMP_ROOMS_MAX = 5                       # v6.70: rows of the ROOMS panel (PRR_OMPRooms, data v12)
@@ -8808,8 +9884,9 @@ def news_poll_build(build):
     PRR bNN with NN >= NEWS_POLL_BUILD (> 0): a build with news-poll@v1,
     which sends 10748 again whenever the game's browser closes and resets
     the once-per-session popup latch. So its 10748 is not always a game
-    start. Android only (news-poll has no iOS port)."""
-    return build_at_least(build, NEWS_POLL_BUILD, [0])
+    start. v7.27 (#1585): or PRR iNN with NN >= NEWS_POLL_IOS_BUILD (> 0),
+    the iOS port."""
+    return build_at_least(build, NEWS_POLL_BUILD, NEWS_POLL_IOS_BUILD)
 
 
 def reoffer(last, asked, now, poll):
@@ -8843,9 +9920,13 @@ def member_join(member):
 def member_news_poll(member):
     """v6.67 (#1109): is member's latest build (MEMBER_BUILDS) an Android
     build with news-poll@v1 (NEWS_POLL_BUILD)? Then the site's Join can
-    close the game's browser and the room's popup shows at once."""
+    close the game's browser and the room's popup shows at once.
+    v7.27 (#1585): or an iPhone build at least NEWS_POLL_IOS_BUILD (> 0)."""
     b = MEMBER_BUILDS.get(member)
-    return b is not None and b[0] == "b" and NEWS_POLL_BUILD[0] > 0 and b[1] >= NEWS_POLL_BUILD[0]
+    if b is None:
+        return False
+    first = (NEWS_POLL_IOS_BUILD if b[0] == "i" else NEWS_POLL_BUILD)[0]
+    return first > 0 and b[1] >= first
 
 
 def omp_card_build(build):
@@ -8969,6 +10050,38 @@ def omp_slipstream(ev, values, contact):
     return True, f"slipstream on (group {group})"
 
 
+def session_build_ok(member):
+    """v7.31 (#1524 decision 17, 2026-12-10): can member run a session's
+    Practice and Qualy? Some phone of their link group seen since CC started
+    is Android >= --omp-session-build (omp-session@v1); iPhones have no such
+    patch. Only told to the member on the session page (rr3_sessions
+    Ctx.runs_ok): registration has no build check, and MP refuses an
+    unpatched phone in runs only. Returns (ok, why). (v7.29: every phone of
+    the group had to have it, and Register refused the others.)"""
+    if OMP_SESSION_BUILD[0] <= 0:
+        return False, "Practice and Qualy need a build with the session patch: none is out yet"
+    builds = [MEMBER_BUILDS[m] for m in link_group(member) if m in MEMBER_BUILDS]
+    if not builds:
+        return False, "your game build isn't known yet (open RR3 once)"
+    if any(kind == "b" and n >= OMP_SESSION_BUILD[0] for kind, n in builds):
+        return True, ""
+    have = ", ".join(sorted({f"{k}{n}" for k, n in builds}))
+    return False, (f"Practice and Qualy need Android b{OMP_SESSION_BUILD[0]} or later "
+                   f"(you have {have})")
+
+
+def omp_session_bit(values):
+    """(on, why) for StartMatch field 6 bit 2 in a session run (v7.29,
+    #1524): every starter an Android member on build >= OMP_SESSION_BUILD."""
+    if OMP_SESSION_BUILD[0] <= 0:
+        return False, "session bit off: no build has it (--omp-session-build)"
+    for v in values:
+        b = MEMBER_BUILDS.get(v) if 0 < v < GUEST_VALUE else None
+        if b is None or b[0] != "b" or b[1] < OMP_SESSION_BUILD[0]:
+            return False, f"session bit off: member {v} on " + (f"{b[0]}{b[1]}" if b else "no PRR build label")
+    return True, "session run (bit 2)"
+
+
 def start_match_reply(cfg, p, now, store=None, member=None):
     """10626 (StartMatch) reply, read by 0xce76a8; the game's checks
     (0xf7acd4): match id, track and laps not 0, field 5 = the week id the
@@ -8999,6 +10112,10 @@ def start_match_reply(cfg, p, now, store=None, member=None):
     if sel is not None and sel[0] is not None:
         race = dict(race, track=sel[0], laps=sel[1])
     centry = custom[0] if custom is not None else None
+    run = custom[1].get("phase") if custom is not None and custom[1].get("phase") in rr3_sessions.RUNS else None
+    if run:                             # v7.29 (#1524 S6): a Practice or Qualy run: unrated, no round
+        centry = {k: v for k, v in centry.items() if k != "round"}
+        centry.update(rated=False, laps=custom[1].get("laps") or centry["laps"])
     if centry is not None:
         race = dict(race, track=centry["track"], laps=centry["laps"])
     # Same id for every phone of one match: from the week, the rotation slot
@@ -9006,7 +10123,10 @@ def start_match_reply(cfg, p, now, store=None, member=None):
     match = zlib.crc32(struct.pack(f"<II{n}I", week, now // omp_period(cfg), *ids)) & 0x7FFFFFFF or 1
     sender = rows[slot][0] if slot < n else None
     contact, why = omp_contact(cfg, ids, sel is not None)       # v6.04 (#471)
-    if centry is not None and centry.get("contact") is True:    # v6.60 (#1109): the room's own setting
+    session_bit, sbwhy = omp_session_bit(ids) if run else (False, "")      # v7.29 (#1524)
+    if run:                                                     # decision 20: contact off in runs
+        contact, why = False, sbwhy
+    elif centry is not None and centry.get("contact") is True:  # v6.60 (#1109): the room's own setting
         contact, why = omp_contact(dict(cfg, contact=True), ids, False)
     elif centry is not None and centry.get("contact") is False:
         contact, why = False, ("contact off: custom room" if contact else "")
@@ -9028,7 +10148,12 @@ def start_match_reply(cfg, p, now, store=None, member=None):
         note = st.started(week, rows, match, race["track"], race.get("laps", 3), now,
                           sender, member, sent=sent, contact=contact, classes=classes,
                           room=centry, merge=merged if classes else None,           # v6.60 (#1109); v6.75
-                          class_laps=class_laps)
+                          class_laps=class_laps, session=(centry["id"], run) if run else None)   # v7.29
+        if run and SESSIONS[0] is not None:     # v7.29 (#1524 S7): the run's cars against the group
+            gcars = set((OMP_GROUPS[0] or {}).get(centry.get("cars")) or []) or None
+            for cn in SESSIONS[0].car_seen(centry["id"], run, [(v, c) for v, c in rows if 0 < v < GUEST_VALUE],
+                                           now, gcars):
+                note = (note + "; " if note else "") + cn
     rated = start_match_ratings(st.ratings, rows, now) if sel is None else []     # v6.26 (#263 B, option 3)
     pay = lib_league(member) if sel is None else 0      # v6.33 (#927): 4: the league the payout uses
     if centry is not None and centry.get("league") in range(1, OMP_LEAGUES_N + 1):
@@ -9040,8 +10165,9 @@ def start_match_reply(cfg, p, now, store=None, member=None):
     my_laps = race.get("laps", 3)       # v6.85: the asking phone's own class laps
     if sel is None and centry is None and sender is not None:
         my_laps = (class_laps or {}).get(str(sender), my_laps)
-    out = blob.u32(match, race["track"], my_laps, pay, week, int(contact) | (2 if slip else 0), 0, 0,
-                   len(rated))          # 6: contact (bit 0), slipstream (bit 1, v6.82)
+    out = blob.u32(match, race["track"], my_laps, pay, week,
+                   int(contact) | (2 if slip else 0) | (4 if session_bit else 0), 0, 0,
+                   len(rated))          # 6: contact (bit 0), slipstream (bit 1, v6.82), session (bit 2, v7.29)
     for i, (v, r) in enumerate(rated):  # 9: key, rating, L (+ file and a u32 when L > 0)
         data = files.get(i, b"")
         out += blob.u32(v, r, len(data)) + (data + blob.u32(0) if data else b"")
@@ -9049,6 +10175,8 @@ def start_match_reply(cfg, p, now, store=None, member=None):
         "Race Selector P2P room (MP); " if sel[0] is not None else "detached room (MP, not an OMP event); "
     if centry is not None:
         kind = f"custom room {centry['id']} ({'rated' if centry.get('rated') else 'unrated'}); "
+    if run:
+        kind = f"session {centry['id']} {run} run (unrated); "
     rnote = ("ratings " + ", ".join(f"{v} {r}" for v, r in rated)) if rated else ""
     if files:
         rnote += ("; " if rnote else "") + f"liveries {len(files)} sent ({sum(map(len, files.values())) / 1024:.1f} KB)"
@@ -9199,9 +10327,11 @@ class OmpLeagues:
         except OSError:
             return None
 
-    def reload(self, force=False):
-        """Read the file again if it changed since we read or wrote it."""
-        if not self.path or (not force and time.time() - self.checked < 1):
+    def reload(self, force=False, now=False):
+        """Read the file again if it changed since we read or wrote it.
+        v7.38 (#1661): now = check the file now (no 1 s gate) but parse it
+        only if it changed; a failed read is worded as with force."""
+        if not self.path or (not force and not now and time.time() - self.checked < 1):
             return
         self.checked = time.time()
         sig = self.file_sig()
@@ -9218,7 +10348,7 @@ class OmpLeagues:
             self.data = {k: v for k, v in data.items() if isinstance(v, dict)}
         except (OSError, ValueError) as e:
             self.log(f"omp leagues {self.path}: not read ({e}); "
-                     + ("every member starts in league 1" if force else "keeping the last good copy"))
+                     + ("every member starts in league 1" if force or now else "keeping the last good copy"))
 
     def save(self):
         if not self.path:
@@ -9226,7 +10356,7 @@ class OmpLeagues:
         os.makedirs(os.path.dirname(os.path.abspath(self.path)), exist_ok=True)
         tmp = self.path + ".tmp"
         with open(tmp, "w", encoding="utf-8") as f:
-            json.dump(self.data, f, indent=1, sort_keys=True)
+            f.write(json.dumps(self.data, indent=1, sort_keys=True))     # v7.43 (#1673): dumps, one write
         os.replace(tmp, self.path)
         self.sig = self.file_sig()
 
@@ -9408,7 +10538,7 @@ class OmpInvites:
         tmp = self.path + ".tmp"
         fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
         with os.fdopen(fd, "w") as f:
-            json.dump(self.rooms, f, indent=1, sort_keys=True)
+            f.write(json.dumps(self.rooms, indent=1, sort_keys=True))     # v7.43 (#1673)
         os.replace(tmp, self.path)
 
     def mp_addr(self):
@@ -9689,7 +10819,7 @@ CUSTOM_FOLLOW_EARLY_S = 600             # v6.80: a private room's league is serv
 PLAYER_ROOMS_OPEN_MAX = 30              # v6.78 (#1227): player rooms open at once
 PLAYER_ROOMS_DAY_MAX = 10               # v6.78: rooms one member may create in 24 h
 PLAYER_ROOM_LAPS = (1, 20)              # v6.78: the game's lap clamp (SetRaceLapCount 0x10b2d18)
-PLAYER_ROOM_SIZE = (2, 22, 8)           # v6.78: min, max, default (22: every rotation track's grid)
+PLAYER_ROOM_SIZE = (2, 22, 8)           # v6.78: min, max, default (v7.19: max = the track's grid when fewer)
 PLAYER_ROOM_START_S = (120, 7200)       # v6.78: a timed room starts 2 min to 2 h after it is made
 PLAYER_ROOM_KEEP_S = 3600               # v6.78: an ended player room leaves the file this long after its end
 
@@ -9725,7 +10855,7 @@ class PlayerRooms:
         os.makedirs(os.path.dirname(os.path.abspath(self.path)), exist_ok=True)
         tmp = self.path + ".tmp"
         with open(tmp, "w") as f:
-            json.dump({"rooms": self.raw}, f, indent=1)
+            f.write(json.dumps({"rooms": self.raw}, indent=1))     # v7.43 (#1673)
         os.chmod(tmp, 0o644)
         os.replace(tmp, self.path)
 
@@ -9742,6 +10872,78 @@ class PlayerRooms:
         return before - len(self.raw)
 
 
+def group_title(key):
+    """v7.19 (#1532): a car group's readable name: "PRR_F1_2020" -> "F1 2020".
+    v7.20 (#1269): rr3_clubs.group_title, so an EA key gets its name from
+    the clubs table or its cars ("OMP_V1310_TOURNAMENT_006" -> "F1 2024")."""
+    clubs = CLUBS[0]
+    if clubs is not None and not rr3_clubs.is_prr(key):
+        cars = (clubs.ctx.groups() or {}).get(key)
+        if cars:
+            return rr3_clubs.group_info(key, cars, clubs.ctx.car_pr)["name"]
+    return rr3_clubs.group_title(key)
+
+
+class RoomGroups:
+    """v7.19 (#1532): the custom room entries (a CustomRoomsSet) as CC uses
+    them. An entry with "cars" (not a club round, whose group clubs check)
+    is kept only when its group is a shipped PRR_ group in --omp-data
+    (v7.20: or a balanced EA group there), the clubs rule (rr3_clubs.Clubs.group_ready; rules() gives the Clubs, None
+    with --clubs off: no group is usable); its "league" becomes the
+    group's payout league (Clubs.pay), whatever the file says. Others
+    pass unchanged. A skipped entry is logged once per (entry, group,
+    why): "custom rooms: <id>: cars <key> not a shipped group, skipped"."""
+
+    READY_S = 1.0                       # group_ready answers kept this long
+
+    def __init__(self, src, log=print, rules=None):
+        self.src, self.log = src, log
+        self.rules = rules if rules is not None else (lambda: CLUBS[0])
+        self.clock = getattr(src, "clock", time.time)
+        self.logged, self.ready = set(), {}
+
+    def group(self, key):
+        """(usable, why, payout league) for a group key."""
+        rules = self.rules()
+        if rules is None:
+            return False, "car groups need clubs (--clubs off)", None
+        now = time.monotonic()
+        hit = self.ready.get(key)
+        if hit is None or now - hit[0] >= self.READY_S:
+            ok, why = rules.group_ready(key)
+            hit = self.ready[key] = (now, ok, why, rules.pay(key) if ok else None)
+        return hit[1:]
+
+    def check(self, e):
+        key = e.get("cars")
+        if not key or e.get("round"):
+            return e
+        ok, why, pay = self.group(key)
+        if not ok:
+            k = (e.get("repeat_of") or e["id"], key, why)
+            if k not in self.logged:
+                if len(self.logged) > CUSTOM_OFFERED_MAX:
+                    self.logged.clear()
+                self.logged.add(k)
+                self.log(f"custom rooms: {e['id']}: cars {key} not a shipped group, skipped ({why})")
+            return None
+        return e if e.get("league") == pay else dict(e, league=pay)
+
+    def base(self, force=False):
+        return [x for x in map(self.check, self.src.base(force)) if x is not None]
+
+    def entries(self, force=False, now=None):
+        return expand(self.base(force), self.clock() if now is None else now)
+
+    def get(self, entry_id):
+        return next((r for r in self.entries() if r["id"] == entry_id), None)
+
+    def __getattr__(self, k):           # admin, players, clubs: the wrapped CustomRoomsSet's
+        if k == "src":
+            raise AttributeError(k)
+        return getattr(self.src, k)
+
+
 class CustomRooms:
     """CC's side of the custom rooms (v6.60, #1109 option A). admin: the
     admin file (rr3_custom_rooms.CustomRoomsFile); live_path: MP v0.43's
@@ -9752,17 +10954,23 @@ class CustomRooms:
     the server lock."""
 
     def __init__(self, admin_path=None, live_path=None, cars_path=None, schedule=None, log=print, players_path=None,
-                 clubs=None):
+                 clubs=None, sessions=None):
         admin = CustomRoomsFile(admin_path, log) if admin_path else None
         self.players = PlayerRooms(players_path, log) if players_path else None     # v6.78 (#1227)
         self.clubs = clubs                  # v6.89 (#1269): the club rounds (rr3_clubs.Clubs.source())
-        self.admin = CustomRoomsSet(admin, self.players, clubs) if admin or self.players or clubs else None
+        self.admin = RoomGroups(CustomRoomsSet(admin, self.players, clubs, sessions), log) \
+            if admin or self.players or clubs or sessions else None     # v7.19 (#1532); v7.29: sessions
         self.live_path, self.cars_path, self.schedule, self.log = live_path, cars_path, schedule, log
         self.mtime, self.live_data, self.cars_written = None, {}, None
         self.offered = {}                   # v6.64: (entry id, member) -> popups offered since start
         self.queued = {}                    # v6.64: (entry id, member) -> time, the site's Join (game builds)
         self.offered_at = {}                # v6.67: (entry id, member) -> time of the last new offer
         self.salt = secrets.randbits(20)    # v6.64: popup ids differ from the last run's (the game shows an id once)
+        self.seq = 0                        # v7.34 (#1227): order of queued joins and MP seats (no clock)
+        self.queued_seq = {}                # v7.34: (entry id, member) -> seq of its last queue
+        self.held = {}                      # v7.34: member -> (entry id, seq) of the last open room MP seated them in
+        self.seated = {}                    # v7.34: member -> entry id, as in the live file last read
+        self.seat_seen = {}                 # v7.35 (#1651): member -> (entry id, MP's seat time) last taken as a seat
 
     def entries(self):
         return self.admin.entries() if self.admin is not None else []
@@ -9776,9 +10984,51 @@ class CustomRooms:
             if mtime != self.mtime:
                 data = json.load(open(self.live_path))
                 self.mtime, self.live_data = mtime, data if isinstance(data, dict) else {}
+                self.note_seated()
         except (OSError, ValueError):
             self.mtime, self.live_data = None, {}
         return self.live_data
+
+    def next_seq(self):
+        self.seq += 1
+        return self.seq
+
+    def note_seated(self):
+        """v7.34 (#1227): from the live file just read, the room each
+        member is seated in (an open room); a member seen in a new room
+        gets a new seq in self.held. A held room stays after MP takes the
+        member out (a wrong car: 47), until its entry leaves the file.
+        v7.35 (#1651): also MP v0.68's "seats" ([member, unix] per room,
+        kept after a 47 or a leave), so a seat that ended before this read
+        still counts. A seat seen only there gets a new seq, unless the
+        member queued a site Join after its time (then that Join stays
+        the newer choice: seq 0)."""
+        now_in = {}
+        seats = {}
+        for r in self.live_data.get("rooms") or []:
+            if isinstance(r, dict) and r.get("state") == "open" and isinstance(r.get("entry"), str):
+                for m in r.get("members") or ():
+                    if isinstance(m, int):
+                        now_in[m] = r["entry"]
+                for x in r.get("seats") or ():
+                    if (isinstance(x, list) and len(x) == 2 and isinstance(x[0], int)
+                            and isinstance(x[1], (int, float)) and x[1] > seats.get(x[0], (None, -1))[1]):
+                        seats[x[0]] = (r["entry"], x[1])
+        for m, eid in now_in.items():
+            if self.seated.get(m) != eid:
+                self.held[m] = (eid, self.next_seq())
+        for m, (eid, t) in seats.items():
+            if self.seat_seen.get(m) == (eid, t):
+                continue
+            self.seat_seen[m] = (eid, t)
+            if now_in.get(m) == eid or self.seated.get(m) == eid:
+                continue                    # this read or the last one saw it in "members" already
+            later = any(k[1] == m and q > t for k, q in self.queued.items())
+            self.held[m] = (eid, 0 if later else self.next_seq())
+        self.seated = now_in
+        entries = {r.get("entry") for r in self.live_data.get("rooms") or [] if isinstance(r, dict)}
+        self.held = {m: h for m, h in self.held.items() if h[0] in entries}
+        self.seat_seen = {m: x for m, x in self.seat_seen.items() if x[0] in entries}
 
     def live_rooms(self, entry_id=None):
         rooms = [r for r in self.live().get("rooms") or [] if isinstance(r, dict)]
@@ -9804,7 +11054,7 @@ class CustomRooms:
         os.makedirs(os.path.dirname(os.path.abspath(self.cars_path)), exist_ok=True)
         tmp = self.cars_path + ".tmp"
         with open(tmp, "w") as f:
-            json.dump(data, f, indent=1, sort_keys=True)
+            f.write(json.dumps(data, indent=1, sort_keys=True))     # v7.43 (#1673): dumps, one write
         os.replace(tmp, self.cars_path)
         self.cars_written = data
         self.log(f"custom rooms: cars for {len(data)} entr{'y' if len(data) == 1 else 'ies'} written to "
@@ -9875,6 +11125,11 @@ class CustomRooms:
         titles = ev.get("league_titles") or [None] * OMP_LEAGUES_N
         return titles[league - 1] or f"{'CBA'[league - 1]} League"
 
+    def cars_label(self, e, now):
+        """v7.19 (#1532): what a room races: its group's readable name for
+        an entry with "cars", else its league's class this week."""
+        return group_title(e["cars"]) if e.get("cars") else self.class_name(e["league"], now)
+
     def api(self, now, track_names):
         """GET /prr/api/rooms: the public entries, open or upcoming (and
         started ones for CUSTOM_PUBLIC_PAST_S), soonest first. Private
@@ -9898,7 +11153,8 @@ class CustomRooms:
                 continue
             link = self.link(e["id"], now) if state == "open" else None
             item = {"id": e["id"], "name": e["name"], "track": e["track"], "track_name": track_names.get(e["track"]),
-                    "laps": e["laps"], "league": e["league"], "class": self.class_name(e["league"], now),
+                    "laps": e["laps"], "league": e["league"], "class": self.cars_label(e, now),
+                    "cars": e.get("cars"), "group_name": group_title(e["cars"]) if e.get("cars") else None,  # v7.19
                     "open": e["open"], "start": e["start"], "size": e["size"], "min_players": e["min_players"],
                     "state": state, "rated": e["rated"], "race_now": bool(e.get("race_now")),   # v6.68
                     "player": e.get("owner") is not None,                                       # v6.78 (#1227)
@@ -9931,20 +11187,20 @@ class CustomRooms:
                 self.log(f"custom rooms: {e['id']}: link of {len(link)} characters, over "
                          f"{OMP_ROOMS_LINK_MAX}: no JOIN")
                 link = ""
-            if league and e["league"] != league and now >= start and not e.get("round"):   # v6.89: club rounds
-                                                                                            # serve their group
+            if league and e["league"] != league and now >= start and not e.get("round") \
+                    and not e.get("cars"):  # v6.89: club rounds serve their group; v7.19 (#1532): any "cars" room
                 when = f"pick {self.class_name(e['league'], now)} first"  # v6.80: car select shows the phone's league
             elif now < start:
                 when = "opens in " + rooms_in(start - now)
             elif e["start"] is None:
-                when = "when full"
+                when = f"waits for {e['size']} players"    # v7.33 (#1227): "when full" read as "room is full"
             else:
                 when = "in " + rooms_in(e["start"] - now)
             if tracks is None:
                 tracks = track_names(self.schedule) if self.schedule else {}
             laps = f"{e['laps']} lap" + ("" if e["laps"] == 1 else "s")
             info = (f"{tracks.get(e['track']) or 'Track ' + str(e['track'])} - {laps} - "
-                    f"{self.class_name(e['league'], now)}")
+                    f"{self.cars_label(e, now)}")
             info = rooms_text(info, OMP_ROOMS_TEXT_MAX - len(when) - 3) + " - " + when
             players = len(open_rooms[0].get("members") or []) if open_rooms else 0
             rows.append((0 if link else 1, 0 if e.get("round") else 1, e["start"] or e["open"], e["id"],
@@ -10042,20 +11298,28 @@ class CustomRooms:
             return 409, {"error": "the room has closed"}, f"join {entry_id}: closed"
         if self.in_room(entry_id, member):
             return 409, {"error": "you are already in the room"}, f"join {entry_id}: already in"
+        if e.get("cars") and not e.get("round"):        # v7.19 (#1532): the group check, as clubs
+            ok, why = club_build_ok(member)
+            if not ok:
+                why = why.replace("club rounds need", "this room's car group needs")
+                return 409, {"error": why}, f"join {entry_id}: group {e['cars']}: {why}"
         for k in list(self.queued):         # entries gone or closed
             x = self.admin.get(k[0])
             if x is None or now >= self.window(x)[1]:
                 del self.queued[k]
+                self.queued_seq.pop(k, None)
         key = (entry_id, member)
         poll = member_news_poll(member)     # v6.67: the popup comes when the game's browser closes
         ok = {"ok": True, "queued": entry_id, "text": ROOM_QUEUED_TEXT_POLL if poll else ROOM_QUEUED_TEXT,
               "close": poll}
         if key in self.queued:
             self.queued[key] = now          # v6.67: Join again = offer it again (a news-poll build)
+            self.queued_seq[key] = self.next_seq()      # v7.34 (#1227): a newer choice than a room MP held
             return 200, ok, f"join {entry_id}: already queued (again)"
         if len(self.queued) >= CUSTOM_OFFERED_MAX:
             return 503, {"error": "too many joins queued, try again later"}, f"join {entry_id}: queue full"
         self.queued[key] = now
+        self.queued_seq[key] = self.next_seq()          # v7.34 (#1227)
         return 200, ok, f"join {entry_id}: popup queued"
 
     # --- v6.78 (#1227): rooms players make on the site ------------------------------------------
@@ -10084,31 +11348,37 @@ class CustomRooms:
         return next((e for e in self.players.base() if e.get("owner") == member and self.active(e, now)), None)
 
     def create_info(self, member, dmember, now):
-        """What member may create now: {"leagues": [{"league", "class",
-        "tracks": [{"track", "name", "laps"}]}], limits}. leagues = the
-        unlocked ones (dmember: the link group's data member), League C
-        first; tracks = that league's three races this week."""
+        """What member may create now (v7.19, #1532): {"tracks": [{"track",
+        "name", "size"}], "groups": [{"key", "name", "cars", "league"}],
+        limits}. tracks = every online race layout (the clubs list:
+        TRACK_IDS less track-names.csv's online=no, names from it), size =
+        the most players it takes (22, or its grid seats when fewer);
+        groups = every shipped PRR_ group (rr3_clubs group_ready; v7.20: and
+        every balanced EA group, named by rr3_clubs.group_title), league =
+        its payout league. Both empty with --clubs off. v6.78-v7.18: the
+        unlocked leagues and their three tracks this week."""
         out = {"laps": list(PLAYER_ROOM_LAPS), "size": list(PLAYER_ROOM_SIZE),
-               "start": list(PLAYER_ROOM_START_S), "leagues": []}
-        if not self.schedule or OMP_LEAGUES[0] is None:
+               "start": list(PLAYER_ROOM_START_S), "tracks": [], "groups": []}
+        clubs = CLUBS[0]
+        if clubs is None:
             return out
-        locked = OMP_LEAGUES[0].locked(dmember, OMP_STORE[0].races_finished(dmember) if OMP_STORE[0] else 0)
-        ev = omp_event(self.schedule, int(now))
-        names = track_names(self.schedule)
-        for n in range(1, OMP_LEAGUES_N + 1):
-            if n in locked:
-                continue
-            out["leagues"].append({"league": n, "class": self.class_name(n, now), "tracks": [
-                {"track": r["track"], "name": names.get(r["track"]) or f"Track {r['track']}",
-                 "laps": min(max(r.get("laps", 3), PLAYER_ROOM_LAPS[0]), PLAYER_ROOM_LAPS[1])}
-                for r in league_races(ev, n)]})
+        tracks = sorted((dict(x, track=t) for t, x in clubs.ctx.tracks.items()
+                         if t in TRACK_IDS and t not in ONLINE_OFF), key=rr3_clubs.track_sort)
+        out["tracks"] = [{"track": x["track"], "name": x["name"],
+                          "size": min(size_max([x["track"]]), x.get("seats") or PLAYER_ROOM_SIZE[1])}
+                         for x in tracks]
+        out["groups"] = [{"key": g["key"], "name": g["name"], "cars": len(g["cars"]), "league": g["league"]}
+                         for g in sorted(clubs.ready_groups(), key=lambda g: g["name"].casefold())]
         return out
 
     def create(self, member, dmember, q, now, name, friends=()):
         """POST /prr/api/me/rooms/create: member's new room from the site's
-        form q {"league", "track", "laps", "size", "start", "private",
+        form q {"track", "laps", "size", "cars", "start", "private",
         "members"}. name = the creator's username; friends = their PRR
-        friends' member ids. Returns (HTTP status, answer, log note)."""
+        friends' member ids. Returns (HTTP status, answer, log note).
+        v7.19 (#1532): any online track and any shipped group ("cars"); no
+        league (the entry's league is the group's payout league); size up
+        to 22 or the track's grid seats."""
         if self.players is None:
             return 404, {"error": "player rooms are off"}, "create: player rooms off"
         how, label = member_join(member)
@@ -10132,8 +11402,11 @@ class CustomRooms:
                 raise ValueError(k)
             return v
         try:
-            league, track, laps = num("league", 1), num("track"), num("laps")
+            track, laps = num("track"), num("laps")
             size = num("size", PLAYER_ROOM_SIZE[2])
+            cars = q.get("cars")
+            if not isinstance(cars, str) or not cars:
+                raise ValueError("cars")
             start = q.get("start")
             start = None if start is None else num("start")
             private = q.get("private", False)
@@ -10143,15 +11416,21 @@ class CustomRooms:
                 raise ValueError("private")
         except ValueError as x:
             return 400, {"error": f"{x}?"}, f"create: bad {x}"
-        info = {x["league"]: x for x in self.create_info(member, dmember, now)["leagues"]}
-        if league not in info:
-            return 400, {"error": "that league is not unlocked for you"}, f"create: league {league} locked"
-        if track not in [t["track"] for t in info[league]["tracks"]]:
-            return 400, {"error": "pick one of the league's three tracks this week"}, f"create: track {track}"
+        info = self.create_info(member, dmember, now)
+        group = next((g for g in info["groups"] if g["key"] == cars), None)
+        if group is None:
+            return 400, {"error": "pick one of the shipped car groups"}, f"create: group {cars[:64]}"
+        tr = next((t for t in info["tracks"] if t["track"] == track), None)
+        if tr is None:
+            return 400, {"error": "pick one of the online tracks"}, f"create: track {track}"
         if not PLAYER_ROOM_LAPS[0] <= laps <= PLAYER_ROOM_LAPS[1]:
             return 400, {"error": f"laps: {PLAYER_ROOM_LAPS[0]} to {PLAYER_ROOM_LAPS[1]}"}, "create: laps"
-        if not PLAYER_ROOM_SIZE[0] <= size <= PLAYER_ROOM_SIZE[1]:
-            return 400, {"error": f"players: {PLAYER_ROOM_SIZE[0]} to {PLAYER_ROOM_SIZE[1]}"}, "create: size"
+        if not PLAYER_ROOM_SIZE[0] <= size <= tr["size"]:
+            return 400, {"error": f"players: {PLAYER_ROOM_SIZE[0]} to {tr['size']} on this track"}, "create: size"
+        ok, why = club_build_ok(member)                 # the group check, as clubs (spec item 6)
+        if not ok:
+            why = why.replace("club rounds need", "a room with its own car group needs")
+            return 409, {"error": why}, f"create: group {cars}: {why}"
         now_i = int(now)
         if start is not None and not now_i + PLAYER_ROOM_START_S[0] <= start <= now_i + PLAYER_ROOM_START_S[1]:
             return 400, {"error": "the start must be 2 minutes to 2 hours from now"}, "create: start"
@@ -10164,20 +11443,25 @@ class CustomRooms:
         iso = lambda t: time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(t))     # noqa: E731
         eid = f"p-{member}-{now_i}"
         entry = {"id": eid, "name": f"{name}'s room"[:60], "open": iso(now_i), "start": iso(start) if start else None,
-                 "track": track, "laps": laps, "league": league, "size": size, "min_players": 2,
-                 "private": private, "members": members if private else None, "rated": False, "contact": None,
-                 "notice": None, "race_now": False, "owner": member}
+                 "track": track, "laps": laps, "league": group["league"], "cars": cars, "size": size,
+                 "min_players": 2, "private": private, "members": members if private else None, "rated": False,
+                 "contact": None, "notice": None, "race_now": False, "owner": member}
         self.players.add(entry)
-        if self.players.get(eid) is None:
+        if self.players.get(eid) is None or self.admin.get(eid) is None:
             self.players.remove([eid])
             return 500, {"error": "the room could not be made"}, f"create: {eid} failed its check"
         self.players.made[member] = made + [now]
         self.queued[(eid, member)] = now        # the creator's own popup, as the site's Join
+        self.queued_seq[(eid, member)] = self.next_seq()    # v7.34 (#1227)
+        try:
+            self.update_cars(now)               # v7.19: MP refuses a "cars" room without its list
+        except OSError as x:
+            self.log(f"custom rooms: cars file not written: {x}")
         poll = member_news_poll(member)
         return 200, {"ok": True, "id": eid, "text": ROOM_QUEUED_TEXT_POLL if poll else ROOM_QUEUED_TEXT,
                      "close": poll}, \
-            (f"created {eid}: track {track}, {laps} lap(s), league {league}, size {size}, "
-             + (f"start {iso(start)}" if start else "when full") + (", private" if private else ""))
+            (f"created {eid}: track {track}, {laps} lap(s), group {cars} (pay league {group['league']}), "
+             f"size {size}, " + (f"start {iso(start)}" if start else "when full") + (", private" if private else ""))
 
     def close(self, member, entry_id, now, admin=False):
         """The creator's Close room (or an admin's delete): the entry leaves
@@ -10191,6 +11475,7 @@ class CustomRooms:
         self.players.remove([entry_id])
         for k in [k for k in self.queued if k[0] == entry_id]:
             del self.queued[k]
+            self.queued_seq.pop(k, None)
         return 200, {"ok": True}, f"closed {entry_id}" + (" (admin)" if admin else "")
 
     def room_view(self, e, now, names):
@@ -10198,7 +11483,8 @@ class CustomRooms:
         rooms = self.live_rooms(e["id"])
         state = "started" if self.started(e["id"]) else \
             "open" if any(r.get("state") == "open" for r in rooms) else "opening"
-        return {"id": e["id"], "name": e["name"], "league": e["league"], "class": self.class_name(e["league"], now),
+        return {"id": e["id"], "name": e["name"], "league": e["league"], "class": self.cars_label(e, now),
+                "cars": e.get("cars"), "group_name": group_title(e["cars"]) if e.get("cars") else None,  # v7.19
                 "track": e["track"], "track_name": names.get(e["track"]), "laps": e["laps"], "size": e["size"],
                 "open": e["open"], "start": e["start"], "private": e["private"], "state": state,
                 "players": max((len(r.get("members") or []) for r in rooms if r.get("state") in ("open", "started")),
@@ -10212,31 +11498,50 @@ class CustomRooms:
                 if e["private"] and e.get("owner") != member and member in (e["members"] or ()) and self.active(e, now)]
 
     def follow(self, member, now):
-        """v6.80 (#1109): (our league, entry id) a member's phone should be
-        served while they are headed for a room, else None. Car select shows
-        the league of the phone's last 10536 (field 32), and MP refuses a
-        car outside the room's league. In order: a room of the entry MP has
-        them in (open); their newest site Join (queued) for a room still
-        waiting; private rooms that list them, from 10 min before they open
-        until they start, when they all share one league. A public room
-        joined from the ROOMS tab can't be known in advance (the panel's
-        JOIN reaches no server); the panel says "pick X first" instead."""
+        """v6.80 (#1109): (our league, entry id, group) a member's phone
+        should be served while they are headed for a room, else None. Car
+        select shows the league of the phone's last 10536 (field 32), and MP
+        refuses a car outside the room's league. In order: a room of the
+        entry MP has them in (open); their newest site Join (queued) for a
+        room still waiting; private rooms that list them, from 10 min before
+        they open until they start, when they all share one league and
+        group. A public room joined from the ROOMS tab can't be known in
+        advance (the panel's JOIN reaches no server); the panel says "pick X
+        first" instead. v7.19 (#1532): group = the entry's "cars" (a shipped
+        PRR_ group; league is then its payout league) or None; the 10536
+        handler serves the group in fields 4-6 as for club rounds. Club
+        rounds stay with rr3_clubs' window(). v7.34 (#1227): after MP
+        takes a member out (a wrong car, 47), the room MP last seated them
+        in still comes before a site Join they queued before that seat
+        (they were joining that room), not after it; a Join queued after
+        the seat wins (a new choice)."""
         if not member or self.admin is None:
             return None
         for r in self.live_rooms():
             if r.get("state") == "open" and member in (r.get("members") or ()) and not r.get("round"):
                 e = self.admin.get(r.get("entry"))
+                if e is not None and e.get("round"):
+                    continue
                 lg = e["league"] if e else r.get("league")
                 if lg in range(1, OMP_LEAGUES_N + 1):
-                    return lg, str(r.get("entry"))
+                    return lg, str(r.get("entry")), (e.get("cars") if e else None)
+        self.live()                         # v7.34: self.held as of the live file
+        h = self.held.get(member)
+        he = self.admin.get(h[0]) if h else None
+        if he is not None and (he.get("round") or now >= self.window(he)[1] or self.started(h[0])):
+            he = None
         for (eid, m), _t in sorted(self.queued.items(), key=lambda x: -x[1]):
             e = self.admin.get(eid) if m == member else None
-            if e is not None and now < self.window(e)[1] and not self.started(eid):
-                return e["league"], eid
+            if e is not None and not e.get("round") and now < self.window(e)[1] and not self.started(eid):
+                if he is not None and h[1] > self.queued_seq.get((eid, m), 0) and h[0] != eid:
+                    break                   # v7.34: the room MP seated them in after this Join
+                return e["league"], eid, e.get("cars")
+        if he is not None:                  # v7.34 (#1227): taken out of it, still heading there
+            return he["league"], h[0], he.get("cars")
         priv = [e for e in self.entries() if e["private"] and not e.get("round") and member in (e["members"] or ())
                 and self.window(e)[0] - CUSTOM_FOLLOW_EARLY_S <= now < self.window(e)[1] and not self.started(e["id"])]
-        if priv and len({e["league"] for e in priv}) == 1:
-            return priv[0]["league"], priv[0]["id"]
+        if priv and len({(e["league"], e.get("cars")) for e in priv}) == 1:
+            return priv[0]["league"], priv[0]["id"], priv[0].get("cars")
         return None
 
     def queued_for(self, member, now):
@@ -10272,6 +11577,9 @@ ROOM_JOIN_TEXT = {                      # v6.64 (#1109): the last part of a room
 CUSTOM_ROOMS = [None]                   # CustomRooms, set by main() (--custom-rooms)
 CLUBS = [None]                          # v6.89 (#1269): rr3_clubs.Clubs, set by main() (--clubs)
 CLUBS_FILE = [None]                     # v6.89: its DirtyFile
+SESSIONS = [None]                       # v7.29 (#1524): rr3_sessions.Sessions, set by main() (--sessions)
+SESSIONS_FILE = [None]                  # v7.29: its DirtyFile
+SESSIONS_WRITE_S = 30
 CLUBS_WRITE_S = 30                      # v6.89: --clubs is written at most this often (and at the stop)
 CLUBS_READY_S = 3600                    # v6.89: the asset READY check runs this often (in the timer thread)
 CLUB_BEST_KEPT = 500                    # v6.89: best laps kept per track for a round's estimated length
@@ -10357,10 +11665,49 @@ def clubs_ctx(a, times, hidden, blocklist, schedule):
         tracks=tracks, tracks_out=tracks_out,
         usual_lap=usual_lap, floor=lambda t: FLOORS[0].omp_floor(t) if FLOORS[0] is not None else None,
         live_rooms=lambda k: CUSTOM_ROOMS[0].live_rooms(k) if CUSTOM_ROOMS[0] is not None else [],
-        primary=link_primary, site_host=SITE_HOST[0], log=print,
-        uptake=lambda: ASSET_UPTAKE[0].data if ASSET_UPTAKE[0] is not None else None,    # v7.10 (#1269 d19)
-        phones=link_group)
+        primary=link_primary, site_host=SITE_HOST[0], log=print, session_grid=club_session_grid,   # v7.29
+        session_cars=lambda key: SESSIONS[0].picks(key) if SESSIONS[0] is not None else {},       # v7.32
+        uptake=lambda: ASSET_UPTAKE[0].data if ASSET_UPTAKE[0] is not None else None)    # v7.10; v7.18: ship only
 ASSETS_READY = [False]                  # v6.89: the newest asset list is READY (--asset-uptake-report's rule)
+
+
+def club_session_grid(key, drivers, entrants):
+    """v7.29 (#1524): a championship round's grid from its Qualy times
+    (rr3_sessions), else the drivers as they are."""
+    ss = SESSIONS[0]
+    cfg = ss.get(key, time.time()) if ss is not None else None
+    if cfg is None:
+        return list(drivers)
+    return ss.grid(dict(cfg, drivers=list(drivers), registered=entrants,
+                        rest_order=list(drivers)))      # v7.45: no qualy time = the club's grid order (clubs v1.11)
+
+
+def sessions_ctx(times, hidden, blocklist):
+    """v7.29 (#1524): rr3_sessions.Ctx for CC (after clubs_ctx)."""
+    cl = CLUBS[0]
+
+    def name(m):
+        h = hidden()
+        if h is not None and m in h:
+            return NAME_HIDDEN
+        return times.display_name(times.by_member.get(m, "")) if m else "server"
+
+    def rating(m):
+        r = OMP_RATINGS[0]
+        return r.rating(m, "on") if r is not None and r.mode_at(time.time()) == "on" else None
+    return rr3_sessions.Ctx(
+        name=name, is_staff=lambda m: is_admin(times, m), blocked=lambda m: bool(blocklist and blocklist.member(m)),
+        runs_ok=session_build_ok, primary=link_primary, rating=rating,
+        build_ok=club_build_ok,                                                  # v7.32 (decision 24)
+        car_name=lambda car: ((cl.ctx.car_pr.get(car) if cl is not None else None) or (f"Car {car}",))[0],
+        floor=lambda t: FLOORS[0].omp_floor(t) if FLOORS[0] is not None else None, usual_lap=usual_lap,
+        tracks=cl.ctx.tracks if cl is not None else {},
+        group_ok=(lambda k: cl.group_ready(k)) if cl is not None else (lambda k: (False, "clubs are off")),
+        group_cars=lambda k: set((OMP_GROUPS[0] or {}).get(k) or []) or None,
+        pay=(lambda k: cl.pay(k)) if cl is not None else (lambda k: 1),
+        live_rooms=lambda k: CUSTOM_ROOMS[0].live_rooms(k) if CUSTOM_ROOMS[0] is not None else [],
+        link=lambda k, now: CUSTOM_ROOMS[0].link(k, now) if CUSTOM_ROOMS[0] is not None else None,
+        club_sessions=lambda now: cl.session_cfgs(now) if cl is not None else [], log=print)
 
 
 def repo_table(path, name):
@@ -10557,7 +11904,7 @@ class OmpRatings:
                 "players": {str(m): v for m, v in sorted(self.tables[which].items())}}
         tmp = path + ".tmp"
         with open(tmp, "w", encoding="utf-8") as f:
-            json.dump(data, f, indent=1, sort_keys=True)
+            f.write(json.dumps(data, indent=1, sort_keys=True))     # v7.43 (#1673): dumps, one write
         os.replace(tmp, path)
 
     def mode_at(self, now):
@@ -10688,7 +12035,9 @@ def ghost_top_report(ghosts_dir, times_path, members_path, usernames_path, untru
     the start re-check (Times.recheck_t9) would release; and how many
     ghosts each hold threshold (1-10 s) would hold. untrusted: banned,
     blocked and tester members (never a baseline). The ghost index is read,
-    never written (top speeds computed here are not kept). No player keys."""
+    never written (top speeds computed here are not kept). No player keys. v7.30 (#1629 B):
+    the pools come from one Ghosts.top_groups pass, not one index pass per
+    ghost."""
     def load(path, default):
         try:
             with open(path, encoding="utf-8") as f:
@@ -10722,6 +12071,11 @@ def ghost_top_report(ghosts_dir, times_path, members_path, usernames_path, untru
         trusted, {}, None
     want = [k for k, v in g.ghosts.items() if isinstance(v, dict) and v.get("lap_ms")
             and (event is None or k.rpartition("_")[2] == str(event))]
+    # v7.30 (#1629 B): the trusted tops per car and event in one pass over the index (as
+    # Times.recheck_t9), not one top_tops pass per ghost (event 61268: ~7,000 passes, hours)
+    cars = {g.ghosts[k].get("car") for k in want}
+    pool = g.top_groups(cars)
+    bases = {car: g.top_bases({ev: [t for _k, t in rows] for ev, rows in evs.items()}) for car, evs in pool.items()}
     groups, flagged, measured, aboves = {}, [], 0, []
     t9 = dict(checked=0, released=0, cleared=0, kept=0)     # v6.96: the start re-check, read-only
     for k in sorted(want):
@@ -10729,7 +12083,8 @@ def ghost_top_report(ghosts_dir, times_path, members_path, usernames_path, untru
         m, _, ev = k.rpartition("_")
         if not (m.isdigit() and ev.isdigit()):
             continue
-        c = g.top_check(k, int(ev), v.get("car"))
+        c = g.top_check(k, int(ev), v.get("car"), groups=pool.get(v.get("car"), {}),
+                        bases=bases.get(v.get("car"), {}))
         if c is None:
             continue
         measured += 1
@@ -10753,18 +12108,19 @@ def ghost_top_report(ghosts_dir, times_path, members_path, usernames_path, untru
              f"{t9['cleared']} lose t9 (held for another code too), {t9['kept']} keep t9"]
     shown = sorted({(ev, car) for _m, ev, v, _c in flagged for car in [v.get("car")]}
                    | (set(groups) if event is not None else set()))
+    g.trusted = trusted_v637                                # v7.30 (#1629 B): one pass for v6.37's pools too
+    pool_v637 = g.top_groups({car for _ev, car in shown})
+    g.trusted = trusted
     for ev, car in shown:
         c = groups.get((ev, car))
         if c is None:
             continue
-        g.trusted = trusted_v637
-        old = g.top_tops(car, ev).get(ev, [])
-        g.trusted = trusted
+        old = [t for _k, t in pool_v637.get(car, {}).get(ev, ())]
         was = (f"v6.37's baseline (median, held left out): {statistics.median(old):.2f} m/s of {len(old)}, "
                f"limit {GHOST_TOP_OVER * statistics.median(old):.2f}" if len(old) >= GHOST_TOP_MIN
                else f"v6.37's baseline (median, held left out): fewer than {GHOST_TOP_MIN} on the event")
         if c["scope"] == "event":
-            tops = g.top_tops(car, ev).get(ev, [])
+            tops = [t for _k, t in pool.get(car, {}).get(ev, ())]
             b = ghost_top_base(tops)
             lines.append(f"event {ev} car {car}: {len(tops)} trusted ghost(s), {GHOST_TOP_PCT * 100:.0f}th "
                          f"percentile top speed {b:.2f} m/s ({b * 3.6:.0f} km/h), limit "
@@ -10790,6 +12146,101 @@ def ghost_top_report(ghosts_dir, times_path, members_path, usernames_path, untru
 
 ENTRY_OVERS = (0.02, 0.03, 0.04, 0.05, 0.08, 0.10)     # v7.09: the --entry-report threshold table
 ENTRY_MINS = (1.0, 2.0, 3.0)
+
+
+def read_username_history(f):
+    """v7.14 (#1495): the lines of an open --username-history file, by
+    member, file order (bad lines skipped)."""
+    out = {}
+    for line in f:
+        try:
+            r = json.loads(line)
+        except ValueError:
+            continue
+        if isinstance(r, dict) and isinstance(r.get("member"), int) and not isinstance(r["member"], bool):
+            out.setdefault(r["member"], []).append(r)
+    return out
+
+
+def username_periods(lines):
+    """v7.14 (#1495): a member's history lines as the names they showed:
+    [{"name", "from" (date or null), "until" (date; null = still shown),
+    "chosen" when it differs}], oldest first."""
+    out = []
+    for r in lines:
+        if out and out[-1]["until"] is None:
+            out[-1]["until"] = r.get("date")
+        if r.get("to"):
+            p = {"name": r["to"], "from": r.get("date"), "until": None}
+            if r.get("chosen"):
+                p["chosen"] = r["chosen"]
+            out.append(p)
+    return out
+
+
+def username_lookup(history, name):
+    """v7.14 (#1495): every member who ever showed name (case ignored; a
+    name the player typed but was shown with a suffix counts too): [{"member",
+    "periods": [the matching periods]}], lowest member first."""
+    low = name.lower()
+    out = []
+    for m in sorted(history):
+        ps = [p for p in username_periods(history[m])
+              if p["name"].lower() == low or str(p.get("chosen", "")).lower() == low]
+        if ps:
+            out.append({"member": m, "periods": ps})
+    return out
+
+
+def username_history_report(path, query="", members_path=None, usernames_path=None):
+    """--username-history-report (v7.14, #1495): read-only. query: a member
+    id (every line), a name (who ever showed it) or "" (every member who
+    showed more than one name, most names first). No player keys."""
+    def load(p, default):
+        try:
+            with open(p, encoding="utf-8") as f:
+                return json.load(f)
+        except (OSError, ValueError, TypeError):
+            return default
+    try:
+        with open(path, encoding="utf-8") as f:
+            history = read_username_history(f)
+    except OSError as e:
+        return f"username history: {e}"
+    usernames = load(usernames_path, {}) if usernames_path else {}
+    current = {m: usernames.get(k, "") for k, m in (load(members_path, {}).get("members", {}).items()
+                                                    if members_path else ())}
+
+    def who(m):
+        return f"member {m} (now {current.get(m) or '(no username)'})"
+
+    def period(p):
+        chosen = f" [typed {p['chosen']}]" if p.get("chosen") else ""
+        return f"{p['name']}{chosen} {p['from'] or '?'} .. {p['until'] or 'now'}"
+    query = (query or "").strip()
+    if query.isdigit():
+        m = int(query)
+        lines = history.get(m, [])
+        out = [f"{who(m)}: {len(lines)} line(s)"]
+        for r in lines:
+            seed = " (seed)" if r.get("seed") else ""
+            chosen = f" [typed {r['chosen']}]" if r.get("chosen") else ""
+            out.append(f"  {r.get('date') or '?'}  {r.get('from') if r.get('from') is not None else '-'}"
+                       f" -> {r.get('to') or '(none)'}{chosen}{seed}")
+        return "\n".join(out)
+    if query:
+        found = username_lookup(history, query)
+        out = [f"name {query}: {len(found)} member(s)"]
+        for x in found:
+            out.append(f"  {who(x['member'])}: " + "; ".join(period(p) for p in x["periods"]))
+        return "\n".join(out)
+    many = sorted(((len(username_periods(ls)), m) for m, ls in history.items()), key=lambda t: (-t[0], t[1]))
+    many = [(n, m) for n, m in many if n > 1]
+    out = [f"username history: {sum(len(ls) for ls in history.values())} line(s), {len(history)} member(s), "
+           f"{len(many)} with more than one name"]
+    for n, m in many:
+        out.append(f"  {who(m)}, {n} names: " + " -> ".join(p["name"] for p in username_periods(history[m])))
+    return "\n".join(out)
 
 
 def entry_report(ghosts_dir, times_path, members_path, usernames_path, untrusted=(), event=None, top=30):
@@ -11441,7 +12892,7 @@ class OmpStore:
         os.makedirs(os.path.dirname(os.path.abspath(self.open_path)), exist_ok=True)
         tmp = self.open_path + ".tmp"
         with open(tmp, "w", encoding="utf-8") as f:
-            json.dump(self.open, f, indent=1)
+            f.write(json.dumps(self.open, indent=1))     # v7.43 (#1673)
         os.replace(tmp, self.open_path)
 
     def append(self, rec):
@@ -11565,7 +13016,7 @@ class OmpStore:
         return r[:3] + (True,) if r else None
 
     def started(self, week, rows, match, track, laps, now, sender=None, member=None, selector=False, sent=None,
-                contact=False, classes=None, room=None, merge=None, class_laps=None):
+                contact=False, classes=None, room=None, merge=None, class_laps=None, session=None):
         """StartMatch rows [(value, car)]: open the match unless this roster
         already has it open (the room's other phones). A request whose own
         slot isn't the asking member is not stored (member None = not
@@ -11615,7 +13066,8 @@ class OmpStore:
                                          if room and room.get("round") and CLUBS[0] is not None
                                          and CLUBS[0].settle_plan(room["id"], now) else {}),
                                       **({"room": room["id"], "room_name": room.get("name"),         # v6.60 (#1109)
-                                          "room_private": bool(room.get("private"))} if room else {})),
+                                          "room_private": bool(room.get("private"))} if room else {}),
+                                      **({"session": session[0], "phase": session[1]} if session else {})),  # v7.29
                                  members, now)                                                       # v5.79 (#263)
         if sent is not None and sender is not None:          # v5.93 (#638 S3)
             self.car_sent(self.open[k], sender, "start", sent)
@@ -11778,6 +13230,8 @@ class OmpStore:
             return f"match {m['id']} dropped: no reports"
         if m.get("selector"):           # v5.98 (#689): opened before v5.98; selector races are not kept
             return f"match {m['id']} dropped: Race Selector room (#689)"
+        if m.get("session"):            # v7.29 (#1524 S6): Practice and Qualy runs: never on results or ratings
+            return f"match {m['id']} dropped: session {m['session']} {m.get('phase')} run"
         players = []
         for value, car in m["starters"]:
             status, ms, n, code = self.resolve(m, value)
@@ -11820,6 +13274,12 @@ class OmpStore:
                 own = [x[1] for x in m["reports"].get(str(v), []) if x[0] == v]
                 seen = [x[1] for rows_ in m["reports"].values() for x in rows_ if x[0] == v]
                 q["club_code"] = (own or seen or [0])[0]
+            if m.get("room"):               # v7.44 (#1269): a room race's own status-2 row with a time: the
+                v = q["value"]              # game's 30 s countdown cut the car off (rr3_clubs.result_rows)
+                mine = next((x for x in m["reports"].get(str(v), []) if x[0] == v), None)
+                if (mine and mine[1] == OMP_ST_LEFT and isinstance(mine[2], int)
+                        and omp_time_ok(mine[2], self.laps_of(m, v))):
+                    q["cut_ms"] = mine[2]
             del q["value"], q["code"], q["how"]
         rec = dict(id=m["id"], week=m["week"], track=m["track"], laps=m["laps"], league=m.get("league"),
                    started=m["started"], settled=int(now), settled_by=how, ranked=False, players=players)
@@ -11861,6 +13321,8 @@ class OmpStore:
             rec["round"] = True
         self.append(rec)
         cnote = CLUBS[0].on_record(rec, now) if m.get("round_settle") and CLUBS[0] is not None else ""   # v6.89
+        if not cnote and rec.get("room") and SESSIONS[0] is not None:      # v7.29 (#1524): a one-off session's race
+            cnote = SESSIONS[0].on_record(rec, now)
         return (f"match {rec['id']} settled ({how}): " + (f"{cnote}; " if cnote else "")
                 + ", ".join(f"{q['member'] or 'guest'} {q['position']} {q['status']}{why[i]}"
                             for i, q in enumerate(players)) + (f"; {rated}" if rated else "")
@@ -11996,6 +13458,7 @@ class OmpLaps:
     def __init__(self, path=None, log=print):
         self.path, self.log = path, log
         self.pos, self.rooms, self.bad = 0, {}, 0
+        self.on_session = None              # v7.29 (#1524): f(row) for rows of session runs
 
     def poll(self, now=None):
         if not self.path:
@@ -12022,6 +13485,10 @@ class OmpLaps:
                     r["first_t"] = int(x["t"])          # v6.30 (#891): find() before any launch
                 if x.get("round"):
                     r["round"] = str(x["round"])        # v6.89 (#1269): a club round's rows, kept longer
+                if x.get("session") and x.get("phase") in rr3_sessions.RUNS and self.on_session is not None:
+                    note = self.on_session(x)           # v7.29 (#1524): Practice and Qualy times
+                    if note:
+                        self.log(note)
                 r["members"] = sorted(int(v) for v in x["members"])
                 r["players"].setdefault(int(x["member"]), []).append(x)
             except (ValueError, KeyError, TypeError):
@@ -12129,11 +13596,13 @@ OMP_LAPS = [OmpLaps()]                  # replaced by main() (--mp-laps)
 REPLAY_ID_RE = re.compile(r"\d{8}-\d{6}-\d{1,9}")
 REPLAY_SCAN_S = 10.0                    # the replay folder is listed again at most this often
 REPLAY_CACHE_WRITE_S = 60.0             # v7.05 (#1413 F6): --replays-cache is written at most this often
+REPLAY_CACHE_FORMAT = 2                 # v7.23 (#1565): summaries carry "private"; a format 1 file is read again
 REPLAY_RAW_MAX = 32 * 1024 * 1024       # a replay file unpacks to at most this (MP writes ~0.2 MB a race)
 REPLAY_CACHE_N = 8                      # decoded replays kept in memory
 REPLAY_OUTLINE_MAX = 600                # points in a track outline
 REPLAY_PAGE_DEFAULT, REPLAY_PAGE_MAX = 20, 50
 REPLAY_HEADERS = {"Cache-Control": "max-age=300", "X-Robots-Tag": "noindex"}
+TRACKLINE_HEADERS = {"Cache-Control": "max-age=86400", "X-Robots-Tag": "noindex"}   # v7.24 (#1565)
 REPLAY_POS = struct.Struct("<iihhhhhhhBQ")   # msg 12's body (analysis/omp-replays.md section 8)
 
 
@@ -12311,7 +13780,11 @@ class ReplayIndex:
         except (OSError, ValueError) as e:
             self.log(f"replays: cache {p} not read ({type(e).__name__}); every file is read again")
             return
-        if not isinstance(d, dict) or d.get("format") != 1 or d.get("folder") != os.path.abspath(self.folder) \
+        if isinstance(d, dict) and d.get("format") != REPLAY_CACHE_FORMAT:     # v7.23: no "private" in format 1
+            self.log(f"replays: cache {p} is format {d.get('format')}, not {REPLAY_CACHE_FORMAT}; "
+                     "every file is read again")
+            return
+        if not isinstance(d, dict) or d.get("folder") != os.path.abspath(self.folder) \
                 or not isinstance(d.get("files"), dict):
             self.log(f"replays: cache {p} is not this folder's; every file is read again")
             return
@@ -12345,7 +13818,7 @@ class ReplayIndex:
             files[path] = [mtime, size, None if e is None else {k: v for k, v in e.items() if k != "path"}]
         t = time.monotonic()
         try:
-            out = json.dumps({"format": 1, "folder": os.path.abspath(self.folder), "files": files},
+            out = json.dumps({"format": REPLAY_CACHE_FORMAT, "folder": os.path.abspath(self.folder), "files": files},
                              separators=(",", ":"))
             os.makedirs(os.path.dirname(os.path.abspath(self.cache_path)), exist_ok=True)
             tmp = self.cache_path + ".tmp"
@@ -12367,7 +13840,8 @@ class ReplayIndex:
         members = tuple(sorted(p["member"] for p in players if isinstance(p.get("member"), int)))
         return {"id": h["id"], "path": path, "start": int(h.get("start") or 0), "launch": launch,
                 "event": h.get("event"), "league": h.get("league"), "members": members,
-                "players": players, "samples": sum(1 for r in recs if r[0] == 12)}
+                "players": players, "samples": sum(1 for r in recs if r[0] == 12),
+                "private": h.get("private") is True}        # v7.23 (#1565): an invite room's race, not listed
 
     def for_record(self, rec):
         """The race id of a settled OMP record (same member ids, launch
@@ -12397,7 +13871,9 @@ class ReplayIndex:
         return best[1] if best else None
 
     def page(self, query):
-        """Entries newest first: (entries, next offset or None)."""
+        """Entries newest first: (entries, next offset or None). v7.23
+        (#1565 part 3): private races are left out (and out of the
+        paging); replay/<id> and the race head still give them."""
         self.refresh()
         try:
             offset = max(int(query.get("offset", ["0"])[0]), 0)
@@ -12407,7 +13883,8 @@ class ReplayIndex:
             limit = min(max(int(query.get("limit", [str(REPLAY_PAGE_DEFAULT)])[0]), 1), REPLAY_PAGE_MAX)
         except ValueError:
             limit = REPLAY_PAGE_DEFAULT
-        allx = sorted(self.entries.values(), key=lambda e: (e["start"], e["id"]), reverse=True)
+        allx = sorted((e for e in self.entries.values() if not e.get("private")),
+                      key=lambda e: (e["start"], e["id"]), reverse=True)
         return allx[offset:offset + limit], (offset + limit if offset + limit < len(allx) else None)
 
     def decode(self, rid):
@@ -12463,13 +13940,18 @@ class ReplayIndex:
     def outline(slots):
         """A track line for the page: the shortest full lap of any car
         (between two node wraps), else the longest path; at most
-        REPLAY_OUTLINE_MAX points, [[x, y], ...] in decimetres."""
+        REPLAY_OUTLINE_MAX points, [[x, y], ...] in decimetres. A stretch
+        with a backward wrap in it (the car rolled back over the line and
+        crossed again) is no lap (v7.22: it made a few metres the outline)."""
         best = None
         for c in slots.values():
             n = c["n"]
             top = max(n) if n else 0
             wraps = [i for i in range(1, len(n)) if n[i - 1] - n[i] > top / 2]
+            backs = [i for i in range(1, len(n)) if n[i] - n[i - 1] > top / 2]
             for a, b in zip(wraps, wraps[1:]):
+                if any(a < k < b for k in backs):
+                    continue
                 if best is None or c["t"][b] - c["t"][a] < best[0]:
                     best = (c["t"][b] - c["t"][a], c, a, b + 1)
         if best is None:
@@ -12485,6 +13967,30 @@ class ReplayIndex:
 REPLAYS = [ReplayIndex()]               # replaced by main() (--replays)
 
 
+def track_lines_from_args(a, log):
+    """v7.24 (#1565): TrackLines from --track-lines and --clubs-track-names,
+    each falling back to the repo's table when its data/ copy is missing.
+    v7.25: the start log names the files read, and a missing file given
+    on the command line is said so (the repo's table is read instead)."""
+    if a.track_lines == "off":
+        log("track lines: off (--track-lines off)")
+        return TrackLines()
+    here = os.path.dirname(os.path.abspath(__file__))
+    repo = os.path.normpath(os.path.join(here, "..", "tables"))
+
+    def pick(path, name, flag):
+        if path and os.path.exists(path):
+            return path, path
+        alt = os.path.join(repo, name)
+        if path and os.path.abspath(path) != os.path.join(here, "data", name):     # given on the command line
+            return alt, f"{alt} (WARNING: {flag} {path} given but missing; the repo's table instead)"
+        return alt, f"{alt} ({path or flag} missing: the repo's table)"
+    lines, lines_note = pick(a.track_lines, "track-lines.csv", "--track-lines")
+    names, names_note = pick(getattr(a, "clubs_track_names", ""), "track-names.csv", "--clubs-track-names")
+    log(f"track lines: reading {lines_note}; track ids from {names_note}")
+    return TrackLines(lines, names, log)
+
+
 def replay_person(p, times, store, hidden):
     """A replay player's public name and pid: by member id as everywhere
     on the site (#359 Names), "Guest" without one; never the member id."""
@@ -12494,7 +14000,9 @@ def replay_person(p, times, store, hidden):
 
 def replays_answer(what, query, index, times, store, hidden, track_names, car_names):
     """GET /prr/api/replays?offset=&limit= and /prr/api/replay/<id> (v5.99,
-    #691, public: Tom 2026-11-12). Returns (status, headers, body, log)."""
+    #691, public: Tom 2026-11-12). v7.23 (#1565): the list leaves private
+    races out; replay/<id> answers them ("private": true). Returns
+    (status, headers, body, log)."""
     if what == "replays":
         rows, nxt = index.page(query)
         out = []
@@ -12529,6 +14037,7 @@ def replays_answer(what, query, index, times, store, hidden, track_names, car_na
                        **class_fields(rec, r))      # v6.22 (#327)
         players.append(row)
     body = {"id": rid, "date": utc_date(e["start"] / 1000), "event": e["event"],
+            "private": bool(e.get("private")),                      # v7.23 (#1565)
             "match": rec["id"] if rec else None, "track": rec["track"] if rec else None,
             "track_name": track_names.get(rec["track"]) if rec else None, "laps": rec["laps"] if rec else None,
             "players": players, "units": {"t": "ms after the start lights", "x": "dm", "y": "dm",
@@ -12539,16 +14048,120 @@ def replays_answer(what, query, index, times, store, hidden, track_names, car_na
     return 200, dict(REPLAY_HEADERS), body, f"replay {rid}: {sum(len(v['t']) for v in data['slots'].values())} samples"
 
 
+class TrackLines:
+    """v7.24 (#1565 part 2): each layout's node line and road edges from
+    tables/track-lines.csv (rr3_track_lines.py v1: layout, node, x, y,
+    left_x, left_y, right_x, right_y in replay dm), and track id -> layout
+    from tables/track-names.csv. Read once at start; a missing or broken
+    file leaves no lines (logged), so every id answers 404.
+    v7.25: each layout is kept only as its answer's JSON bytes, built at
+    load without the closing brace; answer() adds "track" (about 2 MB
+    for 60 layouts instead of about 13 MB of lists)."""
+
+    UNITS = {"x": "dm", "y": "dm", "node": "index = the replay's n; 0 = the lap line"}
+
+    def __init__(self, lines_path=None, names_path=None, log=print):
+        self.layouts, self.ids = {}, {}         # layout -> (nodes, JSON bytes without "}")
+        if not lines_path:
+            return
+        try:
+            with open(lines_path, newline="") as f:
+                rows = {}
+                for r in csv.DictReader(f):
+                    rows.setdefault(r["layout"], []).append(
+                        (int(r["node"]), [int(r["x"]), int(r["y"])], [int(r["left_x"]), int(r["left_y"])],
+                         [int(r["right_x"]), int(r["right_y"])]))
+            layouts = {}
+            for lay, pts in rows.items():
+                pts.sort(key=lambda p: p[0])
+                if [p[0] for p in pts] != list(range(len(pts))):
+                    log(f"track lines: {lay}: nodes not 0..{len(pts) - 1}, left out")
+                    continue
+                body = json.dumps({"layout": lay, "nodes": len(pts), "units": self.UNITS,
+                                   "line": [p[1] for p in pts], "left": [p[2] for p in pts],
+                                   "right": [p[3] for p in pts]}, separators=(",", ":")).encode()
+                layouts[lay] = (len(pts), body[:-1])
+            del rows
+            ids = {}
+            with open(names_path, newline="") as f:
+                for r in csv.DictReader(f):
+                    if (r.get("track_id") or "").isdigit() and r.get("layout"):
+                        ids[int(r["track_id"])] = r["layout"]
+        except (OSError, KeyError, ValueError) as ex:
+            log(f"track lines: {lines_path} / {names_path} not read ({type(ex).__name__}: {ex}): none")
+            return
+        self.layouts, self.ids = layouts, ids
+        n = sum(1 for lay in self.ids.values() if lay in self.layouts)
+        size = sum(len(b) for _n, b in self.layouts.values())
+        log(f"track lines: {len(self.layouts)} layouts ({size // 1024} KB), {n} of {len(self.ids)} track ids "
+            f"have one")
+
+    def layout(self, track):
+        """(layout, nodes) for a track id with a line, else None."""
+        lay = self.ids.get(track)
+        got = self.layouts.get(lay)
+        return (lay, got[0]) if got else None
+
+    def answer(self, track):
+        """The public body for one track id as JSON bytes, or None without
+        a line."""
+        got = self.layouts.get(self.ids.get(track))
+        if got is None:
+            return None
+        return got[1] + b',"track":%d}' % track
+
+
+TRACK_LINES = [TrackLines()]            # replaced by main() (--track-lines)
+
+
+def trackline_answer(what):
+    """GET /prr/api/trackline/<track_id> (v7.24, #1565 part 2, public).
+    Returns (status, headers, body, log).
+    v7.25: the body is prebuilt JSON bytes (web_answer's raw-bytes path,
+    as for the clubs .ics feed), so the Content-Type is set here."""
+    track = int(what[len("trackline/"):])
+    data = TRACK_LINES[0].answer(track)
+    if data is None:
+        return 404, dict(TRACKLINE_HEADERS), {"error": "no track line"}, f"track {track}: no line"
+    lay, nodes = TRACK_LINES[0].layout(track)
+    return 200, dict(TRACKLINE_HEADERS, **{"Content-Type": "application/json"}), data, \
+        f"track {track}: {lay}, {nodes} nodes"
+
+
+TRACK_TABLE = [{}]                      # v7.26 (#1302): {track id: name} from track-names.csv (main())
+
+
+def load_track_table(path):
+    """v7.26 (#1302): {track id: name} from tables/track-names.csv, named as
+    clubs name them (rr3_clubs.track_label: "Red Bull Ring GP (morning)").
+    Every row, online or not. {} when the file is missing."""
+    return {t: rr3_clubs.track_label(row) for t, row in rr3_clubs.load_track_names(path).items()}
+
+
 def track_names(cfg):
     """{track id: name} from the OMP schedule's races (every event), for
-    the site (v5.47, #360): the name without its "(file)" part. The game
-    data holds no other id -> name table the server can read."""
+    the site (v5.47, #360): the name without its "(file)" part. v7.26
+    (#1302): then TRACK_TABLE (track-names.csv) for every id the schedule
+    doesn't name (a race without "name", a room or selector race on a
+    track outside the schedule), so the site doesn't show "Track N"."""
     out = {}
     for ev in ([cfg] + list(cfg.get("_events") or [])) if cfg else []:
         for r in all_event_races(ev):                   # v6.45: league_races too
             if isinstance(r, dict) and r.get("name") and "track" in r:
                 out.setdefault(r["track"], re.sub(r"\s*\(.*\)\s*$", "", str(r["name"])) or str(r["name"]))
+    for t, name in TRACK_TABLE[0].items():              # v7.26 (#1302)
+        out.setdefault(t, name)
     return out
+
+
+def unnamed_tracks(cfg):
+    """v7.26 (#1302): schedule track ids that track_names() can't name."""
+    if not cfg:     # v7.28 (#1607): no schedule (no --omp), nothing to name
+        return []
+    names = track_names(cfg)
+    return sorted({r["track"] for ev in ([cfg] + list(cfg.get("_events") or [])) if cfg
+                   for r in all_event_races(ev) if isinstance(r, dict) and isinstance(r.get("track"), int)
+                   and r["track"] not in names})
 
 
 def load_car_names(path):
@@ -13000,6 +14613,9 @@ def news_room_reply(member, build, ios, friends, owner_name, now=None):
     if CUSTOM_ROOMS[0] is not None and member:      # v6.60 (#1109): custom room notices
         its, info = CUSTOM_ROOMS[0].news_items(member, now, build, ios, poll)    # v6.64: per build
         add(NEWS_CATEGORIES if its else [], its, info)
+    if SESSIONS[0] is not None and member and member < GUEST_VALUE:     # v7.29 (#1524): session popups
+        its, info = SESSIONS[0].news_items(link_primary(member), now, popup_item)
+        add(NEWS_CATEGORIES if its else [], its, info)
     if friends:
         its, info = invite_news_items(member, owner_name, now, build, ios)
         add(NEWS_CATEGORIES if its else [], its, info)
@@ -13279,26 +14895,36 @@ class RaceTeamsTest:
 #   10725 check name (0xfb3328, no RT id): u32 name error, u32 tag error
 #     (0 = ok), name, tag;
 #   10670 create (0xfb3a80): RT id, result (0 ok, 1 name taken, 2 tag taken,
-#     3 other), then on 0: team id, type, name, tag, motto, description, 0.
+#     3 other), then on 0: team id, type, name, tag, motto, description and
+#     the 10675 tail (v7.15; was one 0).
 #     The request's u32 after the 4 strings is the type (0 public, 1 private;
 #     v6.92, seen on the box: was read as "public" in v6.71);
 #   10671 join (0xfb5434): RT id, error (0 ok, 1 already in a team, 2 full,
-#     3 other, 8 private), team id, then on 0: type, 4 str, 0, 0;
+#     3 other, 8 private), team id, then on 0: type, 4 str, the 10675 tail
+#     (v7.15; was 0, 0);
 #   10674 leave (0xfb6364): RT id, 0, "", 0, result 0;
 #   10675 team info (0xfb0e00 own, 0xfafcac, 0xfb1c40): RT id, status 1,
-#     team id, type, 4 str, 4 u32, str, 5 u32; status 0 = not in a team;
+#     team id, type, 4 str, then the tail (v7.15, analysis 8.2): leader id,
+#     bool 0, rank (-1 = "-"), team score 0, str "", private (1/0), created,
+#     activity 2, personal total 0, goal id -1; status 0 = not in a team.
+#     Request: RT id, region, team id (-1 = own); the view-team popup sends
+#     4 words, RT id, region, goal id, team id (v7.15: team = word 3);
 #   10672 members (0xfb2180, 0xfb73a0, 0xfb7be0): RT id, team id, N,
-#     N x (RT id, CC id, name, 4 empty str, 4 u32);
+#     N x (RT id, CC id, name, 4 empty str, u32 score 0, bool leader,
+#     u32 level 0, bool pending 0; v7.15 sends leader);
 #   10682 edit (0xfb2ef8): RT id (request: team id, motto, description, u32
 #     type); 10726 max members (0xfb8670): RT id, max, max.
 # The string order (name, tag, motto, description; the list's description
-# before motto) and every u32 after the strings are inferred; they are 0.
-# Wall, invites, join requests and kick stay unanswered.
+# before motto) was confirmed in game (2026-12-02).
+# Invites, join requests and kick stay unanswered.
 RACE_TEAMS = [None]             # RaceTeams, or None
 RT_TEAM_TYPES = (10669, 10670, 10671, 10672, 10674, 10675, 10682, 10725, 10726)
 RT_FIRST_TEAM = 1000
 RT_MAX_MEMBERS = 20
 RT_LIST_MAX = 50                # teams per 10669 answer
+RT_NO_RANK = 0xFFFFFFFF         # v7.15: 10675 rank -1 = "-" (0 shows "#1")
+RT_NO_GOAL = 0xFFFFFFFF         # v7.15: 10675 goal id of the personal total: none
+RT_ACTIVE = 2                   # v7.15: 10675 activity, 2 = "ACTIVE" (no activity rule, Tom 2026-12-07)
 RT_NAME_MAX = 24                # characters
 RT_TAG_MAX = 5
 RT_FIELD_MAX = 200              # motto, description
@@ -13504,7 +15130,7 @@ class RaceTeamWall:
     def save(self):
         tmp = self.path + ".tmp"
         with open(tmp, "w", encoding="utf-8") as f:
-            json.dump(self.data, f, indent=1, sort_keys=True, ensure_ascii=False)
+            f.write(json.dumps(self.data, indent=1, sort_keys=True, ensure_ascii=False))     # v7.43 (#1673)
         os.chmod(tmp, 0o644)
         os.replace(tmp, self.path)
         st = os.stat(self.path)
@@ -13700,7 +15326,7 @@ class RaceTeams:
     def save(self):
         tmp = self.path + ".tmp"
         with open(tmp, "w", encoding="utf-8") as f:
-            json.dump(self.data, f, indent=1, sort_keys=True, ensure_ascii=False)
+            f.write(json.dumps(self.data, indent=1, sort_keys=True, ensure_ascii=False))     # v7.43 (#1673)
         os.chmod(tmp, 0o644)
         os.replace(tmp, self.path)
         st = os.stat(self.path)
@@ -13722,10 +15348,17 @@ class RaceTeams:
         return (blob.string(t["name"]) + blob.string(t["tag"]) + blob.string(t["motto"])
                 + blob.string(t["description"]))
 
-    def info(self, rt, tid, t):
-        """10675 status 1 (also the tail of 10670 / 10671 after their codes)."""
-        return (blob.u32(rt, 1, tid, self.kind(t)) + self.strings(t) + blob.u32(0, 0, 0, 0) + blob.string("")
-                + blob.u32(0, 0, 0, 0, 0))
+    def tail(self, t):
+        """v7.15: the 10675 status-1 tail after the 4 strings, also sent by
+        10670 and 10671 (analysis/race-teams.md 8.2): leader id (the phone's
+        IsRaceTeamOwner), bool 0, rank -1, team score 0, str "", private,
+        created, activity, personal total 0, its goal id -1. Bools are u32."""
+        return (blob.u32(t["leader"], 0, RT_NO_RANK, 0) + blob.string("")
+                + blob.u32(self.kind(t), t["created"], RT_ACTIVE, 0, RT_NO_GOAL))
+
+    def info(self, rt, tid, t, code=1):
+        """10675 status 1; code 0 = the 10670 / 10671 ok reply (same layout)."""
+        return blob.u32(rt, code, tid, self.kind(t)) + self.strings(t) + self.tail(t)
 
     def taken(self, name, tag, skip=None):
         """(name taken, tag taken), case-insensitive."""
@@ -13790,7 +15423,9 @@ class RaceTeams:
                         + blob.u32(self.kind(v), len(v["members"]), self.data["max_members"]))
             return out, f"{what}: {len(rows)} team(s)" + (f" for {search!r}" if search else "")
         if t == 10675:
-            want = vals[2] if len(vals) >= 3 else RT_OWN_TEAM
+            # v7.15: the view-team popup sends 4 words (RT id, region, goal id, team id);
+            # the others 3 (RT id, region, team id; the post-race one a goal id there)
+            want = vals[3] if len(vals) >= 4 else vals[2] if len(vals) >= 3 else RT_OWN_TEAM
             if want in (RT_OWN_TEAM, tid) or str(want) not in self.data["teams"]:   # unknown: own state
                 if tid is None:
                     return blob.u32(rt, 0, 0), f"{what}: not in a team"
@@ -13804,9 +15439,9 @@ class RaceTeams:
             if v is None:
                 return blob.u32(rt, want, 0), f"{what}: team {want} unknown, none"
             out = blob.u32(rt, want, len(v["members"]))
-            for m in v["members"]:
+            for m in v["members"]:      # v7.15 tail: score 0, leader, level 0, pending 0
                 out += (blob.u32(m, m) + blob.string(self.data["names"].get(str(m)) or f"Racer {m}")
-                        + blob.string("") * 4 + blob.u32(0, 0, 0, 0))
+                        + blob.string("") * 4 + blob.u32(0, int(m == v["leader"]), 0, 0))
             return out, f"{what}: team {want}, {len(v['members'])}"
         if t == 10726:
             return blob.u32(rt, self.data["max_members"], self.data["max_members"]), f"{what}"
@@ -13839,13 +15474,13 @@ class RaceTeams:
             self.data["next_team"] = new + 1
             self.remember(member, name)
             self.save()
-            return (blob.u32(rt, 0, new, self.kind(team)) + self.strings(team) + blob.u32(0),
+            return (self.info(rt, new, team, code=0),
                     f"{what}: team {new} {n!r} [{g}] created ({'public' if kind == 0 else 'private'})")
         if t == 10671:
             want = vals[2] if len(vals) >= 3 else 0
             v = self.data["teams"].get(str(want))
             if tid == want and v is not None:
-                return (blob.u32(rt, 0, want, self.kind(v)) + self.strings(v) + blob.u32(0, 0)), f"{what}: already in {want}"
+                return self.info(rt, want, v, code=0), f"{what}: already in {want}"
             err = (1 if tid is not None else 3 if v is None else 8 if not v["public"]
                    else 2 if len(v["members"]) >= self.data["max_members"] else 0)
             if err:
@@ -13853,7 +15488,7 @@ class RaceTeams:
             v["members"].append(member)
             self.remember(member, name)
             self.save()
-            return (blob.u32(rt, 0, want, self.kind(v)) + self.strings(v) + blob.u32(0, 0)), f"{what}: joined team {want}"
+            return self.info(rt, want, v, code=0), f"{what}: joined team {want}"
         if t == 10674:
             ok = blob.u32(rt, 0) + blob.string("") + blob.u32(0, 0)
             if tid is None:
@@ -14117,7 +15752,8 @@ def refused_news_reply(plain, payload, member, now):
     """The wrapped reply holding only 10748 (outside the lock: wrapping
     costs more than the rest). member None = 1 ("no member", as for a
     request without a player key)."""
-    r = blob.reply(plain, {10748: payload}, int(now), member_id=member or NO_MEMBER)
+    r = blob.reply(plain, {10748: payload}, int(now), member_id=member or NO_MEMBER,
+                   subs=blob.subsyncs(plain, sync_header(plain)["end"]))     # v7.39 (#1663)
     return blob.wrap(blob.wrap(r, 1), 2, seed=int(now) & 0xFF)
 
 
@@ -14183,7 +15819,7 @@ class PrizeList:
         if not member or member == NO_MEMBER or not key:
             return None, "prize list not answered (no member)"
         sent = self.sent.get(str(member), {})
-        raced = [e for e in self.due(now) if times.rows(e, key)[1] >= 0]
+        raced = [e for e in self.due(now) if times.has_row(e, key)]    # v7.36 (#1653): was rows(e, key)[1] >= 0
         held = [e for e in raced if times.held(key, e)]     # v5.84 (#606): paid once released, not sent now
         window = {e: (st, end) for e, st, end in self.events}
         outside = [e for e in raced if e not in held and e in window
@@ -14208,7 +15844,7 @@ class PrizeList:
     def save(self):
         tmp = self.sent_path + ".tmp"
         with open(tmp, "w") as f:
-            json.dump(self.sent, f, indent=1, sort_keys=True)
+            f.write(json.dumps(self.sent, indent=1, sort_keys=True))     # v7.43 (#1673)
         os.replace(tmp, self.sent_path)
 
 
@@ -14500,6 +16136,8 @@ class LiveryStore:
         self.pending = {}               # member -> (version, {car: bytes}, retire the old folder)
         self.version = 0
         self.mu = threading.Lock()      # self.pending (short holds only; never the server lock)
+        self._pre = threading.local()   # v7.47 (#1413 F13): this thread's prefetch (prefetch, put_many)
+        self.prefetch_used = self.prefetch_stale = 0    # v7.47: counts (tests)
         self.write_lock = threading.Lock()      # one flush at a time
         os.makedirs(path, exist_ok=True)
         self.blocks = LiveryBlocks(blocked or os.path.join(path, "blocked.txt"), log)
@@ -14596,6 +16234,58 @@ class LiveryStore:
             e = self.pending.get(member)
         return e[1] if e else None
 
+    def _state(self, member):
+        """v7.47 (#1413 F13): what cars() and _read_folder() read for
+        member: its pending entry (the object) and the zip's and folder's
+        stat (None when missing). The zip is replaced (new inode) by every
+        write, the folder only renamed away."""
+        with self.mu:
+            p = self.pending.get(member)
+
+        def st(path):
+            try:
+                x = os.stat(path)
+            except OSError:
+                return None
+            return x.st_ino, x.st_mtime_ns, x.st_size
+        return p, st(self.zip_path(member)), st(self.folder(member))
+
+    @staticmethod
+    def _same(a, b):
+        return a[0] is b[0] and a[1:] == b[1:]
+
+    def prefetch(self, member):
+        """v7.47 (#1413 F13): read member's cars and old folder now, for
+        this thread's next put_many of that member (the request handler
+        calls it before the server lock, for a sync with 10545). A state
+        that changed while it was read is not kept. Returns True when kept."""
+        self._pre.v = None
+        if not member or member == NO_MEMBER:
+            return False
+        before = self._state(member)
+        have, folder = self.cars(member), self._read_folder(member)
+        if not self._same(before, self._state(member)):
+            return False
+        self._pre.v = (member, before, have, folder)
+        return True
+
+    def drop_prefetch(self):
+        """v7.47: forget this thread's prefetch (the handler, at the request's end)."""
+        self._pre.v = None
+
+    def _take_prefetch(self, member):
+        """v7.47: (cars, folder) from this thread's prefetch of member when
+        nothing changed since, else None; the prefetch is used once."""
+        v = getattr(self._pre, "v", None)
+        self._pre.v = None
+        if v is None or v[0] != member:
+            return None
+        if not self._same(v[1], self._state(member)):
+            self.prefetch_stale += 1
+            return None
+        self.prefetch_used += 1
+        return v[2], v[3]
+
     def cars(self, member):
         """{car: bytes}: a not yet written state (pending) first; else the
         zip, then the unpacked folder over it."""
@@ -14661,8 +16351,12 @@ class LiveryStore:
         car wins). Returns one result per upload: "kept", "unchanged" or
         why not kept. The zip is written once, only when something
         changed; an unpacked folder is packed in the same write."""
-        have = self.cars(member)
-        folder = self._read_folder(member)
+        pre = self._take_prefetch(member)       # v7.47 (#1413 F13): read before the server lock
+        if pre is not None:
+            have, folder = pre
+        else:
+            have = self.cars(member)
+            folder = self._read_folder(member)
         results, changed = [], bool(folder)
         for car, data in uploads:
             why = self.check(car, data)
@@ -14863,7 +16557,7 @@ def answer_for(body, times, ghosts=None, host="", schedule=None, plain=None, ip=
     None = cloud save off (--cloud-save)."""
     if plain is None:
         plain, _ = blob.unwrap(body)
-    subs = blob.subsyncs(plain) if subsync_list is None else subsync_list
+    subs = blob.subsyncs(plain, sync_header(plain)["end"]) if subsync_list is None else subsync_list
     key = player_key(plain, times.server_key)
     who = "unknown" if key == "unknown" else f"{key[2:6]}..{key[-4:]}"
     if not times.allow_new(key, ip):
@@ -14881,7 +16575,7 @@ def answer_for(body, times, ghosts=None, host="", schedule=None, plain=None, ip=
     dkey, dmember = times.data_key(key), times.data_member(member)
     remember_member_build(member, build)        # v6.04 (#471)
     LIVE_SEEN[0].seen(member, key, time.time())         # v5.68 (#522): a game request
-    h = blob.header(plain)
+    h = sync_header(plain)                  # v7.39 (#1663): once per request
     if key == "unknown":            # v5.34 (#299): which ids does this phone send?
         who += " (ids " + (" ".join(h["shapes"]) or "none") + ")"
     name_note = times.set_username(key, h["username"])
@@ -15001,21 +16695,25 @@ def answer_for(body, times, ghosts=None, host="", schedule=None, plain=None, ip=
                 names += f" ({note})" if note else ""
     if schedule and 10536 in counts:
         now = int(time.time())
-        league, races = 1, 0
+        league, races, group, follow = 1, 0, None, None
         if member and member != NO_MEMBER:      # v5.48 (#264): the member's league; v6.57: its group's
             races = OMP_STORE[0].races_finished(dmember)
             follow = OMP_INVITES[0].follow(member, now) if member < GUEST_VALUE else None     # v6.52
             what = "invite room"
             if follow is None and CUSTOM_ROOMS[0] is not None and member < GUEST_VALUE:
                 follow, what = CUSTOM_ROOMS[0].follow(member, now), "custom room"    # v6.80 (#1109)
-            league = OMP_LEAGUES[0].serve(dmember, races, now, follow[0] if follow else None)
-            if follow and league == follow[0] and league != OMP_LEAGUES[0].league_for(dmember, races):
+            group = follow[2] if follow and len(follow) > 2 else None    # v7.19 (#1532): a room's own group
+            league = OMP_LEAGUES[0].serve(dmember, races, now, follow[0] if follow and not group else None)
+            if follow and not group and league == follow[0] and league != OMP_LEAGUES[0].league_for(dmember, races):
                 names += f" (league {league} ({what} {follow[1]}))"
         club = None
         if CLUBS[0] is not None and member and member != NO_MEMBER and member < GUEST_VALUE:
-            club = CLUBS[0].window(link_primary(member), now, member)     # v6.89 (#1269); v7.10: this phone
+            club = CLUBS[0].window(link_primary(member), now)     # v6.89 (#1269); v7.18: no per-phone check
             if club:
                 names += f" (club round {club[2]}: group {club[0]}, pay league {club[1]})"
+        if club is None and member and member != NO_MEMBER and member < GUEST_VALUE and group:
+            club = (group, follow[0], follow[1])                # v7.19 (#1532): served as a club round's group
+            names += f" (custom room {follow[1]}: group {group} served, pay league {follow[0]})"
         iphone = is_iphone(h, build)
         ios = omp_ios_groups(h, build)          # v5.66: iPhones' group; v6.73: not from --omp-groups-ios-build
         rating, racing = schedule_card(member, now)     # v6.33 (#927): the card's fields 33-36
@@ -15180,7 +16878,7 @@ def answer_for(body, times, ghosts=None, host="", schedule=None, plain=None, ip=
     names = f"player {who} member {member}: request " + names
     if not answers:
         return None, names
-    r = blob.reply(plain, answers, int(time.time()), member_id=member)
+    r = blob.reply(plain, answers, int(time.time()), member_id=member, subs=subs)     # v7.39 (#1663)
     return blob.wrap(blob.wrap(r, 1), 2, seed=int(time.time()) & 0xFF), names
 
 
@@ -15522,10 +17220,11 @@ COOKIE = "prr_session"
 # Public results API (v5.47, #360; #359 R1-R11): read-only GETs under
 # /prr/api/ that need no login, checked before the cookie test (R11).
 PUBLIC_RE = re.compile(r"(matches|match/\d{1,10}|player/[0-9a-f]{12}/matches|players|live|top|status|ratings|stats"
-                       r"|replays|replay/\d{8}-\d{6}-\d{1,9}"
+                       r"|replays|replay/\d{8}-\d{6}-\d{1,9}|trackline/\d{1,6}"   # v7.24: trackline (#1565)
                        r"|wtt|wtt/weeks|wtt/\d{1,10}|rooms"   # v5.99: replays (#691); v6.15: wtt (#362)
                        r"|clubs|clubs/options|clubs/\d{1,9}|championships/\d{1,9}-\d{1,9}(?:\.ics)?"
-                       r"|rounds/\d{1,9}-\d{1,9}-\d{1,9})")     # v6.89 (#1269): clubs
+                       r"|rounds/\d{1,9}-\d{1,9}-\d{1,9}"     # v6.89 (#1269): clubs
+                       r"|sessions|sessions/(?:s-\d{1,9}|c-\d{1,9}-\d{1,9}-\d{1,9}))")    # v7.29 (#1524)
 # v6.60: rooms (#1109)
 # v5.68: live; v5.71: top (#542), status (#374)
 PUBLIC_HEADERS = {"Cache-Control": "max-age=30", "X-Robots-Tag": "noindex"}   # R7, R8
@@ -15544,7 +17243,11 @@ CLUB_HEADERS = {"Cache-Control": "max-age=15", "X-Robots-Tag": "noindex"}     # 
 CLUB_API_RE = re.compile(r"me/clubs|me/clubs/\d{1,9}/(request|cancel|accept|decline|leave)"
                          r"|me/championships/\d{1,9}-\d{1,9}/(register|withdraw)|host/clubs"
                          r"|clubs/\d{1,9}/admin(/[a-z_]{2,20})?|admin/clubs|admin/clubs/(freeze|restore|rename|delete)"
-                         r"|admin/hosts|admin/groups")
+                         r"|admin/hosts")             # v7.16: admin/groups gone (clubs v1.4)
+# v7.29 (#1524): the logged-in sessions API (rr3_sessions; sessions_answer)
+SESSION_API_RE = re.compile(r"me/sessions/(s-\d{1,9}|c-\d{1,9}-\d{1,9}-\d{1,9})(/(register|withdraw|car))?"
+                            r"|admin/sessions/(create|(s-\d{1,9}|c-\d{1,9}-\d{1,9}-\d{1,9})"
+                            r"(/(edit|cancel|remove_lap|restore_lap))?)")
 # v5.71 (#542, #374)
 LIVE_KEEP_S = 3600              # last-seen times kept this long (online_1h)
 MP_STATUS_STALE_S = 60          # rr3_mp_server.py's --status-file older than this is ignored
@@ -15707,15 +17410,41 @@ def omp_room_racing(m):
     return any(c is not None for _v, c in m["starters"]) and not m.get("selector")
 
 
+def omp_card_rosters(store):
+    """v7.40 (#1672): {open match key: [player values still on its card]}
+    for the open matches /prr/api/live counts as racing (omp_room_racing).
+    (1) A starter with a report kept in that match (finished, left or dnf:
+    their race is over) is off its card. (2) A member on the rosters of
+    several of those matches stays only on the newest one's card (by
+    start, then id). A match with nobody left is not in the dict. Display
+    only: settling and results still use every starter."""
+    racing = [(k, m) for k, m in store.open.items() if omp_room_racing(m)]
+    newest = {}
+    for k, m in racing:
+        rank = (m.get("started") or 0, m.get("id") or 0, str(k))
+        for v, _c in m["starters"]:
+            if omp_member(v) and (v not in newest or rank > newest[v][0]):
+                newest[v] = (rank, k)
+    out = {}
+    for k, m in racing:
+        done = m.get("reports") or {}
+        left = [v for v, _c in m["starters"]
+                if str(v) not in done and (not omp_member(v) or newest[v][1] == k)]
+        if left:
+            out[k] = left
+    return out
+
+
 def racing_by_league(store):
     """v6.36 (#961): {our league: players racing} for the league card, the
     rooms live_answer counts, each by its `league` (its starters' served
-    league; private rooms too)."""
+    league; private rooms too). v7.40 (#1672): the players still on each
+    card (omp_card_rosters), as live_answer counts them."""
     out = dict.fromkeys(range(1, OMP_LEAGUES_N + 1), 0)
-    for m in store.open.values():
-        if omp_room_racing(m):
-            lg = m.get("league") if m.get("league") in out else 1
-            out[lg] += len(m["starters"])
+    for k, left in omp_card_rosters(store).items():
+        m = store.open[k]
+        lg = m.get("league") if m.get("league") in out else 1
+        out[lg] += len(left)
     return out
 
 
@@ -15753,16 +17482,20 @@ def live_answer(store, track_names, live, now, times=None, hidden=(), mp=None):
     "lobby") and "max"; public rooms have "names" (with times; card_names);
     "lobby" = MP's rooms not started yet (mp: MpStatus), oldest first,
     except one whose members are already racing here; "rooms_open",
-    "in_lobby". No member ids, pids or timestamps."""
+    "in_lobby". No member ids, pids or timestamps. v7.40 (#1672): a card
+    holds only the players still racing in it (omp_card_rosters): one who
+    reported (finished or left) or who is on a newer card is off it, and a
+    card with nobody left is not shown; "racing" counts each player once."""
     d = mp.get(now) if mp is not None else None
     mp_list = mp_rooms(d)
     rooms, racing_members = [], set()
-    for m in sorted(store.open.values(), key=lambda m: (m["started"], m["id"])):
-        if not omp_room_racing(m):
+    cards = omp_card_rosters(store)
+    for k, m in sorted(store.open.items(), key=lambda km: (km[1]["started"], km[1]["id"])):
+        if k not in cards:
             continue
-        members = [omp_member(v) for v, _c in m["starters"]]
+        members = [omp_member(v) for v in cards[k]]
         racing_members |= set(members) - {0}
-        players, minutes = len(m["starters"]), max(0, int(now - m["started"]) // 60)
+        players, minutes = len(cards[k]), max(0, int(now - m["started"]) // 60)
         size = next((r[4] for r in mp_list if set(r[6]) & set(members)), None)
         if m.get("private"):
             rooms.append({"private": True, "players": players, "minutes": minutes, "state": "racing",
@@ -15952,8 +17685,8 @@ class Metrics:
         tmp = self.path("day.json.tmp")
         try:
             with open(tmp, "w", encoding="utf-8") as f:
-                json.dump({"day": self.day, "seen": self.day_seen, "counts": self.day_counts,
-                           "peak": self.day_peak, "minutes": self.day_minutes}, f, separators=(",", ":"))
+                f.write(json.dumps({"day": self.day, "seen": self.day_seen, "counts": self.day_counts,
+                                    "peak": self.day_peak, "minutes": self.day_minutes}, separators=(",", ":")))
             os.replace(tmp, self.path("day.json"))
         except OSError as e:
             self.log(f"metrics day.json: not written ({e.__class__.__name__}: {e})")
@@ -16235,7 +17968,9 @@ class HiddenList:
             if self.stamp is not None:
                 self.log(f"{self.label} {self.path} removed: nobody " + ("banned" if self.diff else "hidden")
                          + (f" (-{', -'.join(map(str, sorted(self.members)))})" if self.diff and self.members else ""))
-            self.members, self.actions, self.stamp = frozenset(), frozenset(), None
+            # v7.48 (#1686): still missing (already empty): keep the same objects
+            if self.stamp is not None or self.members or self.actions:
+                self.members, self.actions, self.stamp = frozenset(), frozenset(), None
             return
         if (st.st_mtime_ns, st.st_size) == self.stamp:
             return
@@ -16732,8 +18467,8 @@ def clubs_answer(method, what, headers, body, member, now, who):
     admin/clubs (staff); POST (X-PRR: 1, a JSON object) me/clubs/<id>/
     <request|cancel|accept|decline|leave>, me/championships/<club>-<champ>/
     <register|withdraw>, host/clubs, clubs/<id>/admin/<action> (rr3_clubs
-    Clubs.a_<action>), admin/hosts, admin/groups, admin/clubs/<freeze|
-    restore|rename|delete> (staff). Returns web_answer's tuple."""
+    Clubs.a_<action>), admin/hosts, admin/clubs/<freeze|restore|rename|
+    delete> (staff). Returns web_answer's tuple."""
     cl = CLUBS[0]
     if cl is None:
         return 404, {}, {"error": "clubs are off"}, f"{who}: clubs off"
@@ -16775,13 +18510,74 @@ def clubs_answer(method, what, headers, body, member, now, who):
     elif re.fullmatch(r"clubs/(\d+)/admin/(\w+)", what):
         m = re.fullmatch(r"clubs/(\d+)/admin/(\w+)", what)
         code, data, info = cl.admin(member, int(m.group(1)), m.group(2), q, now)
-    elif what in ("admin/hosts", "admin/groups") or what.startswith("admin/clubs/"):
+    elif what == "admin/hosts" or what.startswith("admin/clubs/"):
         if not staff:
             return 403, {}, {"error": "not an admin"}, f"{who}: not an admin"
         code, data, info = cl.staff(member, what.split("/")[-1], q, now)
     else:
         return 404, {}, {"error": "unknown"}, who
     return code, {}, data, f"{who}: {info}"
+
+
+def sessions_answer(method, what, headers, body, member, now, who):
+    """v7.29 (#1524 S8): the logged-in sessions API (SESSION_API_RE),
+    member = the link group's member. GET me/sessions/<id>,
+    admin/sessions/<id> (staff: the page with member ids); POST (X-PRR: 1,
+    a JSON object) me/sessions/<id>/register|withdraw,
+    admin/sessions/create, admin/sessions/<id>/<action>."""
+    ss = SESSIONS[0]
+    if ss is None:
+        return 404, {}, {"error": "sessions are off"}, f"{who}: sessions off"
+    nostore = {"Cache-Control": "no-store"}
+    parts = what.split("/")
+    if method == "GET":
+        if parts[0] == "me" and len(parts) == 3:
+            code, data, info = ss.me(member, parts[2], now)
+            return code, nostore, data, f"{who}: {info}"
+        if parts[0] == "admin" and len(parts) == 3 and parts[2] != "create":
+            if not ss.ctx.is_staff(member):
+                return 403, {}, {"error": "not an admin"}, f"{who}: not an admin"
+            code, data, info = ss.page(parts[2], now, staff=True)
+            return code, nostore, data, f"{who}: {info}"
+        return 405, {}, {"error": "method"}, f"{who}: not POST"
+    if method != "POST":
+        return 405, {}, {"error": "method"}, who
+    if headers.get("X-PRR") != "1":
+        return 403, {}, {"error": "missing X-PRR header"}, f"{who}: no X-PRR header"
+    if len(body) > WEB_BODY_MAX:
+        return 413, {}, {"error": "too large"}, who
+    try:
+        q = json.loads(body or b"{}")
+        if not isinstance(q, dict):
+            raise ValueError
+    except ValueError:
+        return 400, {}, {"error": "body?"}, f"{who}: bad body"
+    if parts[0] == "me" and len(parts) == 4:
+        code, data, info = ss.register(member, parts[2], parts[3], now, q)        # v7.32: q has "car"
+    elif parts[0] == "admin" and parts[2] == "create" and len(parts) == 3:
+        code, data, info = ss.admin(member, "create", None, q, now)
+    elif parts[0] == "admin" and len(parts) == 4:
+        code, data, info = ss.admin(member, parts[3], parts[2], q, now)
+    else:
+        return 404, {}, {"error": "unknown"}, who
+    if code == 200 and SESSIONS_ROOMS_PATH[0]:
+        try:                            # MP sees a registration or an edit at once
+            note = ss.write_rooms(SESSIONS_ROOMS_PATH[0], now)
+            if note:
+                print(f"[----] {note}", flush=True)
+            if CLUBS[0] is not None and parts[-1] == "car" and CLUBS_ROOMS_FILE[0]:     # v7.32: a round's car
+                note = CLUBS[0].write_rooms(CLUBS_ROOMS_FILE[0], now)
+                if note:
+                    print(f"[----] {note}", flush=True)
+            if CUSTOM_ROOMS[0] is not None:
+                CUSTOM_ROOMS[0].update_cars(now)
+        except OSError as e:
+            print(f"[----] sessions: room file write failed ({e})", flush=True)
+    return code, {}, data, f"{who}: {info}"
+
+
+SESSIONS_ROOMS_PATH = [None]            # v7.29: --custom-rooms-sessions
+CLUBS_ROOMS_FILE = [None]               # v7.32: --custom-rooms-clubs (a round's car pick writes it at once)
 
 
 def web_answer(method, path, query, headers, body, ip, times, friends, now=None, blocklist=None,
@@ -16863,6 +18659,9 @@ def web_answer(method, path, query, headers, body, ip, times, friends, now=None,
             code, hdrs, data, info = replays_answer(what, query, REPLAYS[0], times, store, hidden, track_names,
                                                     car_names)
             return code, hdrs, data, f"public {what}: {info}"
+        if what.startswith("trackline/"):       # v7.24 (#1565)
+            code, hdrs, data, info = trackline_answer(what)
+            return code, hdrs, data, f"public {what}: {info}"
         if what == "stats":                     # v6.05 (#739)
             code, data, info = METRICS[0].answer(query, now)
             return code, dict(STATS_HEADERS), data, f"public stats: {info}"
@@ -16877,6 +18676,14 @@ def web_answer(method, path, query, headers, body, ip, times, friends, now=None,
             if isinstance(data, bytes):             # the .ics feed
                 hdrs["Content-Type"] = "text/calendar; charset=utf-8"
             return code, hdrs, data, f"public {what}: {info}"
+        if what == "sessions" or what.startswith("sessions/"):
+            if SESSIONS[0] is None:             # v7.29 (#1524)
+                return 404, dict(LIVE_HEADERS), {"error": "sessions are off"}, f"public {what}: sessions off"
+            if what == "sessions":
+                data, info = SESSIONS[0].list_view(now)
+                return 200, dict(LIVE_HEADERS), data, f"public sessions: {info}"
+            code, data, info = SESSIONS[0].page(what.split("/")[1], now)
+            return code, dict(LIVE_HEADERS), data, f"public {what}: {info}"
         if what == "rooms":                     # v6.60 (#1109): custom rooms, public entries only
             if CUSTOM_ROOMS[0] is None:
                 return 200, dict(LIVE_HEADERS), {"rooms": [], "now": int(now)}, "public rooms: off"
@@ -16900,6 +18707,8 @@ def web_answer(method, path, query, headers, body, ip, times, friends, now=None,
         return 403, {}, {"error": "blocked"}, f"{who}: blocked"
     if CLUB_API_RE.fullmatch(what):             # v6.89 (#1269): clubs (logged in)
         return clubs_answer(method, what, headers, body, dmember, now, who)
+    if SESSION_API_RE.fullmatch(what):          # v7.29 (#1524): sessions (logged in)
+        return sessions_answer(method, what, headers, body, dmember, now, who)
     if method == "GET":
         if what == "me":
             data = {"member": my_member, "name": times.display_name(dme)}
@@ -16926,6 +18735,31 @@ def web_answer(method, path, query, headers, body, ip, times, friends, now=None,
                 return 404, {}, {"error": "no such player"}, f"{who}: no such player"
             data = my_times(times, times.data_key(k), times.data_member(m), now, car_names, EVENT_NAMES[0])
             return 200, {}, dict(data, member=m, name=times.display_name(k)), f"{who}: member {m}"
+        if what == "admin/names":               # v7.14 (#1495): ?member=N or ?name=X, staff only
+            if not is_admin(times, my_member):
+                return 403, {}, {"error": "not an admin"}, f"{who}: not an admin"
+            if query.get("member"):
+                try:
+                    m = int(query["member"][0])
+                except ValueError:
+                    return 400, {}, {"error": "member?"}, f"{who}: bad query"
+                k = times.by_member.get(m)
+                if k is None and m not in times.history:
+                    return 404, {}, {"error": "no such player"}, f"{who}: no such player"
+                dm = times.data_member(m) if k is not None else m     # a linked phone: its group's history
+                data = {"member": m, "name": times.display_name(k) if k is not None else None,
+                        "history": times.history.get(dm, []), "names": username_periods(times.history.get(dm, []))}
+                if dm != m:
+                    data["data_member"] = dm
+                return 200, {}, data, f"{who}: names of member {m}"
+            name = query.get("name", [""])[0].strip()
+            if not name:
+                return 400, {}, {"error": "member or name?"}, f"{who}: bad query"
+            found = username_lookup(times.history, name)
+            for x in found:
+                k = times.by_member.get(x["member"])
+                x["name"] = times.display_name(k) if k is not None else None
+            return 200, {}, {"name": name, "members": found}, f"{who}: {len(found)} member(s) by name"
         if what == "me/league":                 # v5.48 (#264)
             data = OMP_LEAGUES[0].info(dmember, (store or OMP_STORE[0]).races_finished(dmember))    # v6.57
             return 200, {}, data, f"{who}: league {data['league']}"
@@ -17487,15 +19321,24 @@ class MemberMove:
         server lock (up to 55 s on the box). None = everything, as before."""
         t, f, sv = self.times, self.friends, self.saves
         if self.leagues is not None:
-            self.leagues.reload(force=True)     # an admin may have edited the file
+            self.leagues.reload(now=True)       # an admin may have edited the file (v7.38: parsed only then)
         sc = self.scope(members) if members is not None else None
+        if sc is None:
+            claims = {"claims": copy.deepcopy(t.claims), "taken": {str(m): n for m, n in t.taken.items()}}
+        else:                           # v7.38 (#1661): only the scope's claims (merge_claims)
+            ms = sc["members"]
+            claims = {"claims": {n: copy.deepcopy(c) for n, c in t.claims.items() if c.get("member") in ms},
+                      "taken": {str(m): n for m, n in t.taken.items() if m in ms}}
+        lg = None if self.leagues is None else copy.deepcopy(self.leagues.data) if sc is None else {
+            str(m): copy.deepcopy(self.leagues.data[str(m)]) for m in sorted(sc["members"])
+            if str(m) in self.leagues.data}     # v7.38 (#1661): only the scope's (merge_omp)
         st = MoveState({
             "members": {"next": t.next_member, "members": dict(t.members)},
             "times": copy.deepcopy(t.data) if sc is None else {
                 ev: {k: dict(d[k]) for k in sc["keys"] if k in d}
                 for ev, d in t.data.items() if any(k in d for k in sc["keys"])},
             "usernames": dict(t.usernames),
-            "claims": {"claims": copy.deepcopy(t.claims), "taken": {str(m): n for m, n in t.taken.items()}},
+            "claims": claims,
             "mail": None if t.mail is None else copy.deepcopy(t.mail.data) if sc is None else {
                 k: copy.deepcopy(t.mail.data[k]) for k in sc["mail"]},
             "friends": None if f is None else {
@@ -17512,7 +19355,7 @@ class MemberMove:
             "saves": None if sv is None else {
                 "pins": dict(sv.pins), "site": {"members": copy.deepcopy(sv.site)},
                 "slots": {"slots": copy.deepcopy(sv.slots), "restores": copy.deepcopy(sv.restores)}},
-            "omp_leagues": copy.deepcopy(self.leagues.data) if self.leagues is not None else None,
+            "omp_leagues": lg,
             "omp_matches": copy.deepcopy(self.store.open) if self.store is not None else None,
             "omp_invites": copy.deepcopy(self.invites.rooms) if self.invites is not None else None,
         })
@@ -17575,7 +19418,7 @@ class MemberMove:
         sc = getattr(st, "scope", None)
         if sc is not None:
             self.put_back_scoped(st, changed, sc)
-            changed = [k for k in changed if k not in ("times", "mail", "friends", "ghosts")]
+            changed = [k for k in changed if k not in ("times", "mail", "friends", "ghosts", "claims", "omp_leagues")]
         if "members" in changed:
             t.members = st["members"]["members"]
             t.by_member = {i: k for k, i in t.members.items()}
@@ -17659,6 +19502,25 @@ class MemberMove:
                 g.ghosts.pop(n, None)
             g.ghosts.update(st["ghosts"]["ghosts"])
             g.save()
+        ms = sc["members"]
+        if "claims" in changed:         # v7.38 (#1661): the scope's claims and taken names
+            new = st["claims"]["claims"]
+            for n in [n for n, c in t.claims.items() if c.get("member") in ms and n not in new]:
+                del t.claims[n]
+            t.claims.update(new)
+            for m in ms:
+                if str(m) not in st["claims"]["taken"]:
+                    t.taken.pop(m, None)
+            t.taken.update((int(m), n) for m, n in st["claims"]["taken"].items())
+            t.claimed_by = {c["member"]: n for n, c in t.claims.items()}
+            t.save_claims()
+        if "omp_leagues" in changed:    # v7.38 (#1661): the scope's leagues
+            lg = self.leagues.data
+            for m in ms:
+                if str(m) not in st["omp_leagues"]:
+                    lg.pop(str(m), None)
+            lg.update(st["omp_leagues"])
+            self.leagues.save()
 
     def run(self, src, dst, apply=False, force=False, now=None, hist=None):
         """-> (HTTP status, answer, log text). Counts only: no player keys,
@@ -17792,7 +19654,7 @@ class MemberMove:
             return (409, {"ok": False, "reason": "in-omp-room", "in_room": {str(m): w for m, w in busy.items()}},
                     ": refused (in an OMP room: " + ", ".join(f"{m} {w}" for m, w in busy.items()) + ")")
         st = self.state(group + [src])         # v7.06 (#1413 F5): only the group's share
-        before = copy.deepcopy(st)
+        before = copy.deepcopy(st) if apply else None   # v7.38 (#1661): only write_merge reads it
         primary = min(group[0], src)
         frm = group[0] if primary == src else src
         sent = {m: self.sent_name(st, m) for m in group + [src]}
@@ -17973,7 +19835,7 @@ def history_commit(h, folder, base):
         manifest = {}
     manifest[rel] = p
     with open(mf, "w") as f:
-        json.dump(manifest, f, indent=1, sort_keys=True)
+        f.write(json.dumps(manifest, indent=1, sort_keys=True))     # v7.43 (#1673)
     os.replace(h["tmp"], p)
     h["tmp"] = None
 
@@ -18446,6 +20308,7 @@ def make_handler(outdir, status, times=None, ghosts=None, schedule=None, trusted
             if times and body:
                 try:
                     plain, _ = blob.unwrap(body)  # outside the lock: slow for a large body
+                    sync_memo(plain)            # v7.39 (#1663): header and player key once; ended below
                     if RATE_LIMIT[0] is not None:   # v7.04: per player, before the server lock
                         rk = player_key(plain, times.server_key)
                         if RATE_LIMIT[0].refuse("sync", rk if rk != "unknown" else
@@ -18467,7 +20330,7 @@ def make_handler(outdir, status, times=None, ghosts=None, schedule=None, trusted
                             return
                     subs, build, cached, allowed, source = None, None, False, True, ""
                     if build_policy:            # the decision is rr3_build_policy.BuildGate's (#242)
-                        subs = blob.subsyncs(plain)
+                        subs = blob.subsyncs(plain, sync_header(plain)["end"])     # v7.39 (#1663)
                         ua = user_agent_tag(self.headers.get("User-Agent"))     # v5.28 (#272)
                         tag68 = blob.build_tag(plain, subs)
                         if ua is not None:      # the User-Agent wins over 68
@@ -18485,14 +20348,14 @@ def make_handler(outdir, status, times=None, ghosts=None, schedule=None, trusted
                             METRICS[0].refused("build")         # v6.05 (#739)
                             m = times.members.get(pk)
                             news, ninfo = refused_news(subs, pk if pk != "unknown" else "ip:" + self.client_address[0],
-                                                       m, build, is_iphone(blob.header(plain), build), news_last,
+                                                       m, build, is_iphone(sync_header(plain), build), news_last,
                                                        time.time())
                         info = f" build {build or 'unknown'}{source} denied"
                         if build is None:       # v5.41 (#299): what did it send instead of a tag?
                             types = ",".join(str(t) for t, _t2, _z, _p in (subs or []))
                             info += (f" (ua {(self.headers.get('User-Agent') or '-')[:100]}; subsyncs {types or '-'}; "
                                      f"68 {blob.report_head(plain, subs) or '-'}; "
-                                     f"ids {' '.join(blob.header(plain)['shapes']) or 'none'})")
+                                     f"ids {' '.join(sync_header(plain)['shapes']) or 'none'})")
                         if news is not None:    # v6.07 (#762)
                             self.refused_news_send(i, now, body, info + ninfo, plain, news, m)
                             return
@@ -18512,13 +20375,16 @@ def make_handler(outdir, status, times=None, ghosts=None, schedule=None, trusted
                             ip_key(web_client_ip(self.client_address[0], self.headers)), build)
                     for f in hk["sync_passed"]:     # v6.99 (#1353); v6.84: the asset gate grace
                         f(self, sync)
-                    apk = apk_label(blob.header(plain)["sig"], trusted)
+                    apk = apk_label(sync_header(plain)["sig"], trusted)
                     shadow = apk.startswith("other") if times.shadow_other else None
                     info = " apk " + apk + (" (shadowed)" if shadow else "")
                     info += "".join(f(self, sync) for f in hk["sync_note"])    # v6.99; v5.38: "att ..."
                     if build_policy:
                         info += f" build {build}{source}"
                     info += sync.get("secret_note", "")    # v7.02 (#1385 R1)
+                    if LIVERIES[0] is not None and any(s[0] == 10545 for s in (subs or [])):
+                        # v7.47 (#1413 F13): the member's cars read from disk before the lock
+                        LIVERIES[0].prefetch(times.members.get(player_key(plain, times.server_key)))
                     with lock:
                         reply, names = answer_for(body, times, ghosts,
                                                   self.headers.get("Host") or "%s:%d" % self.server.server_address[:2],
@@ -18541,6 +20407,10 @@ def make_handler(outdir, status, times=None, ghosts=None, schedule=None, trusted
                         types = peek_subsync_types(body)
                         info += (" (subsyncs seen: " + (",".join(map(str, types)) or "none")
                                  + ("; corrupt-save report 22 refused for size" if 22 in types else "") + ")")
+                finally:
+                    sync_memo(None)             # v7.39 (#1663): the request's body is not kept
+                    if LIVERIES[0] is not None:
+                        LIVERIES[0].drop_prefetch()     # v7.47 (#1413 F13): an unused prefetch goes
             print(f"[{i:04d}] {now[11:]} {self.command} {self.path} {len(body)} bytes{info}", flush=True)
             if reply:
                 if base:
@@ -18577,7 +20447,7 @@ def make_handler(outdir, status, times=None, ghosts=None, schedule=None, trusted
             if friends is None or times is None or mode == "off":
                 return False
             plain, build = sync["plain"], sync["build"]
-            hd = blob.header(plain)
+            hd = sync_header(plain)
             gated = build if build_policy else None
             with lock:
                 key = player_key(plain, times.server_key)
@@ -18597,7 +20467,8 @@ def make_handler(outdir, status, times=None, ghosts=None, schedule=None, trusted
                 METRICS[0].refused("secret")
                 news, ninfo = None, ""
                 if NEWS_REFUSED[0]:
-                    news, ninfo = refused_news(sync["subs"] if sync["subs"] is not None else blob.subsyncs(plain),
+                    news, ninfo = refused_news(sync["subs"] if sync["subs"] is not None
+                                               else blob.subsyncs(plain, sync_header(plain)["end"]),
                                                key, member or None, gated, is_iphone(hd, gated), news_last,
                                                time.time())
             line = (f" member {member}: secret refused ({why})"
@@ -18786,6 +20657,9 @@ def data_savers(times, ghosts, plugins=None, saves=None):
     if CLUBS_FILE[0] is not None:       # v6.89 (#1269)
         out.append(("clubs", lambda lk, force: CLUBS_FILE[0].save(lk, force=force),
                     lambda r: f"saved {r[0]} clubs, {r[1]} rounds ({r[2] // 1024} KB) in {r[3] * 1000:.0f} ms"))
+    if SESSIONS_FILE[0] is not None:    # v7.29 (#1524)
+        out.append(("sessions", lambda lk, force: SESSIONS_FILE[0].save(lk, force=force),
+                    lambda r: f"saved {r[0]} sessions, {r[1]} timed ({r[2] // 1024} KB) in {r[3] * 1000:.0f} ms"))
     if ASSET_UPTAKE[0] is not None:     # v6.41
         out.append(("asset uptake", lambda lk, force: ASSET_UPTAKE[0].save(lk, force=force),
                     lambda r: f"saved {r[0]} lists, {r[1]} members ({r[2] // 1024} KB) in {r[3] * 1000:.0f} ms"))
@@ -18827,8 +20701,9 @@ ANSWER_FLAGS = ("asset_update", "asset_test", "liveries", "news", "server_vars",
 # v6.86 (#1294 K2): the modes that read the stores, print and exit; only
 # they take --ghosts off / --omp-results off.
 REPORT_MODES = ("liveries_pack", "asset_uptake_report", "omp_groups", "floors_suggest", "stats_report",
+                "legal_stats_report",
                 "liveries_report", "omp_speed_report", "ghost_top_report", "held_report", "lb_banned_report",
-                "ratings_report", "entry_report")
+                "ratings_report", "entry_report", "username_history_report")
 
 
 def report_mode(a):
@@ -19004,6 +20879,13 @@ def main():
                     help="file with the players' in-game usernames (rr3_username.py), by player key")
     ap.add_argument("--username-claims", default=os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "rr3-username-claims.json"),
                     help="v5.74 (#178): which member holds each username (built from --usernames when missing)")
+    ap.add_argument("--username-history", default=os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "rr3-username-history.jsonl"),
+                    metavar="FILE",
+                    help="v7.14 (#1495): every change of a member's shown username, one JSON line each, appended "
+                         "(seeded from --usernames when missing; 'off' = don't keep it)")
+    ap.add_argument("--username-history-report", nargs="?", const="", default=None, metavar="MEMBER_OR_NAME",
+                    help="print the username history: a member id (every change), a name (every member who ever "
+                         "showed it) or nothing (members with more than one name), read-only, then exit (v7.14, #1495)")
     ap.add_argument("--members", default=os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "rr3-members.json"),
                     help="file with each player's member id, by player key (ids are never reused)")
     ap.add_argument("--server-key", default=os.path.join(os.path.dirname(os.path.abspath(__file__)), "server.key"),
@@ -19108,6 +20990,12 @@ def main():
     ap.add_argument("--clubs", default=os.path.join(here, "data", "rr3-clubs.json"),
                     help="clubs, championships and rounds (v6.89, #1269; default data/rr3-clubs.json, written in "
                          "the background; 'off' = no clubs; needs custom rooms)")
+    ap.add_argument("--sessions", default=os.path.join(here, "data", "rr3-sessions.json"),
+                    help="race sessions (Practice -> Qualy -> Race) and their lap times (v7.29, #1524; default "
+                         "data/rr3-sessions.json, written in the background; 'off' = no sessions; needs custom rooms)")
+    ap.add_argument("--custom-rooms-sessions", default=os.path.join(here, "data", "rr3-custom-rooms-sessions.json"),
+                    help="file this server writes with each one-off session as a room entry, read by "
+                         "rr3_mp_server.py v0.62 (v7.29, #1524; default data/rr3-custom-rooms-sessions.json)")
     ap.add_argument("--clubs-log", default=os.path.join(here, "data", "rr3-clubs-log.jsonl"),
                     help="every clubs change, one JSON line each, appended (v6.89; default "
                          "data/rr3-clubs-log.jsonl; 'off' = not kept)")
@@ -19143,6 +21031,10 @@ def main():
                          "invite popups first, keeps a popup offered less than --news-poll-hold-s ago under "
                          "the same id, and the site's room Join closes the game's browser; 0 = none (v6.67, "
                          "#1109; default %(default)s)")
+    ap.add_argument("--news-poll-ios-build", type=int, default=NEWS_POLL_IOS_BUILD[0],
+                    help="first iOS build number (PRR iNN) with the iOS port of news-poll@v1 "
+                         "(rr3_ios_news_poll.py): as --news-poll-build for iPhones; 0 (default) = none "
+                         "(v7.27, #1585)")
     ap.add_argument("--news-poll-hold-s", type=int, default=NEWS_POLL_HOLD_S[0],
                     help="seconds a news-poll build's room or invite popup keeps its id after an offer, so "
                          "it doesn't pop up again at every browser close (a Join on the site offers it "
@@ -19150,7 +21042,7 @@ def main():
     ap.add_argument("--omp-contact-build", type=int, default=OMP_CONTACT_BUILD[0],
                     help="first Android build number (PRR bNN) with rr3_omp_contact.py: an OMP event with "
                          "\"contact\": true turns car contact on only when every starter's latest build is "
-                         "at least this (v6.04, #471; default %(default)s)")
+                         "at least this (v6.04, #471; default %(default)s, the first build with omp-contact@v2, v7.21)")
     ap.add_argument("--omp-card-build", type=int, default=OMP_CARD_BUILD[0],
                     help="first Android build number (PRR bNN) with rr3_omp_leaguecard.py (the C / B / A "
                          "league card): its 10536 gets each league's cars, players and locks, and its "
@@ -19175,8 +21067,15 @@ def main():
                          "(default) = none (v6.65)")
     ap.add_argument("--omp-contact-ios-build", type=int, default=OMP_CONTACT_IOS_BUILD[0],
                     help="first iOS build number (PRR iNN) with rr3_ios_omp_contact.py: an iPhone starter "
-                         "counts as patched when its latest build is at least this; 0 (default) = none, any "
-                         "iPhone turns contact off (v6.11, #471)")
+                         "counts as patched when its latest build is at least this; 0 = none, any iPhone "
+                         "turns contact off (v6.11, #471; default %(default)s, the first iNN with "
+                         "omp-contact@v2, v7.21)")
+    ap.add_argument("--omp-session-build", type=int, default=OMP_SESSION_BUILD[0],
+                    help="first Android build number (PRR bNN) with rr3_omp_session.py (omp-session@v1): a race "
+                         "session's Practice and Qualy runs get StartMatch field 6 bit 2 when every starter's "
+                         "latest build is at least this; the session page tells members with no such phone that "
+                         "they can race the Race only; 0 (default) = none (v7.29, v7.31, #1524; set the same value "
+                         "on rr3_mp_server.py)")
     ap.add_argument("--omp-slipstream-build", type=int, default=OMP_SLIPSTREAM_BUILD[0],
                     help="first Android build number (PRR bNN) with rr3_omp_slipstream.py (omp-slipstream@v1): "
                          "an OMP room whose group matches the event's slipstream_groups, with contact on, gets "
@@ -19364,6 +21263,11 @@ def main():
                     help="rr3_mp_server.py's --replays folder (v0.33), only read: OMP race replays for "
                          "/prr/api/replays and /prr/api/replay/<id>, and a replay id on each public race "
                          "(v5.99, #691; default data/replays next to this script; 'off' = none)")
+    ap.add_argument("--track-lines", default=os.path.join(os.path.dirname(os.path.abspath(__file__)), "data",
+                                                          "track-lines.csv"), metavar="FILE",
+                    help="each layout's node line and road edges, a copy of the repo's tables/track-lines.csv "
+                         "(rr3_track_lines.py), for /prr/api/trackline/<track_id>; the track id's layout from "
+                         "--clubs-track-names (v7.24, #1565; missing: the repo's table; 'off' = none)")
     ap.add_argument("--replays-cache", default=os.path.join(os.path.dirname(os.path.abspath(__file__)), "data",
                                                             "replays-index.json"), metavar="FILE",
                     help="the replay index CC keeps (path, mtime, size and summary of each race file), so a "
@@ -19430,6 +21334,14 @@ def main():
     ap.add_argument("--stats-report", action="store_true",
                     help="print the Time Trial records in --race-history whose car stats rule t8 would hold, "
                          "read-only, then exit (v6.14, #771)")
+    ap.add_argument("--legal-stats-data", metavar="DIR",
+                    help="the car files and carupgrade.upgrades the phones have, decrypted by "
+                         "`rr3_legal_stats.py decrypt` (rr3_legal_stats.py next to this script): rule t11, log "
+                         "only, a new Time Trial best of a Legacy car whose stats match no legal tuple logs a "
+                         "line; without it t11 is off (v7.17, #1498)")
+    ap.add_argument("--legal-stats-report", action="store_true",
+                    help="print how many Time Trial records in --race-history match a legal stats tuple of "
+                         "their car (needs --legal-stats-data), read-only, then exit (v7.17, #1498)")
     ap.add_argument("--omp-speed-report", action="store_true",
                     help="print each OMP replay player's speed from the position samples (p98) against the "
                          "same car's usual speed, and the races at --omp-speed-flag or more, read-only, then "
@@ -19732,6 +21644,13 @@ def main():
         schedule = load_schedule(a.omp, OMP_GROUPS[0]) if a.omp else None
     except (OSError, ValueError, struct.error) as e:
         sys.exit(str(e))
+    if getattr(a, "clubs_track_names", "") != "off":   # v7.26 (#1302): names for tracks the schedule doesn't name
+        tpath = repo_table(getattr(a, "clubs_track_names", ""), "track-names.csv")
+        TRACK_TABLE[0] = load_track_table(tpath)
+        boxlog(f"track names: {len(TRACK_TABLE[0])} from {tpath}" if TRACK_TABLE[0] else
+               f"track names: none read from {tpath}: only the schedule's race names")
+    for t in unnamed_tracks(schedule):
+        boxlog(f"track names: track {t}: no name, the site shows Track {t}")
     blocklist = Blocklist(a.blocklist)
     lb_banned = HiddenList(a.lb_banned, label="lb-banned", diff=True, actions=True, log=boxlog)
     lb_testers = HiddenList(a.lb_testers, label="lb-testers", diff=True, log=boxlog)     # v5.84 (#606)
@@ -19746,6 +21665,26 @@ def main():
         return 0
     with steps.step("floors"):
         FLOORS[0] = Floors(a.lb_floors, a.event_index, log=boxlog)                      # v5.86 (#606)
+    legal_note = " (legal stats t11: off, no --legal-stats-data)"
+    if a.legal_stats_data:              # v7.17 (#1498 D1): rule t11, log only
+        with steps.step("legal stats"):
+            try:
+                import rr3_legal_stats
+                legal = rr3_legal_stats.LegalStats(a.legal_stats_data)
+            except ImportError:
+                sys.exit("--legal-stats-data needs rr3_legal_stats.py next to this script")
+            except (OSError, ValueError, struct.error) as e:
+                sys.exit(f"--legal-stats-data {a.legal_stats_data}: {e}")
+        legal_note = f" (legal stats t11: log only, {legal.describe()})"
+        if not report_mode(a):
+            LEGAL_STATS[0] = LegalStatsLog(legal, log=boxlog)
+    if a.legal_stats_report:            # v7.17 (#1498 D1): read-only, t11 over --race-history
+        if not a.legal_stats_data:
+            sys.exit("--legal-stats-report needs --legal-stats-data DIR")
+        print(legal_stats_report(a.race_history, legal,
+                                 set(lb_banned.members) | set(lb_testers.members)
+                                 | set(getattr(blocklist, "_members", ()))))
+        return 0
     if a.stats_report:                  # v6.14 (#771): read-only, what t8 would hold in --race-history
         print(stats_report(a.race_history, a.times, a.members,
                            set(lb_banned.members) | set(lb_testers.members) | set(getattr(blocklist, "_members", ())),
@@ -19779,6 +21718,11 @@ def main():
         print(entry_report(a.ghosts, a.times, a.members, a.usernames,
                            set(lb_banned.members) | set(lb_testers.members)
                            | set(getattr(blocklist, "_members", ())), a.entry_event, a.entry_top))
+        return 0
+    if a.username_history_report is not None:   # v7.14 (#1495): read-only
+        if a.username_history == "off":
+            sys.exit("--username-history-report: needs --username-history")
+        print(username_history_report(a.username_history, a.username_history_report, a.members, a.usernames))
         return 0
     if a.held_report:                   # v5.84 (#606): read-only, like --lb-banned-report
         print(held_report(a.times, a.members, a.usernames, a.ghosts, lb_banned.members,
@@ -19817,7 +21761,8 @@ def main():
     with steps.step("times") as st:
         times = Times(a.times, a.name, a.tag, a.rivals, a.skip_queued, a.names, server_key,
                       a.usernames, a.members, Mail(a.mail), events, a.new_players_per_ip,
-                      a.shadowed, a.shadow_other, cars, a.username_claims) if a.answer else None
+                      a.shadowed, a.shadow_other, cars, a.username_claims,
+                      None if a.username_history == "off" else a.username_history) if a.answer else None
         if times is not None:
             times.links = MemberLinks(a.member_links)       # v6.56 (#1098)
             LINKS[0] = times                                # v6.57 (#1098 C2): OMP and cloud saves per group
@@ -19943,13 +21888,31 @@ def main():
                                                clubs_ctx(a, times, lambda: hidden, blocklist, schedule))
                 except ValueError as e:
                     sys.exit(f"--clubs: {e}")
+                CLUBS[0].shipped = clubs_shipped(a)     # v7.19 (#1532): room groups are checked from the start
                 CLUBS_FILE[0] = DirtyFile(a.clubs, CLUBS_WRITE_S, CLUBS[0].encode)
                 CLUBS[0].on_mark = CLUBS_FILE[0].mark
+            if a.custom_rooms != "off" and a.sessions != "off":  # v7.29 (#1524)
+                try:
+                    SESSIONS[0] = rr3_sessions.Sessions(a.sessions, sessions_ctx(times, lambda: hidden, blocklist))
+                except ValueError as e:
+                    sys.exit(f"--sessions: {e}")
+                SESSIONS_FILE[0] = DirtyFile(a.sessions, SESSIONS_WRITE_S, SESSIONS[0].encode)
+                SESSIONS[0].on_mark = SESSIONS_FILE[0].mark
+                SESSIONS_ROOMS_PATH[0] = a.custom_rooms_sessions
+                CLUBS_ROOMS_FILE[0] = a.custom_rooms_clubs if CLUBS[0] is not None else None   # v7.32
             if a.custom_rooms != "off":          # v6.60 (#1109)
                 CUSTOM_ROOMS[0] = CustomRooms(a.custom_rooms, a.custom_rooms_live, a.custom_rooms_cars,
                                               schedule, boxlog,
                                               None if a.custom_rooms_players == "off" else a.custom_rooms_players,
-                                              CLUBS[0].source() if CLUBS[0] is not None else None)
+                                              CLUBS[0].source() if CLUBS[0] is not None else None,
+                                              SESSIONS[0].source() if SESSIONS[0] is not None else None)  # v7.29
+                if SESSIONS[0] is not None:
+                    try:
+                        note = SESSIONS[0].write_rooms(a.custom_rooms_sessions, time.time())
+                        if note:
+                            boxlog(note)
+                    except OSError as e:
+                        sys.exit(f"--custom-rooms-sessions: {e}")
                 if CLUBS[0] is not None:
                     try:
                         CLUBS[0].tick(time.time())
@@ -19963,8 +21926,10 @@ def main():
                 except OSError as e:
                     sys.exit(f"--custom-rooms-cars: {e}")
         OMP_CONTACT_BUILD[0] = a.omp_contact_build      # v6.04 (#471)
+        OMP_SESSION_BUILD[0] = a.omp_session_build      # v7.29 (#1524)
         RR3_LINK_BUILD[0] = a.rr3_link_build            # v6.64 (#1109)
         NEWS_POLL_BUILD[0] = a.news_poll_build          # v6.67 (#1109)
+        NEWS_POLL_IOS_BUILD[0] = a.news_poll_ios_build  # v7.27 (#1585)
         NEWS_POLL_HOLD_S[0] = max(0, a.news_poll_hold_s)
         OMP_CARD_BUILD[0] = a.omp_card_build            # v6.36 (#961)
         OMP_CARD_TRACKS_BUILD[0] = a.omp_card_tracks_build      # v6.48 (#961)
@@ -19988,6 +21953,10 @@ def main():
         MP_STATUS[0] = MpStatus(a.mp_status)    # v5.71 (#542, #374)
         with steps.step("mp laps"):
             OMP_LAPS[0] = OmpLaps(None if a.mp_laps == "off" else a.mp_laps, boxlog)     # v5.95 (#638 S1)
+            if SESSIONS[0] is not None:         # v7.29 (#1524): Practice and Qualy rows
+                OMP_LAPS[0].on_session = SESSIONS[0].on_row
+        with steps.step("track lines"):     # v7.24 (#1565)
+            TRACK_LINES[0] = track_lines_from_args(a, boxlog)
         with steps.step("replays"):
             REPLAYS[0] = ReplayIndex(None if a.replays == "off" else a.replays, boxlog,  # v5.99 (#691)
                                      cache_path=None if a.replays_cache == "off" else a.replays_cache)  # v7.05
@@ -20013,7 +21982,7 @@ def main():
                 if CLUBS[0] is not None and time.time() >= next_ready:    # v6.89 (#1269): outside the lock
                     next_ready = time.time() + CLUBS_READY_S
                     ok, verdicts = clubs_group_verdicts(a, int(time.time()))     # v6.93: per group too
-                    shipped = clubs_shipped(a)                  # v7.10: per entrant (rr3_clubs v1.3)
+                    shipped = clubs_shipped(a)                  # v7.10; v7.18: ship dates for group_ready
                     if ok != ASSETS_READY[0]:
                         print(f"[----] {datetime.datetime.now().strftime('%H:%M:%S.%f')[:12]} clubs: newest asset "
                               f"list READY: {'yes' if ok else 'no'}", flush=True)
@@ -20050,6 +22019,20 @@ def main():
                                       flush=True)
                         except OSError as e:
                             print(f"[----] {datetime.datetime.now().strftime('%H:%M:%S.%f')[:12]} clubs: "
+                                  f"room file write failed ({e})", flush=True)
+                    if SESSIONS[0] is not None:         # v7.29 (#1524): lap rows, the grid, MP's room file
+                        try:
+                            if OMP_LAPS[0] is not None:
+                                OMP_LAPS[0].poll(time.time())
+                            for note in SESSIONS[0].tick(time.time()):
+                                print(f"[----] {datetime.datetime.now().strftime('%H:%M:%S.%f')[:12]} {note}",
+                                      flush=True)
+                            note = SESSIONS[0].write_rooms(a.custom_rooms_sessions, time.time())
+                            if note:
+                                print(f"[----] {datetime.datetime.now().strftime('%H:%M:%S.%f')[:12]} {note}",
+                                      flush=True)
+                        except OSError as e:
+                            print(f"[----] {datetime.datetime.now().strftime('%H:%M:%S.%f')[:12]} sessions: "
                                   f"room file write failed ({e})", flush=True)
                     if CUSTOM_ROOMS[0] is not None:     # v6.60 (#1109): this week's cars for MP
                         try:
@@ -20183,6 +22166,7 @@ def main():
           + (f" (rate limits: {a.rate_mode}; sync {a.sync_rate:g}/s burst {a.sync_burst}, "     # v7.04
              f"IP {a.ip_rate:g}/s burst {a.ip_burst})" if a.rate_mode != "off" else " (rate limits: off)")
           + (cars_note if a.answer else "")
+          + (legal_note if a.answer else "")
           + (f" ({len(events)} known events)" if events else "") + " (Ctrl+C to stop)", flush=True)
     try:
         srv.serve_forever()

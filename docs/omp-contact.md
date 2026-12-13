@@ -8,7 +8,9 @@ changes: opponents stay ghosted. v1 written 2026-11-13 (issue #471), in
 b57. **In game (b57, 2026-11-15): v1 gives no collisions.** The OMP race's
 anti-griefing rule set ghosts opponents (collision mode 6, every frame),
 which v1 does not change. **v2** (2026-11-16) changes that mode; not
-tested in game yet. Research:
+tested in game yet. **v3** (2026-12-09, #1524) is v2 that listens to bit 0
+of the switch only, so the other bits (slipstream, session runs) don't turn
+contact on; not tested in game. Research:
 [../analysis/omp-contact.md](../analysis/omp-contact.md). Detailed version:
 [details/omp-contact-details.md](details/omp-contact-details.md) (every detailed doc is in [`details/`](details/)).
 
@@ -25,7 +27,10 @@ What changes for the player:
 
 - **Only in OMP races where the server turns contact on.** The server
   answers every race start (StartMatch) and can set a value the game never
-  used (field 6). 0 = ghosted, as today; 1 = contact. It is set per week
+  used (field 6). Bit 0 clear = ghosted, as today; bit 0 set = contact
+  (v3; v2 took any non-zero value as contact). Bit 1 is slipstream
+  ([omp-slipstream.md](omp-slipstream.md)), bit 2 a session run
+  ([omp-session.md](omp-session.md)). It is set per week
   (Tom, 2026-11-13), or (CC v6.17, #821) per car group: NASCAR rooms
   always collide (`contact_groups`). There is no in-game setting.
 - **Your car hits the other players' cars, and they are drawn solid**
@@ -54,8 +59,9 @@ python3 tools/rr3_omp_contact.py patch libRealRacing3.so libRealRacing3.patched.
 python3 tools/rr3_omp_contact.py patch libRealRacing3.patched.so back.so --restore
 ```
 
-`patch` writes v2; `--version 1` writes v1 (b57's), for testing. A v1
-library can be patched to v2 directly.
+`patch` writes v3; `--version 2` writes v2, `--version 1` v1 (b57's), for
+testing. A v1 or v2 library can be patched to v3 directly. Session runs
+(`rr3_omp_session.py`) need v3.
 
 The input may be gzipped. Emulator check:
 `python3 tools/tests/rr3_omp_contact_test.py` (needs unicorn).
@@ -86,14 +92,14 @@ The input may be gzipped. Emulator check:
   is not used. The log says `contact on (group PRR_NASCAR_NEXTGEN)`.
 - CC answers that week's (or group's) StartMatch with field 6 = 1 only when **every
   starter** is a member whose latest build label is `PRR bNN-...` with NN
-  at least `--omp-contact-build` (default 57, the v1 build; it must be
-  raised to the first build with v2), or (CC v6.11) `PRR iNN-...`
+  at least `--omp-contact-build` (default 58, the first build with v2;
+  57 before CC v7.21, the v1 build), or (CC v6.11) `PRR iNN-...`
   (iPhone, `ios/tools/rr3_ios_omp_contact.py`) with NN at least
-  `--omp-contact-ios-build`. That one is 0 by default: no iOS build has the
-  patch yet, so an iPhone still turns contact off until it is set to the
-  first iNN with `omp-contact@v2` (`rr3_ios_omp_contact.py` v1.1; i13 has
-  v1, which gives no contact, as on Android). i15 has v2:
-  `--omp-contact-ios-build 15` is live since 2026-11-29 ~15:00 UTC
+  `--omp-contact-ios-build` (default 15, the first iNN with
+  `omp-contact@v2`, `rr3_ios_omp_contact.py` v1.1; 0 before CC v7.21,
+  which let no iPhone count; i13 has v1, which gives no contact, as on
+  Android). So b58+ and i15+ phones get contact. The box has run with
+  `--omp-contact-ios-build 15` since 2026-11-29 ~15:00 UTC
   (server-box.md), untested in game. A guest, a member CC hasn't seen with a
   label since its start, or one on an older build turns contact off for
   the whole room. The log line says why (`contact on` /

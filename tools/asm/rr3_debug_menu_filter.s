@@ -1,6 +1,6 @@
-// New code for part "trim" of tools/rr3_debug_menu.py v13 (libRealRacing3.so
+// New code for part "trim" of tools/rr3_debug_menu.py v14 (libRealRacing3.so
 // v14.0.1 arm64, develified build), issues #225 (v2), #215 (v3, v5, v6), #318 (v4),
-// #590 (v7), #690 (v8), #717 (v9), #648 (v10-v12) and #1139 (v13). v8-v10 are placed at 0xfecc00, the
+// #590 (v7), #690 (v8), #717 (v9), #648 (v10-v12), #1139 (v13) and #1473 (v14). v8-v10 are placed at 0xfecc00, the
 // tool's slice 0xfecc00..0xfed000 of the dead benchmark-table function (cave
 // 0xfec9c4..0xfede6c, tables/lib-code-caves.csv). v2-v7 sat at 0x1584104,
 // the slice 0x1584104..0x1584304 of the dead physics-state compare (cave
@@ -167,6 +167,10 @@ skip:
 // event credits to the wrong season (PhilouFox's report). The menu builder
 // runs SetupChampionshipCheats (call 0xe27850) again. Needs
 // tools/mods/rr3_vp_listener.py: without it, Add VP crashes the game.
+// v14 (Tom, 2026-12-06, issue #1473): v13 plus Car > ALL ONE CAR (entry
+// 58, byte game+0x16ea1) and Car > RANDOM OPPONENT CARS (59, byte
+// game+0x16ea2), so players can run the AI lap-time bench
+// (docs/ai-bench.md) and see these switches. Same code, same slice.
 prefixes:
     .asciz "AI|"
     .asciz "Character|Unlock|"           // v4: Unlock Everything, Unlock Next Series
@@ -189,6 +193,8 @@ prefixes:
     .asciz "Quests|Reload jobs data"     // v8: entry 48
     .asciz "Car|ALL HIGH LOD"            // v8: entry 60
     .asciz "Car|Load all LODs"           // v8: entry 61
+    .asciz "Car|ALL ONE CAR"             // v14: entry 58 (AI bench, #1473)
+    .asciz "Car|RANDOM OPPONENT CARS"    // v14: entry 59 (label ends ": YES" / ": NO")
     .asciz "Car|Damage Car"
     .asciz "Car|Degrade Car"
     .asciz "Car|Repair Car"

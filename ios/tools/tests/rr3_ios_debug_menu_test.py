@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Test for ios/tools/rr3_ios_debug_menu.py v1.13 on a synthetic Mach-O (no game file).
+"""Test for ios/tools/rr3_ios_debug_menu.py v1.15 on a synthetic Mach-O (no game file).
 
 Part of Project Resurrection's work on Real Racing 3. Not affiliated
 with, endorsed or supported by Electronic Arts.
@@ -115,7 +115,11 @@ def trim_test():
     android = open(os.path.join(os.path.dirname(__file__), "..", "..", "..", "tools", "asm",
                                 "rr3_debug_menu_filter.s")).read()
     import re
-    labels = re.findall(r'\.asciz "([^"]*)"', android.split("prefixes:")[1])
+    # Android v9's entries: the list as it is now, without those a later trim
+    # version added (tagged "// v10".. in the asm; v14, #1473: ALL ONE CAR and
+    # RANDOM OPPONENT CARS, which iOS has no port of yet)
+    entries = re.findall(r'\.asciz "([^"]*)"(.*)', android.split("prefixes:")[1])
+    labels = [x for x, rest in entries if not re.search(r"//\s*v(1\d|[2-9]\d)\b", rest)]
     assert tool.TRIM_LIST_V10 == b"".join(x.encode() + b"\0" for x in labels) + b"\0"
     assert [i for i in range(0x60) if tool.TRIM_FILTER_V10[i] != tool.TRIM_FILTER_V8[i]] == [0x15, 0x16]
     w = int.from_bytes(tool.TRIM_FILTER_V10[0x14:0x18], "little")          # adr x10
@@ -126,9 +130,9 @@ def trim_test():
         tool.TRIM_FILTER_V11[:0x44] + tool.TRIM_FILTER_V11[0x4C:] == tool.TRIM_FILTER_V10[:0x44] + tool.TRIM_FILTER_V10[0x4C:]
     d = u.c.fake([tool])
     u.c.patch(tool, d, list(tool.DEFAULT_PARTS) + ["trim"], u.args())
-    assert u.c.contents(tool, d) == ("debug-menu=menu@v2+race+settings@v11+nosales+noskillcalc+modes+trim@v16"
+    assert u.c.contents(tool, d) == ("debug-menu=menu@v2+race+settings@v11+nosales+noskillcalc+modes+trim@v20"
                                      "+nophysfix+nowin+noplayerai"), u.c.contents(tool, d)
-    assert tool.trim_version(d) == 16 and tool.settings_version(d) == 11
+    assert tool.trim_version(d) == 20 and tool.settings_version(d) == 11
     u.c.patch(tool, d, ["settings"], u.args(settings_version=5))
     u.c.patch(tool, d, ["menu", "trim"], u.args(trim_version=8, menu_version=1))
     assert u.c.contents(tool, d) == ("debug-menu=menu+race+settings@v5+nosales+noskillcalc+modes+trim@v8"
@@ -146,7 +150,7 @@ def trim_test():
     orig = bytes(e)
     u.c.patch(tool, e, ["trim", "settings"], u.args(settings_version=4, trim_version=6))
     u.c.patch(tool, e, ["trim", "settings"], u.args())
-    assert tool.trim_version(e) == 16 and tool.settings_version(e) == 11
+    assert tool.trim_version(e) == 20 and tool.settings_version(e) == 11
     assert u.c.get(e, tool.SETTINGS_V4_CAVE, 420) == bytes(420), "v4's code left behind"
     u.c.patch(tool, e, ["trim", "settings"], u.args(), restore=True)
     assert bytes(e) == orig
@@ -154,7 +158,7 @@ def trim_test():
     # v1.6: settings v6 / trim v9 (Simon's i11 hooks into rr3_ios_graphics.py) only when asked for
     f = u.c.fake([tool])
     u.c.patch(tool, f, ["settings", "trim"], u.args())
-    assert tool.settings_version(f) == 11 and tool.trim_version(f) == 16, "defaults: v11 / v16"
+    assert tool.settings_version(f) == 11 and tool.trim_version(f) == 20, "defaults: v11 / v20"
     u.c.patch(tool, f, ["settings", "trim"], u.args(settings_version=6, trim_version=9))
     assert tool.settings_version(f) == 6 and tool.trim_version(f) == 9
     assert u.c.contents(tool, f) == "debug-menu=settings@v6+trim@v9", u.c.contents(tool, f)
@@ -190,6 +194,8 @@ def trim_test():
     assert tool.settings_version(f) == 0 and tool.trim_version(f) == 0
     trim_v14_test()
     trim_v16_test()
+    trim_v18_test()
+    trim_v20_test()
     # a v7 filter with v6's settings code half written: unknown
     u.c.put(e, tool.SETTINGS_V4_CAVE, tool.SETTINGS_V4[-1][2][:8])
     assert tool.settings_version(e) is None and u.c.contents(tool, e) is None
@@ -368,7 +374,7 @@ def trim_v16_test():
     # contents, problems (Add VP), graphics accepts v17, older files still read
     d = u.c.fake([tool, gfx])
     u.c.put(d, tool.VP_LISTENER[0], bytes.fromhex("a00100b4"))
-    u.c.patch(tool, d, ["trim"], u.args())
+    u.c.patch(tool, d, ["trim"], u.args(trim_version=16))
     assert tool.trim_version(d) == 16 and u.c.contents(tool, d) == "debug-menu=trim@v16"
     assert tool.problems(d) and "v16" in tool.problems(d)[0]
     u.c.put(d, tool.VP_LISTENER[0], tool.VP_LISTENER[1])
@@ -535,8 +541,141 @@ def noplayerai_test():
     assert hit == [0x1007DFACC, 0x70000] and mu.reg_read(UC_ARM64_REG_SP) == 0x78000
 
 
+def trim_v18_test():
+    """trim v18 / v19 (v1.14, = Android trim v14, #1473, #1591): Car > ALL ONE CAR and
+    Car > RANDOM OPPONENT CARS for the AI bench."""
+    import re
+    import rr3_ios_graphics as gfx
+    # the list: Android's current (v14) list byte for byte; v16's + the two prefixes
+    android = open(os.path.join(os.path.dirname(__file__), "..", "..", "..", "tools", "asm",
+                                "rr3_debug_menu_filter.s")).read()
+    labels = re.findall(r'\.asciz "([^"]*)"', android.split("prefixes:")[1])
+    assert tool.TRIM_LIST_V18 == b"".join(x.encode() + b"\0" for x in labels) + b"\0"
+    assert tool.TRIM_LIST_V18.replace(tool.BENCH, b"") == tool.TRIM_LIST_V10
+    assert tool.TRIM_LIST_CAVE_V12 + len(tool.TRIM_LIST_V18) == 0x102B4F730
+    # sites: v16's / v17's, with the list as two sites (775 + 41 bytes)
+    for old, new in ((16, 18), (17, 19)):
+        o, n = ({a: (x, y) for a, x, y in tool.TRIM[v]} for v in (old, new))
+        assert set(n) - set(o) == {tool.TRIM_LIST_CAVE_V12 + 775}
+        for a in o:
+            if a != tool.TRIM_LIST_CAVE_V12:
+                assert o[a] == n[a], hex(a)
+        assert n[tool.TRIM_LIST_CAVE_V12][1] + n[tool.TRIM_LIST_CAVE_V12 + 775][1] == tool.TRIM_LIST_V18
+    # the filter (v16's code, unchanged) with each list: the bench entries kept only by v18's
+    bench = ("Car|ALL ONE CAR", "Car|RANDOM OPPONENT CARS: ", "Car|RANDOM OPPONENT CARS: YES")
+    kept = ("Car|Load all LODs: ", "Car|Damage Car", "Party Play|Race", "Championships|Season 3|Round 2|Add VP")
+    hidden = ("Car|Own All Cars", "Car|ALL ONE", "Car|RANDOM OPPONENT", "Time Trials|Time Penalty|Allow Time Penalty")
+    for lab in bench:
+        assert run_filter(lab, filt=tool.TRIM_FILTER_V16, plist=tool.TRIM_LIST_V18,
+                          list_at=tool.TRIM_LIST_CAVE_V12) == ("keep", 0x1A0), lab
+        assert run_filter(lab, 41, tool.TRIM_FILTER_V16, tool.TRIM_LIST_V10,
+                          list_at=tool.TRIM_LIST_CAVE_V12) == ("skip", 41, 42), lab
+    for lab in kept:
+        assert run_filter(lab, filt=tool.TRIM_FILTER_V16, plist=tool.TRIM_LIST_V18,
+                          list_at=tool.TRIM_LIST_CAVE_V12) == ("keep", 0x1A0), lab
+    for lab in hidden:
+        assert run_filter(lab, 41, tool.TRIM_FILTER_V16, tool.TRIM_LIST_V18,
+                          list_at=tool.TRIM_LIST_CAVE_V12) == ("skip", 41, 42), lab
+    # switching v16 <-> v18 <-> v19, graphics with v19, problems, restore
+    d = u.c.fake([tool, gfx])
+    orig = bytes(d)
+    for v in (18, 16, 18, 17, 18):
+        u.c.patch(tool, d, ["trim"], u.args(trim_version=v))
+        assert tool.trim_version(d) == v and u.c.contents(tool, d) == f"debug-menu=trim@v{v}", v
+        tail = u.c.get(d, tool.TRIM_LIST_CAVE_V12 + 775, 41)
+        assert tail == (tool.TRIM_LIST_V18[775:] if v == 18 else bytes(41)), v
+    assert tool.problems(d) and "v18" in tool.problems(d)[0]                  # Add VP still needs vp-listener
+    u.refuses(lambda: u.c.patch(gfx, d, ["graphics"], u.args()), "graphics over trim v18")
+    u.c.patch(tool, d, ["settings", "trim"], u.args(settings_version=12, trim_version=19))
+    u.c.patch(gfx, d, ["graphics"], u.args())
+    assert u.c.contents(tool, d) == "debug-menu=settings@v12+trim@v19" and u.c.contents(gfx, d) == "graphics@v2"
+    u.c.patch(gfx, d, ["graphics"], u.args(), restore=True)
+    u.c.patch(tool, d, ["settings", "trim"], u.args(), restore=True)
+    assert bytes(d) == orig, "restore"
+    print("  trim v18/v19: Android v14's list (ALL ONE CAR, RANDOM OPPONENT CARS) kept by v16's filter; "
+          "v16 <-> v18 <-> v19, graphics with v19, restore")
+
+
+def run_values(index, one=0, rnd=0):
+    """The patched refresh word 0x1002ec9a8 and the values code (unicorn), entry `index`,
+    game+0x16181 = one, +0x16182 = rnd. Returns ("set", text) at the refresh's set-text
+    0x1002ec840, or ("next", flags) at 0x1002ec9ac (NZCV of the replaced cmp)."""
+    import struct
+    from unicorn import Uc, UC_ARCH_ARM64, UC_MODE_ARM, UC_HOOK_CODE
+    from unicorn.arm64_const import UC_ARM64_REG_X1, UC_ARM64_REG_X25, UC_ARM64_REG_X22, UC_ARM64_REG_NZCV
+    mu = Uc(UC_ARCH_ARM64, UC_MODE_ARM)
+    game = 0x20000000
+    for page in (0x1002EC000, tool.VALUES_CAVE & ~0xFFF, 0x103250000, game, game + 0x16000):
+        mu.mem_map(page, 0x1000)
+    hook, (cave, _o, code) = [n for a, _o, n in tool.VALUES_SITES if a == tool.VALUES_HOOK][0], tool.VALUES_SITES[1]
+    mu.mem_write(tool.VALUES_HOOK, hook)
+    mu.mem_write(cave, code)
+    mu.mem_write(0x103250E48, struct.pack("<Q", game))
+    mu.mem_write(game + 0x16181, bytes([one, rnd]))
+    mu.reg_write(UC_ARM64_REG_X25, index)
+    mu.reg_write(UC_ARM64_REG_X22, 0x2222)
+    got = []
+
+    def stop(mu, pc, size, _):
+        if pc == 0x1002EC840:
+            p = mu.reg_read(UC_ARM64_REG_X1)
+            got.append(("set", bytes(mu.mem_read(p, 32)).split(b"\0")[0].decode()))
+            mu.emu_stop()
+        elif pc == tool.VALUES_HOOK + 4:
+            got.append(("next", mu.reg_read(UC_ARM64_REG_NZCV) >> 28))
+            mu.emu_stop()
+    mu.hook_add(UC_HOOK_CODE, stop)
+    mu.emu_start(tool.VALUES_HOOK, 0, count=40)
+    assert len(got) == 1 and mu.reg_read(UC_ARM64_REG_X22) == 0x2222 and mu.reg_read(UC_ARM64_REG_X25) == index
+    return got[0]
+
+
+def trim_v20_test():
+    """trim v20 / v21 (v1.15, = Android trim v15, #1473, #1591): the bench entries readable."""
+    import rr3_ios_graphics as gfx
+    for old, new in ((18, 20), (19, 21)):
+        o, n = ({a: (x, y) for a, x, y in tool.TRIM[v]} for v in (old, new))
+        assert set(n) - set(o) == {tool.VALUES_HOOK, tool.VALUES_CAVE} and all(o[a] == n[a] for a in o)
+    # the code: what the asm builds (when the LLVM tools are installed)
+    import shutil
+    import subprocess
+    import tempfile
+    if all(shutil.which(t) for t in ("llvm-mc", "ld.lld", "llvm-objcopy")):
+        src = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "asm", "rr3_ios_debug_menu_values.s")
+        with tempfile.TemporaryDirectory() as t:
+            o, e, b = (os.path.join(t, x) for x in ("v.o", "v.elf", "v.bin"))
+            subprocess.run(["llvm-mc", "-triple=aarch64", "-filetype=obj", src, "-o", o], check=True)
+            subprocess.run(["ld.lld", f"-Ttext={tool.VALUES_CAVE:#x}", "--defsym=GAME_PTR=0x103250e48",
+                            "--defsym=REFRESH_NEXT=0x1002ec9ac", "--defsym=REFRESH_SET=0x1002ec840",
+                            "-e", "menu_values", "-o", e, o], check=True)
+            subprocess.run(["llvm-objcopy", "-O", "binary", "--only-section=.text", e, b], check=True)
+            assert open(b, "rb").read() == tool.VALUES_CODE, "asm build differs"
+    # entries 58 / 59 get their value text; every other entry runs `cmp w25, #0x2b` and goes on
+    assert run_values(58) == ("set", "One Car: OFF") and run_values(58, one=1) == ("set", "One Car: ON")
+    assert run_values(58, rnd=1) == ("set", "One Car: OFF")
+    assert run_values(59) == ("set", "Random Opp: OFF") and run_values(59, rnd=1) == ("set", "Random Opp: ON")
+    assert run_values(59, one=1) == ("set", "Random Opp: OFF")
+    for index, flags in ((0x2B, 0b0110), (0x2A, 0b1000), (0x55, 0b0010), (57, 0b0010), (60, 0b0010), (0, 0b1000)):
+        assert run_values(index) == ("next", flags), (index, run_values(index))
+    # switching, graphics with v21, restore
+    d = u.c.fake([tool, gfx])
+    orig = bytes(d)
+    for v in (20, 18, 20, 16, 20):
+        u.c.patch(tool, d, ["trim"], u.args(trim_version=v))
+        assert tool.trim_version(d) == v and u.c.contents(tool, d) == f"debug-menu=trim@v{v}", v
+        assert (u.c.get(d, tool.VALUES_CAVE, 136) == tool.VALUES_CODE) == (v == 20), v
+    u.c.patch(tool, d, ["settings", "trim"], u.args(settings_version=12, trim_version=21))
+    u.c.patch(gfx, d, ["graphics"], u.args())
+    assert u.c.contents(tool, d) == "debug-menu=settings@v12+trim@v21" and u.c.contents(gfx, d) == "graphics@v2"
+    u.c.patch(gfx, d, ["graphics"], u.args(), restore=True)
+    u.c.patch(tool, d, ["settings", "trim"], u.args(), restore=True)
+    assert bytes(d) == orig, "restore"
+    print("  trim v20/v21: entries 58 / 59 read One Car / Random Opp: ON/OFF, other entries as before; "
+          "v18 <-> v20 <-> v21, graphics with v21, restore")
+
+
 def main():
-    u.round_trip(tool, u.args(), "debug-menu=menu@v2+race+settings@v11+nosales+noskillcalc+modes+trim@v16"
+    u.round_trip(tool, u.args(), "debug-menu=menu@v2+race+settings@v11+nosales+noskillcalc+modes+trim@v20"
                                  "+nophysfix+nowin+noplayerai")
     assert "trim" not in tool.DEFAULT_PARTS, "trim only when asked for (as Android --limited)"
     trim_test()

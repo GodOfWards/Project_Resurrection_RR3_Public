@@ -9,10 +9,35 @@ ios/docs/details/ios-patch-details.md sections 4, 5, 17, 20, 30, 31
 (settings v5), 32 (trim v7), 38 (trim v8), 39 (settings v6, trim v9),
 41 (menu v2, nophysfix, nowin, trim v10/v11), 54 (noplayerai), 55
 (settings v7/v8), 56 (trim v14/v15), 66 (settings v9..v12, PRR|Old
-soundtrack) and 70 (trim v16/v17, Reset Events).
+soundtrack), 70 (trim v16/v17, Reset Events), 79 (trim v18/v19, AI
+bench entries) and 80 (trim v20/v21, their values).
 
 Part of Project Resurrection's work on Real Racing 3. Not affiliated
 with, endorsed or supported by Electronic Arts.
+
+Version 1.15 (2026-12-09, = Android trim v15, issues #1473, #1591): part
+`trim` v20 / v21 = v18 / v19 with both bench entries readable. EA's menu
+refresh 0x1002ec014 (= Android 0xe32728) has no value case for entries 58
+and 59, so "ALL ONE CAR" came out huge (the button sizes its text to fit)
+and "RANDOM OPPONENT CARS: " ended in a bare colon. Its path for the
+entries up to 185 it doesn't handle (0x1002ec9a8 `cmp w25, #0x2b`) -> `b
+0x102b51a10`: new code (ios/tools/asm/rr3_ios_debug_menu_values.s, 136
+bytes in the settings slot after the soundtrack code) sets entry 58's text
+to "One Car: ON/OFF" (game+0x16181) and 59's to "Random Opp: ON/OFF"
+(game+0x16182; game = [0x103250e48]), then joins the refresh where it sets
+a text (0x1002ec840); every other entry goes on as before. Labels and
+filter as v18. The default is v20. Section 80. Untested in game.
+
+Version 1.14 (2026-12-09, = Android trim v14, issues #1473, #1591;
+docs/ai-bench.md): part `trim` v18 / v19 = v16 / v17 plus two Car entries
+for the AI lap-time bench, Car > ALL ONE CAR and Car > RANDOM OPPONENT
+CARS (i00 labels 0x102586f30 "Car|ALL ONE CAR", 0x102586f40 "Car|RANDOM
+OPPONENT CARS: "). Two prefixes, "Car|ALL ONE CAR" and "Car|RANDOM
+OPPONENT CARS", after "Car|Load all LODs" in the prefix list at
+0x102b4f400, which grows from 775 to 816 bytes (to 0x102b4f730; the tail
+0x102b4f707..0x102b4f730 was zero). Same filter code (its `adr x10` still
+points at 0x102b4f400). Was the default in v1.14 (Android v15 came in
+v1.15). Section 79. Untested in game.
 
 Version 1.13 (2026-11-26, = Android trim v13, issue #1139;
 analysis/event-replay.md): part `trim` v16 / v17 = v14 / v15 plus Career >
@@ -254,7 +279,7 @@ Usage:
   rr3_ios_debug_menu.py check EXE
   rr3_ios_debug_menu.py patch IN OUT [--parts menu,race,settings,nosales,noskillcalc,modes,trim,nophysfix,nowin,
                         noplayerai]
-                        [--menu-version 1|2] [--settings-version 4..12] [--trim-version 6..17] [--restore]
+                        [--menu-version 1|2] [--settings-version 4..12] [--trim-version 6..21] [--restore]
 """
 import os
 import struct
@@ -264,7 +289,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import rr3_ios_common as c  # noqa: E402
 
 NAME = "debug-menu"
-VERSION = "1.13"
+VERSION = "1.15"
 LDRB_561 = bytes.fromhex("08845539")
 PARTS = {
     "race": c.Part([
@@ -787,11 +812,52 @@ RESET_ONLY = [
 ]
 TRIM[16] = trim_sites(TRIM_FILTER_V16, True, (CHAMPIONSHIP_CALL,)) + [TRIM_LIST_SITE_V12] + RESET_ONLY
 TRIM[17] = trim_sites(TRIM_FILTER_V17, True, (CHAMPIONSHIP_CALL,)) + [TRIM_LIST_SITE_V12] + RESET_ONLY
-TRIM_ADD_VP = (14, 15, 16, 17)          # the revisions that show Add VP (need vp-listener)
-TRIM_GRAPHICS = (9, 11, 13, 15, 17)     # the revisions with rr3_ios_graphics.py's check
+# trim v18 / v19 (v1.14, = Android trim v14, issues #1473, #1591; docs/ai-bench.md):
+# v16 / v17 plus Car > ALL ONE CAR (Android entry 58) and Car > RANDOM OPPONENT
+# CARS (59), for the AI lap-time bench: two prefixes after "Car|Load all LODs"
+# in the list at 0x102b4f400 (Android's v14 list, byte for byte). The list
+# grows to 816 bytes; its first 775 are TRIM_LIST_SITE_V12's address range and
+# the 41 after them (0x102b4f707..0x102b4f730, zero in i00) a second site, so
+# every revision's sites keep one original per address. Same filter code.
+BENCH = b"Car|ALL ONE CAR\0Car|RANDOM OPPONENT CARS\0"
+_LODS = b"Car|Load all LODs\0"
+TRIM_LIST_V18 = TRIM_LIST_V10.replace(_LODS, _LODS + BENCH)
+assert TRIM_LIST_V10.count(_LODS) == 1 and len(TRIM_LIST_V18) == 816
+assert TRIM_LIST_CAVE_V12 + len(TRIM_LIST_V18) == 0x102B4F730 <= 0x102B4F800   # clear-time's cave from 0x102b4f800
+TRIM_LIST_SITES_V18 = [(TRIM_LIST_CAVE_V12, bytes(775), TRIM_LIST_V18[:775]),
+                       (TRIM_LIST_CAVE_V12 + 775, bytes(41), TRIM_LIST_V18[775:])]
+TRIM[18] = [x for x in TRIM[16] if x is not TRIM_LIST_SITE_V12] + TRIM_LIST_SITES_V18
+TRIM[19] = [x for x in TRIM[17] if x is not TRIM_LIST_SITE_V12] + TRIM_LIST_SITES_V18
+assert len(TRIM[18]) == len(TRIM[16]) + 1 and len(TRIM[19]) == len(TRIM[17]) + 1
+# trim v20 / v21 (v1.15, = Android trim v15, issues #1473, #1591): v18 / v19 with
+# the two bench entries readable. The menu refresh 0x1002ec014's path for the
+# entries up to 185 its switches don't handle, 0x1002ec9a8 `cmp w25, #0x2b`
+# (= Android 0xe330ec), -> `b VALUES_CAVE`: for entries 58 / 59 the code sets
+# "One Car: ON/OFF" / "Random Opp: ON/OFF" from game+0x16181 / +0x16182 (game =
+# [0x103250e48], the bytes their handlers 0x1002b9f24 / 0x1002b9f48 flip) and
+# joins the refresh's set-text 0x1002ec840; other entries run the `cmp` and go
+# on at 0x1002ec9ac. ios/tools/asm/rr3_ios_debug_menu_values.s, 136 bytes in
+# the settings slot's free tail (after MUSIC_CODE, up to 0x102b51c00).
+VALUES_HOOK = 0x1002EC9A8
+VALUES_CAVE = 0x102B51A10
+VALUES_CODE = bytes.fromhex(
+    "3feb0071a00000543fef0071e00000543faf0071e26b5e1729308c52aa010010eb0100100400001449308c52"
+    "ea0100304b0200102900a072e83700f0082547f9086969381f01007161018a9a796b5e174f6e65204361723a"
+    "204f4e004f6e65204361723a204f46460052616e646f6d204f70703a204f4e0052616e646f6d204f70703a20"
+    "4f464600")
+assert len(VALUES_CODE) == 136 and MUSIC_CAVE + 344 <= VALUES_CAVE and VALUES_CAVE + 136 <= MUSIC_END
+VALUES_SITES = [(VALUES_HOOK, bytes.fromhex("3faf0071"), _branch(VALUES_HOOK, VALUES_CAVE)),   # cmp w25, #0x2b -> b
+                (VALUES_CAVE, bytes(len(VALUES_CODE)), VALUES_CODE)]
+assert VALUES_CODE[0x14:0x18] == _branch(VALUES_CAVE + 0x14, VALUES_HOOK + 4)      # b REFRESH_NEXT
+assert VALUES_CODE[0x4C:0x50] == _branch(VALUES_CAVE + 0x4C, 0x1002EC840)          # b REFRESH_SET
+TRIM[20] = TRIM[18] + VALUES_SITES
+TRIM[21] = TRIM[19] + VALUES_SITES
+TRIM_ADD_VP = (14, 15, 16, 17, 18, 19, 20, 21)  # the revisions that show Add VP (need vp-listener)
+TRIM_GRAPHICS = (9, 11, 13, 15, 17, 19, 21)      # the revisions with rr3_ios_graphics.py's check
 PARTS["trim"] = Versioned(TRIM, {7: "@v7", 8: "@v8", 9: "@v9", 10: "@v10", 11: "@v11",
-                                  12: "@v12", 13: "@v13", 14: "@v14", 15: "@v15", 16: "@v16", 17: "@v17"},
-                          "trim_version", default=16, shared=[TRIM_LIST_CAVE])
+                                  12: "@v12", 13: "@v13", 14: "@v14", 15: "@v15", 16: "@v16", 17: "@v17",
+                                  18: "@v18", 19: "@v19", 20: "@v20", 21: "@v21"},
+                          "trim_version", default=20, shared=[TRIM_LIST_CAVE])
 PARTS = {"menu": Versioned(MENU, {2: "@v2"}, "menu_version", default=2), **PARTS}
 # Parts "nophysfix" and "nowin" (v1.7, = Android's, issues #635/#613 and #606 A8), every build:
 PARTS["nophysfix"] = c.Part([             # pause tweak panel "Fix Physics Steps": the toggle returns
@@ -818,7 +884,7 @@ def settings_version(d):
 
 
 def trim_version(d):
-    """6..17, 0 original, None unknown (rr3_ios_graphics.py needs TRIM_GRAPHICS: 9, 11, 13, 15 or 17)."""
+    """6..21, 0 original, None unknown (rr3_ios_graphics.py needs TRIM_GRAPHICS: 9, 11, ..., 19 or 21)."""
     return PARTS["trim"].version(d)
 
 
@@ -826,7 +892,7 @@ VP_LISTENER = (0x100AB5774, bytes.fromhex("800000b4"))   # rr3_ios_vp_listener.p
 
 
 def problems(d):
-    """Combinations rr3_ios_build.py reports: trim v14..v17 show Add VP, which
+    """Combinations rr3_ios_build.py reports: trim v14..v21 show Add VP, which
     crashes the game unless the add-VP routine skips empty listeners."""
     if trim_version(d) in TRIM_ADD_VP and c.get(d, VP_LISTENER[0], 4) != VP_LISTENER[1]:
         return [f"debug-menu trim v{trim_version(d)} shows Championships > Add VP, but "
@@ -841,8 +907,12 @@ def add_args(p):
                         "together with that tool; 9 / 10 = the same with the new soundtrack's per-track songs "
                         "(= Android v8); 7: AI Skill Dead survives profile saves; 8 = v7 + the graphics hooks; "
                         "5 = v1.4's; 6 = v5 + those hooks; 4 = v1.3's, no PRR entries)")
-    p.add_argument("--trim-version", type=int, choices=sorted(TRIM), default=16,
-                   help="trim: which revision to write (default 16 = v14 + Career > Super Group > ... > Reset "
+    p.add_argument("--trim-version", type=int, choices=sorted(TRIM), default=20,
+                   help="trim: which revision to write (default 20 = v18 with those two entries readable, "
+                        "\"One Car: ON/OFF\" and \"Random Opp: ON/OFF\" (Android v15's); 21 = v20 + "
+                        "rr3_ios_graphics.py's check, only together with that tool; 18 = v16 + Car > ALL ONE CAR and Car > "
+                        "RANDOM OPPONENT CARS for the AI bench (Android v14's); 19 = v18 + rr3_ios_graphics.py's "
+                        "check, only together with that tool; 16 = v14 + Career > Super Group > ... > Reset "
                         "Events, every Set Progress row reset-only (Android v13's); 17 = v16 + "
                         "rr3_ios_graphics.py's check, only together with that tool; 14 = Android v10, with "
                         "Add VP (v14..v17 need mods/rr3_ios_vp_listener.py); 15 = v14 + that check; "

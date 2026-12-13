@@ -316,6 +316,14 @@ try:
         assert i2 == "invite notice: 1 invite(s); news: 1", i2
         r2, i2 = server.news_room_reply(ma, "PRR b61-beta", False, object(), lambda m: "Tom2", NOW)
         assert [g["id"] for g in read_news(r2)[1]] == [0x20000001, server.INVITE_NEWS_BASE + 3]    # b61: as before
+        # v7.27 (#1585): --news-poll-ios-build: an iPhone with the iOS port gets the same order
+        poll_order, old_order = [server.INVITE_NEWS_BASE + 3, 0x20000001], [0x20000001, server.INVITE_NEWS_BASE + 3]
+        for first, label, want in ((0, "PRR i15-beta", old_order), (15, "PRR i15-beta", poll_order),
+                                   (15, "PRR i14-beta", old_order), (15, "PRR b61-beta", old_order)):
+            server.NEWS_POLL_IOS_BUILD[0] = first
+            r2, _i = server.news_room_reply(ma, label, True, object(), lambda m: "Tom2", NOW)
+            assert [g["id"] for g in read_news(r2)[1]] == want, (first, label)
+        server.NEWS_POLL_IOS_BUILD[0] = 0
         # an iPhone: no link, the site's Join (no Chrome)
         r3, _i = server.news_room_reply(ma, "PRR i09-stable", True, object(), lambda m: "Tom2", NOW)
         it3 = read_news(r3)[1][1]

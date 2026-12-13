@@ -174,3 +174,28 @@ A restore goes through the game's loader, so they don't matter there.
 Not known: what the game does with the save's EA-era `m_sUUID`, device
 list and livery member ids under a new member id (analysis/cloud-save.md
 §9). Nothing unusual was reported.
+
+### Achievements are not restored
+
+Reported by a player after a restore (2026-12-09, #1618): all progress
+was back, but almost all achievements were gone (the driver-level
+achievement showed 0 at driver level 29).
+
+Why, from `analysis/google-play-games.md` §2 (not re-traced for this):
+
+- `cc::social::AchievementManager` keeps the unlocked achievement ids on
+  the phone in its own CC file (type 8, magic `0xffff77b6`, version 6).
+- A cloud save carries `character.2.dat`, `player_profile.2.dat` and
+  `nrc.bin.2.dat`; none of them holds that list. So after a reinstall
+  the list is the new install's, which is empty, and a restore doesn't
+  change it.
+- The counters some achievements use (`m_iCarUpgradeCount`,
+  `m_iOvertakeCount`, …; `analysis/character-save.md` §2) are in
+  `character.2.dat` and do come back.
+
+Expected, **not tested**: with an empty list, each achievement counts as
+new the next time the game checks its condition (driver level, time
+played, …), as in the old re-award bug (#336, #627). So they should unlock
+again as the player plays, with the pop-up. Whether the gold reward is
+paid again, why the progress bar shows 0, and where the type-8 file is on
+the phone are open in #1618.

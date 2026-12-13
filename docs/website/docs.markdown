@@ -409,11 +409,13 @@ Invite your PRR friends (see [3.5]({{ page.35-handle }})) to a private online ra
 
 <h3 class="leftpadonce" id="310-rooms"> 3.10) {{ page.310-name }} </h3>
 <div class="leftpadonce" markdown="1">
-Rooms are online races with a name, a track, laps, a league, and a start time (or "when full"). Some are set up by the Project Resurrection team; players can make their own too.
+Rooms are online races with a name, a track, laps, their cars, and a start time (or "when full"). A room races either a league's cars or a car group of its own: any of our car groups, on any track, whatever your league. Some are set up by the Project Resurrection team; players can make their own too.
 
-**Join from the game (b62):** Event Map › Online Multiplayer › **ROOMS** tab. Up to 5 rooms are listed with their track, laps, league, start and players. Tap **JOIN**, then **CONFIRM**, pick a car and tap **GO**. You wait on the matchmaking screen until the room is full or its start time comes, then the race starts. A room that hasn't opened yet can't be joined.
+**Join from the game (b62):** Event Map › Online Multiplayer › **ROOMS** tab. Up to 5 rooms are listed with their track, laps, cars (a league or a car group), start and players. Tap **JOIN**, then **CONFIRM**, pick a car and tap **GO**. You wait on the matchmaking screen until the room is full or its start time comes, then the race starts. A room that hasn't opened yet can't be joined.
 
 **A room of another league:** car select shows your own league's cars, and a room only takes cars of its league. If the room's league isn't yours, its row says **"pick C League first"** (or B, or A). Tap that league's row on the Online Multiplayer card (cancel the search if one starts), wait about 15 seconds, then join from ROOMS. Private rooms you're invited to, and rooms you join from the website, switch your league by themselves.
+
+**A room with its own car group:** anyone can race it, whatever their league; there is no "pick … first". Once you're headed for the room (you joined it on the website, it's a private room you're invited to, or you're in its lobby), the server sends your game the room's cars, so car select shows the group. It needs Android b62 or later. **(untested)**
 
 **Team rooms:** the Project Resurrection team sets up some rooms, for example repeating rooms such as **NASCAR on the ovals, a race every 20 minutes** during NASCAR weeks (Daytona, Indianapolis, Richmond in turn). They show in the ROOMS tab with their start time; join them as above.
 
@@ -421,10 +423,10 @@ Rooms are online races with a name, a track, laps, a league, and a start time (o
 1. Open the website logged in: in the game, Event Map › Online Multiplayer › **ROOMS** › **OPEN SITE**. Or open the [dashboard](/dashboard/) in any browser and log in.
 2. On the **Rooms** card, tap **Create a room**.
 3. Choose:
-   - **League:** one you have unlocked (C is first). Only players racing that league's cars can join.
-   - **Track:** one of that league's three tracks this week.
+   - **Cars:** any of our car groups. Everyone in the room races that group's cars, whatever their league.
+   - **Track:** any online track, at any time of day.
    - **Laps:** 1 to 20.
-   - **Players:** 2 to 22.
+   - **Players:** 2 to 22 (fewer on two small layouts: Sebring Johnson Club takes 14, Sebring School 20).
    - **Start:** "when the room is full", or in 5 to 120 minutes.
    - **Private** (optional): tick it, then tick the PRR friends who may join (add friends in the **Friends** tab first). Nobody else sees a private room.
 4. Tap **Create**. The card now shows **Your room** with its players.
@@ -519,7 +521,7 @@ Link 2 or 3 phones so they are one player: one name, the same times, friends, ma
 - **Championship:** a season inside a club, with one car group, a points system, an entry list and a calendar of rounds.
 - **Round:** one race at a set date and time. At that time it is a private room (see [3.10]({{ page.310-handle }})) for the championship's drivers only.
 
-**What you need:** Android **b62 or later**. iPhone: a build that has our car groups and car contact; on older iPhones the website says why you can't register. If the championship uses one of our car groups, your game must have loaded the data update with it: when RR3 starts and offers a download, accept it, then restart RR3. Until then the website says so when you register, and the championship page shows "needs the data update" next to your name.
+**What you need:** Android **b62 or later**. iPhone: a build that has our car groups and car contact; on older iPhones the website says why you can't register. The championship's car group comes with the data update RR3 downloads when it starts.
 
 **Join a club and register:**
 1. Open the website logged in (**Settings › PRR Friends / Login**, see [3.12]({{ page.312-handle }})), tab **Clubs**.
@@ -533,7 +535,8 @@ If you can't register, the Clubs tab says why ("You can't race club rounds yet: 
 - The room **opens 15, 30 or 60 minutes before the start** (the club chooses). Another popup says it is open. Join it: **Online Multiplayer › ROOMS › JOIN**, pick a car, **GO**. Club rounds are listed above public rooms. The website's Join button doesn't take you in.
 - **Cars:** around the round (from 10 minutes before the room opens until the start), car select shows the championship's car group, whatever league you picked. If you own none of its cars, you're lent one. **(untested)**
 - **The start:** the race starts at its time. No late joins; a driver who drops out is DNF.
-- When the room opens, drivers on an older build, or whose game hasn't loaded the data update with the car group, are left out of the round, with a popup saying why.
+- **Starting grid:** the club sets it for each championship, and can change it for a round until its room opens: **standings** (the leader starts first; drivers with no result yet start behind in a random draw, so the first round is a draw), **reverse standings** (the top drivers, or all of them, start in reverse order), **manual** (the admins set the order) or a **random draw**. It is fixed when the room opens and shows on the round's page. In a round with a Qualy, the Qualy times set the grid and drivers without a time follow the club's choice. **(untested)**
+- When the room opens, drivers on an older build are left out of the round, with a popup saying why.
 - A round needs **half the entry list + 1** drivers at the start (at least 2). With fewer it is **not held**: nothing is scored, and the club may give it a new date.
 - Times in the game are **UTC**. The website shows your local time too.
 

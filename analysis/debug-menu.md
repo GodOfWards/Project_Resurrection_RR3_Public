@@ -335,6 +335,12 @@ game**. Method: an ADRP+ADD/LDR cross-reference index of every string, the
 lib's FDE table for function bounds, then the code around each use of a
 penalty, disqualification or off-track string.
 
+> **Correction (2026-12-07, #1498):** "display only" holds for the penalty
+> windows below, not for ImGui as a whole. The Racers window edits a car's
+> performance (`Override*` top speed, acceleration, grip, …) through a
+> `DebugCarPerformance`, and the ImGui switch isn't covered by `menu@v2`.
+> See [imgui-stat-overrides.md](imgui-stat-overrides.md).
+
 **ImGui windows (Toggle ImGui): display only.** Every ImGui label with
 "penalty" in it is drawn with text widgets, never an input:
 - OMP P2P race state window (0x1004b9c): `CollapsingHeader("Penalty
@@ -407,3 +413,37 @@ on our builds (Tom: it only hides the panel), and if so whether it lists
 the Time Trial section; whether an ImGui window or the Tweakables overlay,
 left open in a career race, stays usable in a later WTT (a global toggle
 would bypass `menu` v2's gate).
+
+## Button text size and missing values (issue #1473, trim v15, 2026-12-06)
+
+Tom's screenshot of the limited menu on trim@v14: Car › ALL ONE CAR in a
+very large font, RANDOM OPPONENT CARS and Load all LODs ending at their
+colon. Static analysis of the develified lib:
+
+- **Text size is fitted, per text.** The refresh `0xe32728` sets each
+  button's text with `0x14bafe4(button, text, -1)` (GUI label at
+  `button+0x3d8`). The label's layout `0x10d67bc` searches for the
+  largest size that fits the box. If the fitted text is under 0.3 of the
+  box height (`0x3e99999a`) or holds a newline, the label switches to its
+  two-line mode (`+0x304` = 2, `+0x2dc` = 0, latched by `+0x2d9`). There
+  is no size per entry and no flag: a short text fills the button, a long
+  one gets small.
+- **No value for 58–61.** The first switch (`0x4d9566`) sends entries 58,
+  59, 60, 61 to `0xe32a7c`; under 317 they go to `0xe33058`, then
+  `0xe330ec` (entries up to 185: only 43, 85, 86 have a case), the default
+  `0xe334c8` and `0xe32f10`, which sets the label's last part as it is.
+  So `RANDOM OPPONENT CARS: ` and `Load all LODs: ` keep EA's bare `: `,
+  in the full menu too; "Labels ending in `: ` get a value"
+  (debug-menu-entries.md) is not true for these.
+- **Handlers:** 58 `0xa67fe0` and 59 `0xa68004` flip `game+0x16ea1` /
+  `+0x16ea2` and end in the refresh. 60 ALL HIGH LOD `0xa68028` flips
+  `game+0x16ea0` and returns without a refresh. 61 Load all LODs
+  `0xa6804c` is not a switch: it builds the LOD mapping text "All
+  Lods\nA,9999999\n..." (`0x395834`) under `CAR_LOD_MAPPING_CUBEMAP`
+  (`0x47a3aa`), applies it (`0x13c6448`, `0x11782e4`; not followed) and
+  ends in the refresh. A one-shot action with no ON/OFF state: its `: `
+  has nothing to show, and only a label change (no colon) would tidy it.
+- **trim v15** sets 58's and 59's text itself (`0xe330ec` → `0xfeeb0c`,
+  `tools/asm/rr3_debug_menu_values.s`): "One Car: ON/OFF", "Random Opp:
+  ON/OFF". Details: docs/details/ai-difficulty-details.md, "trim v10 to
+  v15". Not tested in game.

@@ -13,7 +13,10 @@ code, **I** = inferred.
 
 - Race Teams is one server feature on Cloudcell sync: **25 message types**
   (§3). The ids are the same in v6.3.0 and 14.0.1 (14: request writers at
-  0xfab5a4..0xfbce20); RETR0's names agree (#1104).
+  0xfab5a4..0xfbce20). The ids and names agree with RETR0's
+  ([Tankonline/RETR0-Server](https://github.com/Tankonline/RETR0-Server),
+  `docs/reference/NETWORKING_ANALYSIS.md` NW-68 and NW-72..NW-77, public
+  since 2026-11-20; compared in #1104).
 - The server keeps the teams, members, invites, wall and a separate
   **Race Teams member id**. Every reply starts with that id, and the phone
   stores it (14: `Character+0x1608`, debug menu "RaceTeams › Member Id").
@@ -34,6 +37,13 @@ code, **I** = inferred.
   dropped). The goal needs a job id that exists in `jobs.bin`, a 10675
   "in a team" answer first, and the game's other gates (§7a). Teams,
   members, invites and the wall don't touch −99.
+
+- **2026-12-07 (§8–§11):** management (requests, invites, kick, leader),
+  challenges in 14.0.1 (fields 7–15, reward rules, claiming, units, modes,
+  EA's goal jobs 9001–9871), member rows, the team board and team rank are
+  read field by field. Three CC bugs found: the 10675 leader id and private
+  flag are sent as 0 (nobody is leader; editing a private team makes it
+  public), and the view-team 10675 has 4 words (§10.3).
 
 ## 2. Gates
 
@@ -194,16 +204,16 @@ level 6), and the value stays as pre-set (0), so a short reply is safe.
 | 10670 | 0xfb3a80 | result, team id, type, str ×4, u32 |
 | 10671 | 0xfb5434 | error, team id, type, str ×4, u32, u32 |
 | 10674 | 0xfb6364 | u32, str, u32, u32 result |
-| 10675 | 0xfb0e00 (own), 0xfafcac, 0xfb1c40 | status (→ `Character+0x15f8`), team id; status 1: type, str ×4, u32 ×4, str, u32 ×5 (**4 strings, not v6's 5**); status 0 with team id ≥ 1: str, u32 (disband notice) |
-| 10672 | 0xfb2180, 0xfb73a0, 0xfb7be0 | u32, N, N × (u32, u32, str, str, str, str (skipped), str, u32 ×4) |
+| 10675 | 0xfb0e00 (own), 0xfafcac (poll), 0xfb1c40 (view), 0xfaca5c (post-race) | status (→ `Character+0x15f8`), team id; status 1: type, str ×4, then the tail of §8.2 (u32 leader, bool, u32 rank, u32 team score, str, bool private, u32, u32, u32 personal, u32 its goal) (**4 strings, not v6's 5**); status 2/3: the same record (§8.6); status 0 with team id ≥ 1: str, str, u32 reason (kick/disband notice, §8.5) |
+| 10672 | 0xfb2180, 0xfb73a0, 0xfb7be0 | u32 team id, N, N × (u32 RT id, u32 CC id, str name, str, str, str (skipped), str, u32 score, bool leader, u32 level, bool pending) (§10.1) |
 | 10682 | 0xfb2ef8 | – |
 | 10726 | 0xfb8670 | u32, u32 |
-| 10681 | 0xfb8990 / 0xfb8dd0 | u32, u32, str, u32 (+ u32 for the friend variant) |
-| 10680 | 0xfb9418 | u32, u32, str |
-| 10679 | 0xfb9f00 | u32 |
+| 10681 | 0xfb8990 / 0xfb8dd0 | u32 status, str player name, u32 target id (+ u32 for the friend variant) (§8.4) |
+| 10680 | 0xfb9418 | u32 status, str team name (§8.3) |
+| 10679 | 0xfb9f00 | u32 status (§8.5) |
 | 10683, 10684, 10685, 10686 (decline) | 0xfbb608, 0xfbba44, 0xfba3e0, 0xfba940 | – |
-| 10686 (cancel) | 0xfbad64, 0xfbb230 | u32, u32 |
-| 10687 | 0xfbbf2c | N, N × (u32, u32, str ×3, str (skipped), str, u32) |
+| 10686 (cancel) | 0xfbad64, 0xfbb230 | u32 id (echo), u32 team id (§8.4) |
+| 10687 | 0xfbbf2c | N, N × (u32 RT id, u32 CC id, str name, str, str, str (skipped), str, u32 level) (§8.3) |
 | 10689 | 0xfbc924 | u32 status (0 ok, 1 profanity, 2 silent, ≥ 3 connection error; §6a) |
 | 10690 | 0xfbcf24 | N, N × (u32 time, u32 author RT id, str text, str author name, u32 K, K × (str find, str replace), str colour), **then u32 poll seconds** (§6a, settled 2026-12-02) |
 
@@ -664,12 +674,9 @@ change):
 **Option A (teams, members, wall, invites)** needs nothing from the lib:
 none of those readers touches −99 or the job sets.
 
-**Still open (I):**
-- `Character+0x1c0` = 1 deactivates;
-- `+0x10c78` ≠ 0x17;
-- which game state runs 0x13b72ec.
-
-Only the probe shows them in game.
+**Still open (I):** settled in §9.7 (2026-12-07): `+0x1c0` is the game
+state, `+0x10c78` the current game mode, and 0x13b72ec runs in game state 1
+or 3 (front end).
 
 ### Contributions and rewards
 
@@ -705,8 +712,9 @@ Race Teams". An empty reply = upload failed (result 2 to the ProgressTask) (I).
 
 #### 10766 ClampContribution (14 fadb8c; v6 PostRestoreContributionClamp 0xf3e23c, type2 4589)
 - Sent after a save restore. v6 gates it on the server variable
-  `RT_RestoreContributionClampEnabled`. **That string is not in 14**, which
-  matches phones sending 10766 after every restore (I).
+  `RT_RestoreContributionClampEnabled`. ~~That string is not in 14~~: it is
+  (0x48d872, default 1; §9.5, 2026-12-07), so phones send 10766 unless a
+  server variable turns it off.
 - Request: `rtMemberId, region, goalId (manager+0xb8), u32 (14: 0x10ab9a8();
   v6: Character+0x8dc), u32 contribution (hidden +0xa8)` (R).
 - Reply: `u32 rtMemberId, u32 clampedContribution, u32 goalId`. It is applied
@@ -754,7 +762,507 @@ Race Teams". An empty reply = upload failed (result 2 to the ProgressTask) (I).
 | 10690/2924 | GetWallMessages | u32 teamId (R) | Settled in §6a (R): u32 rtMemberId, u32 N, N × { u32 time, u32 author RT id, str text, str author name, u32 K, K × (str, str), str colour }, u32 poll seconds. The phone also adds its own system posts for the current or previous challenge (`GAMETEXT_RACE_TEAMS_WALL_CHALLENGE_*`) |
 
 Notes:
+- **Superseded for 14.0.1 by §8 (2026-12-07)**, which reads every field.
 - The social field lists are counted from v6 Pack/Unpack calls. Which value is which
   (team id vs member id, the meaning of the status codes) is **I** and was not traced.
 - Every reply's first u32 overwrites the phone's RT member id. A server that
   answers must send the same id each time, or 0 (I: 0 = no RT member yet).
+
+## 8. Team management, field by field (R, 2026-12-07)
+
+Traced for #1115 (A step 2). Source: the 14.0.1 writers and readers, with
+v6's symbol names as the guide (`RaceTeamManager::RequestJoinTeam` v6
+0xf4f0a8, `RequestJoinMember` 0xf4e028, `InviteMember` 0xf4ccf8,
+`AcceptRequest` 0xf51a34, `DeclineRequest` 0xf5202c, `KickMember` 0xf4f51c,
+`GetTeamRequests` 0xf5252c, `RaceTeamManageTab`, `RaceTeamInvitePage`,
+`RaceTeamRequestPage`). Every request starts with `rtId, region`; every
+reply with `rtId`. On CC the RT id is the CC member id, so "RT id" and
+"member id" below are the same number. **This section replaces the
+"social messages, shapes only" table of §7 for 14.0.1** (that table is
+v6 counts; the 10687 shape there is wrong for 14).
+
+### 8.1 Who is leader (R)
+
+- `IsRaceTeamOwner` (14 0x152de4c) is one test: `Character+0x1608` (own
+  RT id) **==** `Character+0x1558`. There is no officer or admin rank.
+- `+0x1558` is written by the **first u32 after the 4 strings** of the
+  10675 status-1 reply (0xfb0e00, 0xfafcac, post-race 0xfaca5c), of the
+  10671 join reply (0xfb5954), and by create (0xfb3fb8, sets it to self).
+- Gated on it: the Manage tab (tab 5, 0xeb3b68) and its polling; the Info
+  tab's edit widgets (0xeb920c); the Members tab's kick / cancel-invite menu
+  (0xebcb4c, 0xebcd4c); the player context menu (Invite vs Join: 0xd6ecac,
+  0xd6ee04, 0xda51d0, 0xdb50d4); a marker on the leader's wall posts
+  (0xeb7664).
+- **CC v6.94 sends 0 there**, so nobody is leader once the first 10675
+  arrives (even the creator): no Manage tab, no edit, kick or invite.
+
+### 8.2 The 10675 status-1 tail (R, readers 0xfb0e00 / 0xfafcac / 0xfaca5c; one layout)
+
+After `rtId, 1, teamId, type, str name, str tag, str motto, str description`
+(name/tag/motto/description confirmed in game 2026-12-02):
+
+| # | Wire | Goes to | Shown / used | CC should send |
+|---|---|---|---|---|
+| 1 | u32 | `C+0x1558` | `IsRaceTeamOwner` (§8.1) | **leader RT id** |
+| 2 | bool | dropped | – | 0 |
+| 3 | u32 | `C+0x1560`; Overview tab `UpdateTeamInfo` 0xeb6070 | **team rank, 0-based**: "#rank+1" when rank ≥ 0 **and** a current goal exists, else "-" (0xeb623c..0xeb6248). Also the reward tier for rank+1 | rank in the current goal, **−1 (0xFFFFFFFF) = none** |
+| 4 | u32 | HiddenValue `manager+0x178` (CachedTeamScore) | Overview score (`CreateScoreString`), TeamGoals progress ("[0] to go", 0xec3c08) | **team score** in the current goal |
+| 5 | str | an Info-tab label (not traced) | – | "" |
+| 6 | bool | byte `C+0x155c` | PUBLIC/PRIVATE on the edit page (0xebaa80), Invite and Request pages; **sent back as the 10682 type** (UpdateTeam 0xfb2aec packs `+0x155c & 1`) | **1 = private** (same as `type`) |
+| 7 | u32 | Info tab | shown as now − value (I: creation time, Unix s) | the team's `created` |
+| 8 | u32 | Info tab (0xeb9a64) | 1 NOT ACTIVE, 2 ACTIVE, 3 VERY ACTIVE | activity (§8 design) |
+| 9 | u32 | HiddenValue `manager+0x190` | the player's **personal total** for the goal in #10 | personal total |
+| 10 | u32 | `manager+0x1a8` | goal id that #9 belongs to (checked 0xfada18) | that goal id, or −1 |
+
+The reader also sets `C+0x15fc` = −1. **Second CC bug:** #6 = 0 makes the
+edit page show a private team as public and send type 0 back with any
+motto/description edit, so **editing a private team turns it public**.
+
+The Info tab's rank label: the management trace saw it shown only when
+the value is > 0 (I; the Overview's ≥ 0 test is R). Send rank 0 for the
+top team and check both tabs in game.
+
+### 8.3 Join requests (R)
+
+**10680 request** (writers 0xfb9914 by team, 0xfb914c by player):
+`u32 targetMember, u32 teamId, u32 flag`.
+
+| Sent from | Fields |
+|---|---|
+| Join page, for a team whose list entry is private (`+0x68`); Leaderboard tab 0xebfac0; View-team popup 0xfc576c | `−1, teamId, 1` |
+| Player context menu "JOIN TEAM" (non-leader only; a leader gets "INVITE TO TEAM") | `memberId, −1, 0` (join that player's team) |
+
+**10680 reply** (0xfb9418): `u32 status, str teamName` (replaces
+`[szTeamName]`). The popup always shows:
+
+| Status | Text (game text) | Then |
+|---|---|---|
+| 0 | "You have requested membership to Race Team [szTeamName]" | sends 10675 |
+| 1 | "You are already a member of a Race Team." | ShowPage(0), 10675 |
+| 2 | "Race Team [szTeamName] has already exceeded the maximum number of members." | – |
+| 3 | "…exceeded the maximum number of simultaneous membership requests." | – |
+| 4 | "You have already requested membership to a Race Team." | – |
+| 5 | "You have been blocked from requesting membership to this team." | – |
+| 9 | "Your Race Team is currently locked" | – |
+| 6–8, ≥ 10 | "Could not request Race Team membership." | – |
+
+**10687 GetTeamRequests** (writer 0xfbbc7c): `u32 ownTeamId`. Sent on
+**every hub open by any member** (0xeb32bc, not leader-gated) and by the
+Manage tab refresh (0xebb8d8, leader, ≥ 120 s since the last). Reply
+(0xfbbf2c): `u32 N, N × {u32 rtId, u32 ccId, str name, str, str, str
+(skipped), str, u32 level}`: the 10672 row with a one-value tail. The
+§7 v6 shape (5 strings, 13 values) does not apply to 14. Rows go to a map
+keyed by rtId; the Manage tab ("INVITE REQUESTS",
+`RaceTeamListRow_InviteRequests.xml`) prints the u32 with "%d" (I: level)
+and shows a green count badge ("99+" at ≥ 100) while the list is not empty.
+
+**Manage tab buttons** (0xebba70; rows found by ccId, 0xfbe9ec):
+Accept → 10683; Decline → 10684 `(id, −1, 0)`; "BLOCK REQUESTS" → 10684
+`(id, ownTeam, 1)`; view garage.
+
+**10683 AcceptRequest** (0xfbb4e4): `u32 memberRtId`; **no team id**.
+Reply (0xfbb608): RT id only, no status, no popup; then 10672 and 10675,
+even after an empty reply. The accepted player learns it from their own
+next 10675 (status 1).
+
+**10684 DeclineRequest** (0xfbb8e4): `u32 memberRtId, u32 teamId, u32
+block`. Three senders: the leader declines `(id, −1, 0)`; declines and
+blocks `(id, ownTeam, 1)`; **the requester cancels their own request**
+from the Request page `(ownRtId, −1, 0)` ("CANCEL REQUEST", 0xeaef48 /
+0xeaef80 / 0xeaf008). Reply (0xfbba44): RT id; then 10675.
+
+### 8.4 Invites (R)
+
+**10681** InviteMember (0xfb8850, context menu, leader only) and
+InviteFriend (0xfb8c90, friends popup) send the same: `u32 targetId, u32
+ownTeamId`. Replies: InviteMember (0xfb8990) `u32 status, str playerName,
+u32 targetId`; InviteFriend (0xfb8dd0) the same plus a u32 (I: team id).
+Send all five; the member reader ignores the extra. **Echo targetId**: the
+friends popup finds its row by it.
+
+| Status | Text |
+|---|---|
+| 0 | "[szPlayerName] has been invited to your Race Team." (friend variant: no popup, the row turns "invited") |
+| 1 | "[szPlayerName] is already on another Race Team." |
+| 2 | "You have exceeded the maximum number of Race Team members." |
+| 3 | "…maximum number of simultaneous invites for your Race Team." |
+| 4 | "[szPlayerName] is already joining another Race Team." |
+| 5 | "You have been blocked from requesting to join this team" |
+| 6 | "Only the team admin can invite players to your Race Team." |
+| ≥ 7 | "Could not invite player to your Race Team." |
+
+On 0 both mark the target in a local "invited" set (0x13565a4). No refresh
+follows; the pending row shows at the next 10672.
+
+**10685 AcceptInvite / 10686 DeclineInvite** (0xfba10c / 0xfba6b8, from the
+Invite page buttons): `rtId, region` only, **no team id**. Readers (0xfba3e0
+/ 0xfba940) read the RT id only, then send 10675; Accept also stores the
+join time (`C+0x1288`). Both buttons first clear `+0x155d` and show page 0.
+
+**10686 CancelInvite** (0xfbac14, Members tab, leader, on a pending row):
+`u32 memberRtId, u32 0, u32 ownTeamId`. **CancelFriendInvite** (0xfbb0e0,
+friends popup): `u32 0, u32 friendId, u32 ownTeamId`. Readers (0xfbad64 /
+0xfbb230): `u32 id, u32 x`; they un-mark the id, reset the popup row,
+send 10675; CancelInvite also removes the Members-tab row whose ccId = id
+(0xebd1c4). **Telling the three 10686 apart:** 2 u32 = decline; 5 u32 with
+field 3 ≠ 0 = cancel (member); 5 u32 with field 4 ≠ 0 = cancel (friend).
+
+### 8.5 Kick (R)
+
+**10679** (0xfb9bf0): `u32 memberRtId`, sent after "Are you sure you want
+to kick this team member? Note that any competition score they are
+contributing to your team will be lost." Leader only, non-pending rows.
+Reply (0xfb9f00): `u32 status`: 0 no popup; 2 "Your Race Team is currently
+locked"; else "There was an error". Then always 10672 `(−1, −1)`.
+
+**The kicked player's notice** (0xfb0728) comes from their next 10675
+**status 0 with their old team id**, which in 14 carries `str, str, u32
+reason` (**not** §6's v6 "str + u32"). Toaster `"[" + str2 + "] " + str1`
+(I: str1 name, str2 tag):
+
+| Reason | Toaster |
+|---|---|
+| 2, 6 | "You have been kicked from your race team [szTeamName]" |
+| 4, 5 | "Your race team [szTeamName] has been disbanded. Please contact support for further details." |
+| 7 | "… has been disbanded due to inactivity." |
+| other | none |
+
+Shown only if the reply's team id ≥ 1 and equals `+0x1550` or `+0x15fc`,
+and only in front-end state 3 (else kept in `+0x15fc` for later).
+`GAMETEXT_RACE_TEAMS_WALL_PLAYER_HAS_BEEN_KICKED` ("[szPlayerName] has been
+kicked from the team.") exists but the lib never uses it (a CC system wall
+post could, §6a).
+
+### 8.6 How a player learns of an invite or a request (R)
+
+Only by polling **10675 with team id −1** (ForceUpdateTeamDetails 0xfaf644,
+reader 0xfafcac). No push: 14 `UpdateAdminNotifications` (0xfaa090) only
+turns a push text into a toaster, and we serve none (I).
+
+- **Timer** 0xfaa300: every **3600 s** out of a team (or with `+0x155d`
+  set), every **300 s** in a team (60 s in one screen state), and once
+  right after start.
+- **Invite and Request pages:** every 300 s while open.
+- After the replies to 10680, 10683, 10684, 10685, 10686 and the card's
+  retry button.
+
+| 10675 status | Poll reader 0xfafcac | Hub reader 0xfb0e00 |
+|---|---|---|
+| 2 (invited) | parses the **full status-1 record** (any status ≠ 0), then **page 6** (Invite: "You have been invited to join", Accept / Decline) | reads nothing more; sets `+0x155d` = 1; page 6 |
+| 3 (requested) | full record, then **page 7** (Request: "You have sent a request to join", Cancel) | reads nothing more; page 7 |
+
+Both pages draw the team from the stored fields (4 strings at
+`+0x1568..+0x15b0`, PUBLIC/PRIVATE from `+0x155c`), so **status 2 and 3
+must carry the team's full record**. With a real team id ≥ 1 the poll
+path leaves the phone thinking it is in that team (it then polls 10690
+and sends 10687 / 10678 for it, on the 300 s timer); neither page uses the
+id, so **send team id 0** (I). While CC keeps answering 2 or 3 the player
+stays on page 6 or 7, so they cannot reach Create or Join (R); Create and
+Join have no pending check of their own (I).
+
+`+0x155d` is set only by 0xfb16ac (hub reader, status 2) and cleared by
+the Invite page buttons. While set, the phone acts as not in a team (no
+10472 friends gate, no wall poll, no 10687 / 10678 / 10690, no goals,
+3600 s timer). Whether it survives a restart: I.
+
+### 8.7 Pending rows in the member list (R)
+
+10672 rows with `pending` = 1 (§10.1) show "PENDING INVITE", sort last,
+can't be opened, and give the leader "CANCEL INVITE" instead of "KICK
+MEMBER". They count in the "N/Max" header (so members + pending ≤ max).
+
+## 9. Challenges in 14.0.1, field by field (R, 2026-12-07)
+
+Extends §7 and §7a. **[fix §7]** marks corrections to §7.
+
+### 9.1 10673 record: fields 7–15 (R, parser 0xfab7e0)
+
+| # | Field | Use | Send |
+|---|---|---|---|
+| 7 | featuredEventId (+0x2c) | if > 0, a race without a career event doesn't count (0xfc2498) | 0 |
+| 8–11 | nReward1..4 | **legacy gold curve**: if nReward1 ≥ 1 the reward text is ignored (GetReward 0xfca6b0: ranks 1–3 = nReward1–3; rank r ≥ 4 = round((1 − (r−3)/(N−3)) × (nReward4 − nRewardLast) + nRewardLast)) | 0 |
+| 12 | nRewardLast | legacy curve end | 0 |
+| 13 | nNumRewards | legacy rank count; also "TOP [nNumTeams] TEAMS WILL BE REWARDED" (0xfca814); 0 → last tier rank − 1 | 0 |
+| 14 | nMaxDelta | the phone **does not upload** a race whose delta > it (0xfac7a4); never clamps | per goal (§ design) |
+| 15 | nMaxScore | the phone does not upload when the new personal total or best > it (0xfac7b0) | per goal |
+
+The record has **no target score**: the targets on screen ("Complete [0]
+laps", "[0] to go", "TEAM GOAL COMPLETED") are the **TeamGoals
+thresholds** against the team score (0xec3f70..0xec4024). New in 14
+(0xfabd8c): after parsing, the job's track requirement is checked against
+the score type; a mismatch only logs a warning.
+
+"Current" goal = the active one, else the first with end > now (0xfb8514).
+
+### 9.2 Reward text: grammar and checks (R, parser 0xfcba40, ValidateRewards 0xfcb728)
+
+```
+TieredRewards:\n
+rank,gold,fame,rdollars\n      ranks 1-based, strictly increasing
+...
+rankEnd,0,0,0\n                last line all zero: the terminator
+\n                             empty line ends the tiers (required)
+TeamGoals:\n                   required, even with no lines
+teamScore,gold,fame,rdollars\n thresholds strictly increasing
+```
+
+- Lines end `\n` or `\r\n`, 4 integers each; a bad integer fails the parse.
+  **On failure both lists are cleared** (0xfcc278) and the goal is still
+  added, without rewards ("Failed to parse…", 0xfabbf4).
+- ValidateRewards fails when: no tier line; a rank ≤ the previous (first
+  ≥ 1); any amount < 0; a tier other than the last gives nothing; **the
+  last tier gives anything**; score type 3 or 9 with any TeamGoals line; a
+  threshold ≤ the previous; a TeamGoal that gives nothing.
+- **Tier i covers ranks rank_i .. rank_{i+1} − 1** (0xfca6e4); ranks below
+  the first tier's rank get tier 0; rank < 1 gets nothing.
+- **Amounts are per team.** The phone pays each member
+  **ceil(amount / memberCount)** (tiers: 10678 memberCount, 0xec13b4;
+  TeamGoals: 10726 memberCount, 0xec5adc). **Only gold (currency 1) and R$
+  (currency 2) are paid; fame never is.**
+
+### 9.3 10676 and the post-race 10675 (R)
+
+**10676 request** (writer 0xfad1e0, from UploadGoalProgress 0xfac344):
+`goalId (manager+0xb8), teamId (C+0x1550), oldPersonal (manager+0x190),
+newPersonal, eventId or −1, u32 (HiddenValue info+0x70), 5 × f32 bits
+(info+0x88..+0xe8), u32 bool (game mode == 24, P2P)`. **[fix §7]**: field 5
+is the personal total *before* the race and field 6 the new value (old +
+delta; for types 3, 4, 8, 9 the new best), not "the score of this race".
+
+**Per-race value** (jump table 0x4f7c46):
+
+| Type | Value | Unit |
+|---|---|---|
+| 0 laps | laps completed | laps |
+| 1 distance | HiddenValue / 256 | **metres** (R: shown ×0.001 km or ÷1.609 mi) |
+| 2 overtakes, 7 cars lapped | `raceteam_overtaking` rule counters | count |
+| 3, 9 time | race time; sent only if lower than the old best or old = 0 | ms (I) |
+| 4, 8 top speed | top speed; sent only if higher than the old best | raw: **km/h = raw × 900 / 65536** (300 km/h ≈ 21845) |
+| 5 wins | `manager+0x158` | count (I: 1 per win) |
+| 6 completed | 1 | count |
+
+A delta < 1 is not uploaded.
+
+**10676 reply** (0xfaee10) **[fix §7]**: `rtId, u32 (telemetry "Member Id
+Age" only), u32 personalTotal → manager+0x190, u32 goalId → manager+0x1a8`.
+The progress toaster (0xfade00) shows only if the total equals what the
+phone sent and the goal has not ended. **No 10676 reply carries the team
+total; only 10675 does** (§8.2 #4).
+
+**Post-race 10675** (0xfabfb4 → writer 0xfac2f4): sent only with an active
+goal, the game-mode check passed (§9.6) and **the −99 job in state 2**
+(0x11695d4: the job's own conditions met in that race). Its third field is
+**the goal id** (`manager+0xb8`, R at 0xfac2a4), **not a team id** [fix
+§7]. If `manager+0x1a8` already equals the active goal it skips 10675 and
+sends 10676 directly; otherwise it zeroes the personal total and sends
+10675 first. The reply is the §8.2 layout. So **CC must answer a 10675
+whose third field is a goal id like the own-team 10675**, and goal ids
+must never be team ids (CC teams start at 1000; e.g. goals from
+1,000,000, I).
+
+### 9.4 10678 results and how rewards are claimed (R)
+
+Request (0xfb6a58): `teamId, lastRewardGoalId (C+0x15cc)`, sent when the
+Rewards page shows (0xec2230). Reply (0xfb6c14): `u32 N, N × {goalId,
+rank0, memberCount, teamScore, 3 × {u32 shown, u32 score, str name, str
+tag}}`:
+
+| Field | Use |
+|---|---|
+| rank0 | **0-based**; pays GetReward(rank0+1) (0xec0bec), shows rank+1 as an ordinal; < 0 blank |
+| memberCount | divisor; "YOUR SHARE: %s / %d"; ≤ 0 shows no reward |
+| teamScore | HiddenValue `nResultScore`, shown |
+| top 3 | drawn only if `shown` ≥ 1; tag as `[%s]`; reward GetReward(1..3) |
+
+N = 0 shows "NO REWARDS FOUND". The tier reward (0xebfe3c) pays gold and
+R$, then stores goalId in `C+0x15cc` and saves. TeamGoals lines are
+claimed separately once the team score reaches them (0xec4b64), each line
+once (`C+0x15d0` nTeamGoalRewardsGoalId, vector `C+0x15d8`).
+
+**When rewards are pending** (AnyPendingRewards 0xeb4974): a current goal
+exists **and** some goal in the list has `lastRewardGoalId < id <
+current.id`. So **a goal's rewards can be claimed only while a newer,
+higher-id goal is current and the old goal is still in the 10673 list.**
+On first use (`C+0x15c8` = −1) the phone sets lastActive = current id and
+lastReward = current id − 1 (0xeb47a0): no older goal is ever claimable.
+
+### 9.5 10766 and 10726 (R)
+
+- **10766** (sender 0xfada34, reader 0xfadbf4): `goalId (manager+0x1a8)
+  [fix §7: not +0xb8], teamId, personal`. Reply `rtId, personal, goalId`,
+  applied only if the goal matches (sets `manager+0x190`).
+  **[fix §7]** `RT_RestoreContributionClampEnabled` **is in 14** (string
+  0x48d872, used at 0xfada6c, default 1). The caller is 0xcce5a0 (I: after a
+  cloud restore).
+- **10726** (sender 0xfb83c4, from the TeamGoals reward page 0xec58cc, at
+  most once per 10 s): `teamId, currentGoalId`. Reply `u32 memberCount →
+  manager+0x218` (TeamGoals divisor; < 1 shows nothing), `u32 x →
+  HiddenValue manager+0x220` (no reader found).
+
+### 9.6 Game modes per score type (R)
+
+Mode ids (name table 0x1e617b8): 0 ELIMINATION, 1 H2H, 2 CUP, 3 ENDURANCE,
+6 SPEED_RECORD, 7 CONE_CHALLENGE, 8 AUTOCROSS, 9 SPEED_SNAP, 10 DRAG_RACE,
+11 HOT_LAPS, 12 TOURNAMENT, 17 HUNTER, 18 TIMETRIAL, 19 FUEL, 20 NASCAR,
+21 SPEED_GATE, 22/23 CUP, 24 P2P.
+
+Events listed (0xfa7cc0): if the job has `COMPETE_IN_EVENT_TYPE` modes, only
+those; else IsGameModeEligible (0xfa7e08). After the race (table 0x4f7c3c),
+these modes never upload:
+
+| Type | Modes that don't upload |
+|---|---|
+| 0 | AUTOCROSS, SPEED_SNAP, DRAG, HOT_LAPS, SPEED_GATE |
+| 1, 4, 8 | HOT_LAPS |
+| 2 | SPEED_RECORD, AUTOCROSS, SPEED_SNAP, DRAG, HOT_LAPS, HUNTER, TIMETRIAL, SPEED_GATE |
+| 7 | as 2, but HUNTER allowed |
+| 3, 9 | everything except H2H, CUP, TIMETRIAL, NASCAR |
+| 5, 6 | none |
+
+### 9.7 §7a open items, settled (R)
+
+- **`Character+0x1c0` is the game state.** The "Character" pointer
+  `[GOT 0x1f6d5d8]` is the global CGlobal; `+0x1c0` is written only by
+  SetGameState (0x13b6000; v6 `CGlobal::game_InitState`). While the state is
+  1 (I: start-up), 0xfaaac8 does not activate a new goal.
+- **`+0x10c78` is CGlobal's current game mode** (v6 `CGlobal+0xe040`, used
+  by `WiFiGame::IsMultiplayer`). 0x17 = 23, the second CUP entry; which
+  events use mode 23 is not settled (I).
+- **0x13b72ec runs only in game state 1 or 3** (0x13b7260:
+  `(state | 2) == 3`). State 3 is the front end: goals activate in the menus.
+
+### 9.8 jobs.bin and goal jobs (R for the data, I for the fit)
+
+- Layout (R, from the data and 14 LoadJob 0x116fea8): `i32 −1, str name,
+  u32 id, str, str, i32 ×3, str, u32 8, FEATS, str descKey, …`. FEATS =
+  `u32 n`, n × `u32 kind`: kind 0 = `{u32 featId, u32 np, np × {u32 type;
+  0/1 → i32, 2 → str}}`; kinds 1–14 = a group `{u32 ng, ng × {type, value,
+  u32 idx}, FEATS}`. Feat names: table 0x1e4f870.
+- **GetEligibleEventRequirements(job)** (0xfaaf40 → 0xfa7210) walks the
+  top-level simple feats and the children of top-level OR groups: 1
+  DRIVE_A_CAR (car ids, or a manufacturer string; empty = any car), 2
+  COMPETE_ON_TRACK, 4 COMPETE_IN_EVENT_TYPE (replaces the default mode
+  table), 189/190 assists-off flags, 182 APPLIED_DECAL. Other feats still
+  have to be met for the job to reach state 2.
+- **Job 1 `ASSISTS_OFF`** (the probe's): no car, track or mode requirement,
+  but its feats need **braking and steering assists off** for a race to
+  count (state-2 gate R; what the feats check is I from their names and
+  "Complete the event with all driving assists off"). A probe test must
+  turn assists off.
+- **jobs.bin holds EA's 387 goal jobs, ids 9001–9871**
+  (`RACE_TEAM_GOAL_*`, description keys
+  `GAMETEXT_RACE_TEAM_GOAL_<name>_DESC`). All end with {RACE_END,
+  MINIMUM_PLACE 22 or 43}, i.e. finish the race. Suited to level 10+
+  (requirements R; score type from the job's name and text, I):
+
+| Job | Name | Requirement | Score type |
+|---|---|---|---|
+| 9081 | OPEN_TOP_SPEED | none | 8 COMBINED_TOP_SPEED |
+| 9023 | HIGHEST_SPEED_WITH_OFF_TRACK | none | 4 HIGHEST_SPEED |
+| 9074 | ELIMINATION_3 | mode ELIMINATION | 5 EVENTS_WON |
+| 9063 | OVERTAKING_ENDURANCE_MODE | mode ENDURANCE | 2 CARS_OVERTAKEN |
+| 9176 | ENDURANCE_TOP_SPEED | mode ENDURANCE | 8 COMBINED_TOP_SPEED |
+| 9422 | 850_BMW_DISTANCE | any BMW | 1 DISTANCE_TRAVELLED |
+| 9324 | DODGE_DISTANCE | any Dodge | 1 DISTANCE_TRAVELLED |
+| 9425 | 850_FORD_OVERTAKING | any Ford | 2 CARS_OVERTAKEN |
+| 9399 | 810_BMW_OVERTAKING | any BMW | 2 CARS_OVERTAKEN |
+| 9090 | AUTOCROSS_WINS | mode AUTOCROSS | 5 EVENTS_WON (Autocross at level 10: not checked) |
+
+  Avoid: laps goals (every EA laps job names a track), P2P jobs, types 3
+  and 9 (no TeamGoals allowed).
+
+### 9.9 What CC computes for a goal (I unless marked)
+
+- Team score per goal: types 0, 1, 2, 5, 6, 7 = sum of members' totals;
+  4 = max of members' bests; 3 = min; 8, 9 = sum of members' bests (from
+  EA's job texts, e.g. "COMBINED TEAM TOP SPEED").
+- Rank (0-based) per goal; higher is better except types 3 and 9.
+- The personal total per member per goal (10676 reply, 10675 #9/#10).
+- memberCount per team per goal (10678, 10726).
+
+## 10. Member rows, the team board and team rank (R, 2026-12-07)
+
+### 10.1 10672 member rows (R, reader 0xfb2180; v6 OnGetMembers 0xd97848, MemberSort 0xd9775c)
+
+**Request**: `u32 teamId (−1 = own), u32 goalId` (the current-or-previous
+goal, or −1; after a kick `(−1, −1)`; join page `(team, −1)`).
+
+**Reply**: `u32 teamId` (the join page matches it, 0xfb7be0 → 0xeb2a08;
+the other readers drop it), `u32 N`, N × row:
+
+| Wire | 14 offset | Use |
+|---|---|---|
+| u32 rtId | +0x00 | own row = `C+0x1608`: LEVEL then shows the phone's own level (0xd20d54) |
+| u32 ccId | +0x04 | `IsMemberPending` looks rows up by it |
+| str name | +0x08 | the row's name |
+| str ×4 (the 3rd skipped in 14) | +0x20, +0x38, +0x50 | a `UserInfo` for the avatar (I: social ids); all empty = no avatar. Send "" |
+| u32 **score** | +0x68 | the member's total for the requested goal. **"-" when the phone has no current or previous schedule** (0xfbed74); else `CreateScoreString(score, type)` |
+| bool **leader** | +0x70 | sorts first; shows a row element (I: leader badge), else hidden |
+| u32 **level** | +0x6c | the LEVEL label ("%d") on other members' rows |
+| bool **pending** | +0x71 | "PENDING INVITE", sorts last (§8.7) |
+
+The wire tail is **score, leader, level, pending** (not the struct order).
+Sort: leader, pending last, score ↓, level ↓, RT id ↓ (`MemberSortNoScore`
+without score when there is no schedule). **No code fills a per-member
+RANK**; the screenshot's empty RANK column is not fed by any field (I: the
+leader-badge slot).
+
+**Driver level:** no Race Teams request carries it. **10688/2920 does**
+(builder 0x15292c4, sender 0x152959c): `u32 N, N × (str key, str value)`,
+no RT prefix, keys `Gold`, `RDollars`, `Level` (= 0xd20d54 as a decimal
+string). It is sent at least once a session (with 10555,
+`analysis/cloud-save.md`); exactly when: I. CC ignores 10688 today.
+
+### 10.2 Team leaderboard: 10477 kind 3 (R)
+
+- 14 `LeaderBoardType::RaceTeams` (0xcdfc18, from the Leaderboard tab
+  0xebeb78 / 0xebebdc; v6 0xa0ab8c, Refresh 0xd99070) builds **type 3**
+  with params **(goalId, ownTeamId, scoreType)** of the current-or-previous
+  goal. **No schedule → no request.** Payload: `3, 3, goalId, teamId,
+  scoreType`, then the usual sync tail (I: as Time Trial). Then
+  `SyncPlayerEntry(−1)` (0xebec80; I: a second 10477 for the own row).
+- **Reply: the ordinary 10477 reply** (14 reader 0xce06a8; v6
+  FillOutLeaderboard 0xbe039c). Header `A` (index of the highlighted row,
+  −1 = none), `B`, `C`, `N`; per row: s1 = team name; s5 = tag, shown
+  `[tag] name` when the row's team id (14 +0x80, I from the v6 layout) ≥ 1;
+  rank (+0x84) shown +1; score (+0x88) formatted by
+  `GetLeaderboardScoreType` (0xfc1e40, table 0x4f89c0):
+
+| Goal type | Table type |
+|---|---|
+| 0, 2, 5, 6, 7 | 8 (I: integer) |
+| 1 | 5 (I: distance) |
+| 3, 9 | 0 (I: time) |
+| 4, 8 | 3 (I: speed) |
+
+- **CC today** sends 10477 to the Time Trial path unless word 0 = 2, and
+  reads offset 8 (here the goal id) as an event id (`rr3_cc_blob.py`
+  `leaderboard_request`), so the team board gets wrong or no rows.
+
+### 10.3 The RANK box (R)
+
+- **Overview tab**: from the own 10675 (§8.2 #3, #4): "#rank+1" when
+  rank ≥ 0 and a current goal exists, else "-". **CC sends 0, so it shows
+  "#1" whenever a goal is current.** Not from 10477.
+- **View-team popup** (reader 0xfb1c40): after the 4 strings: u32 (dropped),
+  bool (dropped), **u32 rank** → OnGetRank (0xec6ff4: < 0 "-", else "#N"),
+  u32 (dropped), str, **bool private** → OnGetTeamType, u32, u32 →
+  OnGetTeamDetails (0xec691c).
+- **CC bug: the view popup's 10675 request has 4 words**: writer 0xfb19bc
+  packs `rtId, region, goalId (or −1), teamId` (R, 0xfb1a5c..0xfb1aac;
+  v6 GetViewTeamInfo 0xf43738 the same). The other 10675 writers send 3.
+  CC takes word 2 as the team, so the popup shows the asker's own team (no
+  goal) or the team whose id equals the goal id. With 4 words, the team is
+  word 3.
+
+## 11. Leftovers (R unless marked)
+
+- **10725**: the returned name and tag texts are never shown;
+  `OnValidateTeam` (v6 0xd881f4) only compares them with the page's current
+  text to drop a stale reply, then sets the validation state. Send them
+  back unchanged.
+- **10670 / 10671 tails** = the §8.2 tail (u32 #1 = leader).
+- **Not settled:** the 10669 last two u32 per team (members, max: I);
+  the 10674 leave reply's u32 / str / u32; the 10675 status-1 str #5 and
+  bool #2; 10726 field 2; the 10676 fields 7–14; when 10688 is sent; which
+  events use game mode 23.

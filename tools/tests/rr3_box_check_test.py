@@ -53,7 +53,7 @@ sys.path.insert(0, TOOLS)
 import rr3_box_check as bc  # noqa: E402
 
 COPY = ["rr3_cc_server.py", "rr3_cc_blob.py", "rr3_build_policy.py", "rr3_custom_rooms.py", "rr3_clubs.py",
-        "rr3_member_move.py", "rr3_box_check.py"]
+        "rr3_sessions.py", "rr3_member_move.py", "rr3_box_check.py"]     # rr3_sessions: CC v7.29 (#1524)
 PLUGINS = [f for f in ("rr3_attest.py", "rr3_cc_update.py") if os.path.isfile(os.path.join(TOOLS, f))]
 COPY += PLUGINS                 # v1.4 (#1353): CC's optional plugins, when they are here
 FAILS = []
@@ -189,6 +189,8 @@ def main():
         expect("prr-att.key: " not in rep or "md5 hidden" in rep, "key files: md5 hidden")
         expect("data/ mode 0o700" in rep, "data folder mode read")
         expect("cc.log: 1 place(s) where two log lines were written on one" in rep, "joined log lines counted")
+        expect(bc.JOINED.split("a[----] 2026-12-11 18:41:04.505 OMP positions: x") ==
+               ["a", "[----] 2026-12-11 18:41:04.505 OMP positions: x"], "v1.6: joined line split at a dated [----]")
         expect(not any(l.strip().startswith("1  POST /time -> N.N[") for l in rep.splitlines()),
                "joined line split before the tally")
         expect("refused (all slots busy): 37 in 1 minute(s); peak busy 256; slowest request 14389 ms; "

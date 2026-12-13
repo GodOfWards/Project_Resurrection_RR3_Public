@@ -227,8 +227,8 @@ def run_setup():
         assert [cl[0] for cl in calls] == ["dot"] + ["find"] * 6, calls
 
 
-DEFAULT_SHA256 = {2: "56b71355403532d16a39380620a939c4bea06116b9982ee2c72c6d2b165dbb49",   # v1.0's bytes
-                  1: "e877725a62e1b2bbedc41a7e09a90d3d19d4c102df071dec057d6e0d87bca09b"}
+DEFAULT_SHA256 = {2: "9dd8ce140eade68761b252177c802d405b13e7027946042a9a7a10a96af17f02",   # v1.0's bytes
+                  1: "633813bcbd4ad2eca71254f65eb0b28349a327acdf21ab689810a7797db7e4cb"}
 SITE = "https://rr3.example.org/" + "a" * 23          # 47 characters: the limit
 
 

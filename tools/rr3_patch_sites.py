@@ -78,9 +78,9 @@ VARIANTS += [("rr3_tt_laps.py", f"laps=best-v{v}", ["--laps", "best", "--best-ve
 VARIANTS += [("rr3_mtx.py", p, ["--parts", p]) for p in ("open", "buy", "valid", "list", "online")]
 VARIANTS += [("rr3_drive_cost.py", "free-drives", [])]
 VARIANTS += [("rr3_debug_menu.py", p, ["--parts", p]) for p in ("nosales", "race", "noskillcalc", "modes", "nophysfix", "nowin", "noplayerai")]
-VARIANTS += [("rr3_debug_menu.py", f"menu-v{v}", ["--parts", "menu", "--menu-version", v]) for v in ("1", "2")]
+VARIANTS += [("rr3_debug_menu.py", f"menu-v{v}", ["--parts", "menu", "--menu-version", v]) for v in ("1", "2", "3", "4")]
 VARIANTS += [("rr3_debug_menu.py", f"trim-v{v}", ["--parts", "trim", "--trim-version", v], ["--parts", "nosales"])
-             for v in ("1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13")]
+             for v in ("1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15")]
 VARIANTS += [("rr3_debug_menu.py", f"settings-v{v}", ["--parts", "settings", "--settings-version", v], ["--parts", "nosales"])
              for v in ("1", "2", "3", "4", "5", "6", "7", "8", "9")]
 # Longest host (23 characters) so the whole string fields show up.
@@ -126,7 +126,7 @@ VARIANTS += [("rr3_offline.py", "offline", [], ("rr3_debug_menu.py", ["--parts",
 # Highest allowed value (1000) so every byte the option can change shows up (#601).
 VARIANTS += [("rr3_vinyl_limit.py", "vinyl-limit", ["--limit", "1000"])]
 VARIANTS += [("rr3_wtt_winner_popup.py", f"wtt-winner-{p}", ["--parts", p]) for p in ("link", "hide")]
-VARIANTS += [("rr3_omp_contact.py", f"omp-contact-v{v}", ["--version", v]) for v in ("1", "2")]
+VARIANTS += [("rr3_omp_contact.py", f"omp-contact-v{v}", ["--version", v]) for v in ("1", "2", "3")]  # v3: #1524
 VARIANTS += [("rr3_clear_time.py", "clear-time-v1", [])]          # #639
 VARIANTS += [("rr3_update_link.py", "update-link-v1", [])]        # #783
 VARIANTS += [("rr3_prr_tile.py", "prr-tile-v1", [])]              # #1141
@@ -140,7 +140,10 @@ VARIANTS += [("rr3_omp_leaguecard.py", f"omp-leaguecard-v{v}", ["--version", v],
 VARIANTS += [("rr3_cloud_sync.py", f"cloud-sync-{p}", ["--parts", p]) for p in ("timer", "startcheck", "pause")]  # #1097
 VARIANTS += [("rr3_news_poll.py", "news-poll-v1", [])]          # #1109 (custom-rooms 8.3)
 VARIANTS += [("rr3_omp_slipstream.py", "omp-slipstream-v1", [])]  # #1254
-VARIANTS += [("rr3_ai_bench.py", "ai-bench-v1", [])]  # #1435 (test builds only)
+# Session rooms need omp-contact@v3 (bit 0 only) first (#1524).
+VARIANTS += [("rr3_omp_session.py", "omp-session-v1", [], ("rr3_omp_contact.py", ["--version", "3"]))]
+VARIANTS += [("rr3_ai_bench.py", f"ai-bench-v{v}", ["--version", v]) for v in ("1", "2", "3", "4", "5", "6")]  # #1435, #1473, #1491 (test builds only)
+VARIANTS += [("rr3_ai_tune.py", "ai-tune-all", ["--parts", "a1,a1b,menu,a2,a3,a4,a5,a6,a7"])]  # #1549 phase A (test builds only)
 VARIANTS += [("rr3_vp_listener.py", "vp-listener", [])]          # tools/mods, #648 (PhilouFox)
 VARIANTS += [("rr3_vip_always.py", "vip-always", [])]            # tools/mods (PhilouFox v15j)
 VARIANTS += [("rr3_gearbox.py", f"gearbox-v{v}-{p}", ["--parts", p, "--version", v])

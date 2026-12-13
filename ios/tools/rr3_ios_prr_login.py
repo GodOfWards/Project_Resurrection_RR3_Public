@@ -10,6 +10,24 @@ accepts it. Every byte: ios/docs/details/ios-patch-details.md section 25.
 Part of Project Resurrection's work on Real Racing 3. Not affiliated
 with, endorsed or supported by Electronic Arts.
 
+Version 1.3 (2026-12-09, #1584): prr-login v5 (= Android v5, #1109,
+analysis/custom-rooms.md 8.4), the default. v4 plus a second entry,
+login_rooms (0x102b50f54), for the OMP screen's ROOMS tab
+(rr3_ios_omp_leaguecard.py v1.2, omp-leaguecard@v8): the same login URL
+with "&next=rooms" added, so CC sends the player on to the site's Rooms
+card. login's `adr x2, url_fmt` (0x102b50d28) becomes `bl pick_fmt`,
+which picks the rooms format when x21 holds the marker only login_rooms
+sets (as Android). The rest of v4's code, the debug entry and the
+Settings button are unchanged. In the slot's free tail
+(ios/tools/asm/rr3_ios_prr_login_v5.s):
+  0x102b50f04  80 bytes: --url-base's format (zero by default)
+  0x102b50f54  login_rooms (24 bytes), 0x102b50f6c pick_fmt (28 bytes)
+  0x102b50f88  the rooms format, a 120-byte slot
+Under v5 --url-base takes at most 54 characters (the rooms URL is 11
+longer and must stay within the 127 that login opens); v1/v3/v4 keep 65.
+`check` knows `prr-login@v5`; `--login-version 4` writes v4. Untested in
+game.
+
 `--url-base` (2026-12-02, #1366, as Android's rr3_prr_login.py
 --url-base): another site for the login, BASE/prr/login?v=1&m=..&c=..;
 at most 65 characters (the URL the code prints must stay under 128:
@@ -22,7 +40,7 @@ format's place in the code is zeroed (the title after it stays put).
 default entries are unchanged.
 
 Version 1.2 (2026-11-13, the project's name change): prr-login v4 (= Android
-v4), the default. v3 with the in-game browser's title "Project Resurrection"
+v4). v3 with the in-game browser's title "Project Resurrection"
 (was "Project Real Resurrection"): in v1's code at 0x102b50c00 only the
 title (same 26 bytes, zero-padded) and its length (`mov x9, #25` -> `#20`)
 change. Same sites as v3. `check` knows `prr-login@v4` too. Not tested on
@@ -67,7 +85,7 @@ Android).
 
 Usage:
   rr3_ios_prr_login.py check EXE
-  rr3_ios_prr_login.py patch IN OUT [--login-version 1|3|4] [--url-base BASE] [--restore]
+  rr3_ios_prr_login.py patch IN OUT [--login-version 1|3|4|5] [--url-base BASE] [--restore]
 """
 import os
 import struct
@@ -79,9 +97,9 @@ import rr3_ios_common as c  # noqa: E402
 import rr3_url_slot as U  # noqa: E402  (tools/: the URL checks shared with Android)
 
 NAME = "prr-login"
-VERSION = "1.2"
-LATEST = 4
-VERSIONS = (1, 3, 4)
+VERSION = "1.3"
+LATEST = 5
+VERSIONS = (1, 3, 4, 5)
 HOOK = 0x100311070
 LABEL = 0x102589947
 LABEL_OLD = b"Web Browser|F1 Signup\nInternal Browser"
@@ -150,12 +168,13 @@ assert CODE[FMT_ADR:FMT_ADR + 4] == CODE_V4[FMT_ADR:FMT_ADR + 4] == struct.pack(
     "<I", U.adr_x(2, CAVE + FMT_ADR, CAVE + FMT_IN_CODE))
 
 
-def check_base(base):
+def check_base(base, most=BASE_MAX):
     """base as bytes, checked as Android's check_base (#1358): http(s), a host,
     printable ASCII, no '%' (it goes into a printf format), '{', '}', '?' or
-    '#', no trailing '/', at most BASE_MAX characters. SystemExit if not."""
+    '#', no trailing '/', at most `most` characters (BASE_MAX; v5
+    BASE_MAX_V5). SystemExit if not."""
     try:
-        raw = U.check_url(base, BASE_MAX, "--url-base")
+        raw = U.check_url(base, most, "--url-base")
     except ValueError as e:
         raise SystemExit(str(e))
     bad = sorted({chr(ch) for ch in raw if ch in b"%{}?#"})
@@ -188,6 +207,58 @@ def base_of(d):
     base = fmt[:-len(FMT_PATH)]
     try:
         return base if base != URL_BASE and check_base(base) else None
+    except SystemExit:
+        return None
+
+
+# v5 (#1584, = Android v5): login_rooms and pick_fmt in the tail
+# (ios/tools/asm/rr3_ios_prr_login_v5.s linked at 0x102b50f54), between
+# --url-base's 80-byte format slot and the 120-byte rooms format slot.
+ROOMS_NEXT = "&next=rooms"
+FMT_SIZE_V5 = 80                                   # 0x102b50f04..0x102b50f54
+LOGIN_ROOMS = FMT_AT + FMT_SIZE_V5                 # 0x102b50f54
+PICK_FMT = LOGIN_ROOMS + 24                        # 0x102b50f6c
+ROOMS_FMT_AT = PICK_FMT + 28                       # 0x102b50f88
+ROOMS_FMT_SIZE = SLOT_END - ROOMS_FMT_AT           # 120
+BASE_MAX_V5 = BASE_MAX - len(ROOMS_NEXT)           # 54
+CODE_V5_TAIL = bytes.fromhex(                      # login_rooms, pick_fmt (URL_FMT = in the code)
+    "f57bbfa9154a8a5255aaa97228ffff97f57bc1a8c0035fd6"
+    "22f2ff50ca000010094a8a5249aaa972bf02096b4201829ac0035fd6")
+PICK_ADR = PICK_FMT - LOGIN_ROOMS                  # pick_fmt's `adr x2, URL_FMT` in CODE_V5_TAIL
+assert LOGIN_ROOMS == 0x102B50F54 and ROOMS_FMT_AT == 0x102B50F88 and ROOMS_FMT_SIZE == 120
+assert BASE_MAX_V5 == 54 and len(CODE_V5_TAIL) == ROOMS_FMT_AT - LOGIN_ROOMS
+assert CODE_V5_TAIL[PICK_ADR:PICK_ADR + 4] == struct.pack("<I", U.adr_x(2, PICK_FMT, CAVE + FMT_IN_CODE))
+assert len(URL_BASE + FMT_PATH + ROOMS_NEXT) < ROOMS_FMT_SIZE and BASE_MAX_V5 + len(FMT_PATH) < FMT_SIZE_V5
+assert BASE_MAX_V5 + len(FMT_PATH + ROOMS_NEXT) < ROOMS_FMT_SIZE
+
+
+def v5_bytes(base):
+    """(v5 code at CAVE, the 252-byte tail) for base: v4's code with
+    `bl pick_fmt` at FMT_ADR; the tail = the url_fmt slot (zero for the
+    default base, whose format stays in the code; else BASE's format, the
+    code's copy zeroed), login_rooms, pick_fmt (its adr pointing at the
+    format in use) and the rooms format slot."""
+    code, tail = bytearray(CODE_V4), bytearray(CODE_V5_TAIL)
+    code[FMT_ADR:FMT_ADR + 4] = branch(CAVE + FMT_ADR, PICK_FMT, True)
+    fmt_slot = bytes(FMT_SIZE_V5)
+    if base != URL_BASE:
+        raw = check_base(base, BASE_MAX_V5)
+        n = len(URL_BASE + FMT_PATH) + 1
+        code[FMT_IN_CODE:FMT_IN_CODE + n] = bytes(n)
+        tail[PICK_ADR:PICK_ADR + 4] = struct.pack("<I", U.adr_x(2, PICK_FMT, FMT_AT))
+        fmt_slot = U.slot(raw + FMT_PATH.encode(), FMT_SIZE_V5)
+    rooms = U.slot(base.encode() + (FMT_PATH + ROOMS_NEXT).encode(), ROOMS_FMT_SIZE)
+    return bytes(code), fmt_slot + bytes(tail) + rooms
+
+
+def base_of_v5(d):
+    """The login base of a v5 file, read from the rooms format slot, or None."""
+    fmt = U.read(d, c.off(ROOMS_FMT_AT), ROOMS_FMT_SIZE)
+    if not fmt or not fmt.endswith(FMT_PATH + ROOMS_NEXT):
+        return None
+    base = fmt[:-len(FMT_PATH + ROOMS_NEXT)]
+    try:
+        return base if base == URL_BASE or check_base(base, BASE_MAX_V5) else None
     except SystemExit:
         return None
 
@@ -225,7 +296,7 @@ assert V3_SITES[1][2] == bytes.fromhex("ea268d94")                         # bl 
 
 
 def sites(v, base=URL_BASE):
-    code, tail = rebase(CODE_V4 if v >= 4 else CODE, base)
+    code, tail = v5_bytes(base) if v >= 5 else rebase(CODE_V4 if v >= 4 else CODE, base)
     v1 = V1_SITES[:2] + [(CAVE, bytes(len(CODE)), code), (FMT_AT, bytes(FMT_SIZE), tail)]
     return v1 + (V3_SITES if v >= 3 else [])
 
@@ -237,8 +308,9 @@ class Login:
     def state(self, d):
         if all(c.get(d, a, len(o)) == o for a, o, _ in self.sites):
             return "original", None
-        base = base_of(d)
-        for v in (4, 3, 1) if base else ():
+        for v, base in ((5, base_of_v5(d)), (4, base_of(d)), (3, base_of(d)), (1, base_of(d))):
+            if not base:
+                continue
             on = sites(v, base)
             off_ = [s for s in self.sites if s[0] not in {a for a, _, _ in on}]
             if all(c.get(d, a, len(n)) == n for a, _, n in on) and \
@@ -250,7 +322,7 @@ class Login:
     def apply(self, d, a, restore):
         v = getattr(a, "login_version", None) or LATEST
         if v not in VERSIONS:
-            raise SystemExit("--login-version must be 1, 3 or 4")
+            raise SystemExit("--login-version must be 1, 3, 4 or 5")
         new = sites(v, getattr(a, "url_base", None) or URL_BASE)       # checks the base first
         if not restore and v >= 3 and c.get(d, FBLOGOUT_SITE, 4) == FBLOGOUT_HIDE:
             raise SystemExit("rr3_ios_no_gplay.py part fblogout hides the Settings Facebook Logout "
@@ -278,10 +350,11 @@ def add_args(p):
     p.add_argument("--login-version", type=int, choices=VERSIONS, default=LATEST,
                    help=f"1 = the debug menu entry only (v1.0's bytes, Android v1); 3 = also "
                         f"Settings > Facebook Logout (Android v3); 4 = v3 with the browser title "
-                        f"\"Project Resurrection\" (Android v4; default {LATEST})")
+                        f"\"Project Resurrection\" (Android v4); 5 = v4 and login_rooms for the OMP "
+                        f"ROOMS tab (Android v5; default {LATEST})")
     p.add_argument("--url-base", default=URL_BASE,
                    help=f"the site the login opens, BASE/prr/login?... (default {URL_BASE}; at most "
-                        f"{BASE_MAX} characters, no trailing '/')")
+                        f"{BASE_MAX} characters, v5 {BASE_MAX_V5}; no trailing '/')")
 
 
 def contents(d):

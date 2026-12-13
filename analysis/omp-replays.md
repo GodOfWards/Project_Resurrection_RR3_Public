@@ -33,6 +33,10 @@ builds on:
   themselves.
 - **The lib route** (section 4): the OMP race mode already records every car
   on the phone, so an upload patch is small. But it needs a build.
+- **No in-game replay after an OMP race** (section 10): the OMP mode
+  answers "no replay" (base `GameMode`), so the results bar hides the
+  button. The recording, "start replay" and the button's tap handler are
+  all there.
 
 ## 1. What MP sees during an OMP race
 
@@ -205,6 +209,25 @@ formats are not decoded. Cheaper sources we already have:
 **Which track.** The event comes from 36 on MP, and the track from CC's
 StartMatch/OMP schedule.
 
+**What MP records (as built).** `replayable()` in `rr3_mp_server.py`:
+- v0.33 (#691): public OMP rooms only;
+- v0.52 (#1269): also club rounds (other custom rooms were not recorded
+  until v0.64);
+- v0.59 (#1565 part 3, Tom 2026-12-09): also private (invite) rooms. Their
+  race file is the same format 1 with `"private": true` in the header; CC
+  v7.23 leaves them out of the public list and links them only from the
+  race result (`match/<id>` `"replay"`). The id is a timestamp, so the
+  replay is unlisted, not secret.
+- v0.64 (#1565, Tom 2026-12-10): every custom room, not only club
+  rounds (player rooms from the Rooms tab, admin rooms, a session's race
+  room). A custom room is private, so its file has `"private": true`
+  (unlisted, linked from the race result, kept `--replay-days`); a club
+  round's has `"round"` too (and has had `"private": true` since v0.59).
+  CC needs no change: custom rooms' races are settled from StartMatch as
+  any race and matched by member ids and launch time. A session's
+  Practice and Qualy runs are never recorded (v0.62).
+- Race Selector rooms (detached) are never recorded.
+
 ## 4. Fallback B: the lib route (scope only, not designed)
 
 - **Already recorded on the phone.** The OMP race mode ctor 0x1000ec0
@@ -315,3 +338,252 @@ the readings below are kept. It covers one phone, 700 positions (2.4 min,
   about 3,200 positions per race;
 - 4,591,434 log lines name msg 12, so about 1.4 relays per position:
   about **2.4 players per race**.
+
+## 9. Track lines from the track files (#1565 part 2, 2026-12-09)
+
+Question: do the track files give a line (node positions, road edges, pit
+lane) that `/replay/` can draw instead of the race's fastest lap?
+
+**Answer: yes.** Every layout has a `.spline` file whose `start_spline`
+is the node list the replay's `n` counts: one point per node, with road
+edges. No pit lane, sectors or start line marker in it.
+
+### 9.1 Where the files are
+
+- Not in the repo: `game/Tracks/` holds only `ttk.dat(.nct)` (a list of
+  md5 strings).
+- On the phone and in devel's asset zip (the one
+  `tools/rr3_track_grid.py` range-reads, `SOURCE_ZIP`):
+  `files/.depot/Tracks/<track>/<layout>/<track>.spline`, e.g.
+  `Tracks/sebring/circuit/sebring.spline`,
+  `Tracks/cota/gp/cota.spline`. 60 `.spline` files, 1.35 MB compressed
+  in all. **Plain data, not `.nct`-encrypted.**
+- Next to it: `<track>.fmc` (mesh), `<track>.rr_ai` (encrypted),
+  `<track>_minimap.m3g` (M3G mesh, not decoded), `<track>_night.lights`.
+  `Tracks/data/<layout>-<time>-<id>.bin.nct` (2.5 KB, encrypted) is the
+  per-id track record; not decoded, not needed for the line.
+- Grid slots: `gamemodes/<layout>.evt` (9.3).
+
+### 9.2 `.spline` format (decoded)
+
+Little-endian.
+
+| Offset | Type | Value |
+|---|---|---|
+| 0 | u16 | `0xffff` |
+| 2 | u16 | 10 (version, inferred) |
+| 4 | u32 + bytes | length (32), then an md5 as hex text |
+| | u16 | number of splines (4) |
+| per spline | u32 + bytes | name length, name |
+| | u16 | point count |
+| | 26 bytes × count | points (below) |
+
+Splines, always in this order: `centre_spline`, `start_spline`,
+`ai_spline`, then `nascar_spline` in 21 of the 60 files (section 9.7).
+`start_spline`, `ai_spline` and `nascar_spline` have one point per node.
+They share each node's position along the track and differ only sideways
+(`ai_spline` is inferred, from its name, to be the AI racing line; it is
+about 3 m off the start line at Sebring's pole). `centre_spline` is not
+tied to the nodes: it has half as many points on most tracks, twice as
+many on four (9.7). **Use `start_spline` for the node line.**
+The file is padded to a power of two (Sebring 131,072 bytes). In 13
+files the padding is not all zeros (9.7); the counted sections end before
+it either way.
+
+Point (26 bytes):
+
+| Offset | Type | Meaning | Status |
+|---|---|---|---|
+| 0 | i32 | x, **1/16 m** | confirmed (9.4) |
+| 4 | i32 | y, 1/16 m | confirmed |
+| 8 | i32 | z (height), 1/16 m | inferred: −1 everywhere at Sebring (flat), −55..436 at COTA |
+| 12 | i16 | direction: travel angle = 180° − v × 360/65536, measured from +x toward +y | confirmed, σ 0.2° on both tracks |
+| 14 | i16 | road edge, left (negative), 1/16 m from the point, square to travel | confirmed (9.4) |
+| 16 | i16 | road edge, right (positive) | confirmed |
+| 18 | i16 | wider limit, left (runoff or barrier, inferred) | 97–99 % of samples inside |
+| 20 | i16 | wider limit, right | same |
+| 22 | u32 | distance from node 0, **1/256 m** | confirmed: last node 5856 m at Sebring, matches the summed segments |
+
+"Right" is clockwise of travel in the file's own x/y drawn x-right,
+y-up. Offsets are capped at ±800 (50 m), probably where the road meets
+another (pit entry, junctions; not checked). Road width: Sebring median
+11.1 m, COTA 13.4 m.
+
+### 9.3 `.evt` grid slots (decoded)
+
+`gamemodes/<layout>.evt` (already read by `tools/rr3_track_grid.py`,
+`docs/track-grid.md`): records back to back, each a u16 pair count, that
+many NUL-terminated key/value string pairs (`gridPosition`, `intro`,
+`locationType`, `lapOffset`), then 6 f32: x, y, z in **metres**, then
+0, 0, heading in degrees.
+
+### 9.4 Check against real races
+
+| Race | Track | Nodes in file | `n` in replay | Samples |
+|---|---|---|---|---|
+| 20261209-120142-731 | Sebring (202), `sebring/circuit` | 736 | 0–735 | 14,723 (9 cars) |
+| 20261209-124025-758 | COTA GP (127), `cota/gp` | 688 | 0–687 | 1,664 (2 cars) |
+| 20261209-123716-756 | Daytona road course night (97), `Daytona/roadcourse` | 722 | 0–721 | 3,106 |
+| 20261209-123034-753 | Nurburgring GP dawn (75), `Nuerburgring/gp` | 644 | 0–643 | 6,076 |
+| 20261209-122945-752 | Interlagos (199), `brazil/circuit` | 538 | 0–537 | 4,869 |
+| 20261209-122355-749 | Indianapolis road course (32), `Indianapolis/roadcourse` | 504 | 0–503 | 1,236 |
+
+- **Units and axes.** Replay (dm) = spline × 10/16 on both axes, no
+  flip. `.evt` metres convert as replay x = 10·x, y = **−10**·y: the
+  `.evt` y has the opposite sign to the spline and the replay. Grid slots
+  matched every car's pre-start sample within 0.3–0.7 dm on both tracks.
+  The page's own mirror (#691) applies unchanged on top; it is about the
+  game frame vs the real-world map and is not tested here.
+- **Node numbering is the replay's `n`.** For every sample, the nearest
+  `start_spline` point is node `n` (74 % Sebring, 67 % COTA) or `n + 1`
+  (26 %, 32 %); a handful are `n − 1`/`n − 2`. So `n` is the last node
+  passed. Median distance from node `n` to the car: 4.2 m (Sebring),
+  5.4 m (COTA), with nodes 8 m apart (6.4–8.4 m). The four later races
+  give the same picture: node `n` 71–76 %, `n + 1` 25–29 %, at most 12
+  samples at `n − 1`, median 3.9–4.5 m; the node count matches the
+  replay's `n` range on all six tracks. The edge, heading and lap line
+  checks below were run on Sebring and COTA only.
+- **Edges.** Cars sit between the road edges (fields 14/16, + = right) in
+  96 % (Sebring) and 93 % (COTA) of race samples; where the two edges are
+  clearly unequal, 240/240 and 66/68 samples fit with + = right, against
+  220 and 56 with + = left. Inside the wider limits: 99 % and 97.5 %.
+- **Heading.** Replay `h` = `.evt` heading + 360 within about 1°.
+- **Lap line.** Node 0 at both tracks; Sebring's grid is just behind it
+  (pole on node 735), COTA's just after it (`lapOffset 1`, nodes 35–36).
+
+### 9.5 Not in the files read
+
+- **Pit lane:** no pit spline. It may be in the minimap mesh or the mesh;
+  not checked.
+- **Sectors:** none.
+- **Start line:** node 0 (above), no separate marker.
+- Field 12 of `centre_spline` and its use (perhaps the minimap line):
+  not checked.
+
+### 9.7 All 60 `.spline` files (2026-12-09)
+
+All 60 were downloaded from devel's zip (scratchpad only) and parsed with
+the 9.2 layout:
+- **Header:** `0xffff`, version 10 and a 32-byte md5 in every file.
+- **Sections:** `centre_spline`, `start_spline`, `ai_spline` in all;
+  `nascar_spline` as well in 21 (e.g. Sebring, COTA, Daytona, Interlagos,
+  Yas Marina, Monaco, Lime Rock), not in 39 (e.g. Spa, Silverstone,
+  Bathurst, Le Mans, Indianapolis). `ai_spline` and `nascar_spline`
+  always have the same point count as `start_spline`.
+- **`start_spline` sanity, every file:** distance field starts at 0 and
+  never falls; its last value is the summed point-to-point length minus
+  one segment (within 8 m); direction field within 0.64° of the
+  point-to-point angle; left edge < 0 and right edge > 0 at every node.
+- **Node counts:** 142 (Dubai oval, Richmond) to 1,704 (Le Mans Sarthe,
+  13.6 km); nodes about 8 m apart everywhere.
+- **`centre_spline` count:** half of `start_spline` in 56 files; about
+  twice in Hong Kong, New York, Red Bull Ring GP and South (e.g. Hong Kong
+  233 nodes, 465 centre points).
+- **Bytes after the last section:** 13 files (Sebring circuit and
+  Johnson, Nurburgring GP, Interlagos, Le Mans Sarthe, the three Lime
+  Rock, Hong Kong, both New York, Singapore, Leipzig Grosser Kurs) have
+  0.9–64 KB of non-zero bytes in the padding. No structure found: no
+  26-byte point records, no regular float records, no count or name. Read
+  as leftover buffer contents (inferred). Whether the game reads them is
+  not traced; a parser that stops after the counted sections is
+  unaffected.
+
+**For the extraction tool:** read the sections by their counts and
+names, never by file size; take the node line from `start_spline`; do not
+expect `nascar_spline`; ignore anything after the last section. `check`
+should fail on a version other than 10 or a missing `start_spline`.
+
+### 9.6 Proposal: how CC gets the lines
+
+A **tool that extracts the lines into a repo table**, shipped with CC:
+- range-reads the 60 `.spline` files from devel's zip, like
+  `rr3_track_grid.py` (1.35 MB);
+- maps track ids to `<track>/<layout>` with `tables/track-names.csv`
+  (several ids share a layout: times of day);
+- writes per layout: the `start_spline` points in replay dm (x, y) and
+  the two road edges, rounded to dm (about 700 × 6 small ints per track).
+CC serves that line per track; `outline()` stays the fallback.
+Reading game data at CC start is worse: the box has no game data, and
+the zip would be a start-up network dependency.
+
+## 10. In-game replay after an OMP race: switched off by the mode (research, 2026-12-09)
+
+Tom (2026-12-09): "MP mode doesn't have a replay in-game, right?" Right:
+the OMP results screen never shows the replay button. Static reading of
+the develified lib (md5 `0e8cc145c5a8b5d9e8ee9a4cb9483793`); **nothing
+tested in game**. "Inferred" marks what was not followed to the end.
+
+### 10.1 Who shows the button
+
+- The button bar under the results is `FrontEnd2::PitLaneBar`
+  (`PitLaneBar.xml`, built by `ResultsContainerTask` at 0xf3fc38, ctor
+  0xe79148). Its update decides the replay button at **0xe792a8**:
+  1. feature bit **62** (0xcfea60, the same feature-bit check as in
+     `daily-rewards.md`) off → hide;
+  2. else call the current game mode's vfunc **`+0xb0`** ("has a
+     replay"; mode = `[game]+0x10d88`, game from GOT 0x1f6d5d8) → show
+     if true, hide if false.
+  The element is `PitLaneBar+0x6f8`. That it is `PITLANE_REPLAY_BTN` is
+  inferred (shown and hidden together with the `+0xb0` check; the
+  id-to-field binding was not traced). `PitLaneBar.xml` is not in the
+  repo.
+- Pressing it calls the same mode's vfunc **`+0xa8`** ("start replay").
+  Every results screen handles the tap the same way, OMP included:
+
+  | Click handler | Class (vtable slot 13/11) |
+  |---|---|
+  | 0xf3a2ec (strcmp at 0xf3a40c) | `OnlineMultiplayerResultsTask` |
+  | 0xb2ca1c (0xb2caf8) | `LANMultiplayerResultsTask` |
+  | 0xf432e0 (0xf43520) | `ResultsContainerTask`, `StandardRaceResultsScreen`, `TimeBasedSummaryScreen`, `ScoreBasedSummaryScreen`, `DistanceSummaryScreen` |
+  | 0xf345e0 (0xf34674) | `LeaderboardScreen` |
+
+  Each one runs `[game+0x10d88]` vfunc `+0xa8`.
+
+### 10.2 The mode's answer
+
+`GameMode` vtable slot 22 (`+0xb0`) and slot 21 (`+0xa8`):
+
+| Mode | vtable | `+0xb0` has replay | `+0xa8` start replay |
+|---|---|---|---|
+| `GameMode` (base) | 0x1e98168 | 0xb27674: `return 0` | 0xf1ae9c |
+| `StandardRaceMode` | 0x1ea90f8 | **0xff5ff8**: recording `mode+0x238` (`RuleSet_Replay`), count 0x10276f8 > 25 | 0x103d8dc |
+| `TimeTrialMode` | 0x1ea9bd0 | 0x104557c: 0 if `+0x5f4` set, else count (`+0x310`) > 25 | 0x104552c |
+| `EliminationMode` | 0x1ea4508 | 0xffacf4 | 0xffab14 |
+| **`P2PMultiplayerMode`** (OMP) | 0x1ea5818 | **0xb27674 (base): always 0** | **0x1005e98**: its own, the same code as `StandardRaceMode`'s |
+
+- 0x10276f8 reads the first entry of the recorder list (`+0x20`) and
+  returns its sample count (inferred: first car's samples). 25 samples
+  at about 201 ms is about 5 s of race.
+- So in OMP the bar always hides the button. The rest is in place:
+  - the OMP mode records every car in `RuleSet_Replay` at
+    **`mode+0x238`**, the same offset `StandardRaceMode` reads (§4);
+  - it overrides "start replay" (0x1005e98);
+  - `OnlineMultiplayerResultsTask` handles the tap.
+  Only "has a replay" was left at the base answer.
+
+### 10.3 What turning it on would take (idea only, not designed)
+
+- The slot is the `R_AARCH64_RELATIVE` entry for **0x1ea58c8**
+  (`P2PMultiplayerMode` vtable + 0xb0) in `.rela.dyn`, addend 0xb27674.
+  Pointing it at 0xff5ff8 (`StandardRaceMode`'s check, same `+0x238`
+  field) would make the button appear after an OMP race with a
+  recording. One relocation addend; no code cave. Not in
+  `tables/lib-patch-sites.csv`; `rr3_patch_sites.py find` not run.
+- Open before any design:
+  - whether the replay plays the other cars well (they are driven from
+    relayed 12s, not local physics);
+  - what a replay does to the OMP session in progress: results reply
+    10532, rematch / Race Now from the results screen (#280), a
+    disconnect or quitter during playback;
+  - that `[game]+0x10d88` is the current game mode (inferred from the
+    matching slots; the store was not found);
+  - which element `+0x6f8` is (10.1);
+  - the recording stops at about 10 min (3000 samples, §4), so a long
+    race replays only its first part.
+
+### 10.4 Not traced
+
+- `[global]+0xdc == 1` and `game+0x11c78` (values 0x17 / 0x18) branches
+  next to the button code (0xe79314, 0xf3fd00): they hide or relabel
+  other pit-lane elements; not followed.
+- What feature bit 62 is (it is on wherever career replays work).

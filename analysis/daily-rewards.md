@@ -47,6 +47,8 @@ NO = the server's `/time`.
 
 ## 2. Saved state (`DailyRewards`, at character + `0xd8`)
 
+The whole Character save, field by field: [character-save.md](character-save.md).
+
 Serialised by `0xcb3430` (field names from the lib):
 
 | Offset | Field |

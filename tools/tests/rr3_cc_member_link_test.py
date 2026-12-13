@@ -56,6 +56,16 @@ with made-up data (no game; HTTP only on 127.0.0.1). Phones A (1001), B
   dry run (name, times, friends, careers) changes nothing, join links and
   uses the code up, the phones' models from the User-Agent, me/unlink;
   ua_model.
+- v7.38 (#1661): CC v7.37, loaded from git (commit of PR #1658, md5
+  checked), and this CC run the same site link steps on identical copies
+  of a 400-member state: me/link/check and me/link/join with keep this /
+  other / none, the refusals (group full, unknown, linked elsewhere,
+  already linked, in an OMP lobby or race), a hand edit of the leagues
+  file, me/unlink, admin moves and an admin link; after each step the
+  answers, every file on disk (bytes) and CC's tables are equal. Also: the
+  leagues file is parsed by state() only when it changed; a scoped state
+  holds only its members' leagues and claims. Then old vs new timings on
+  30,000 members (information only; --no-timing skips them).
 
 Part of Project Resurrection's work on Real Racing 3. Not affiliated
 with, endorsed or supported by Electronic Arts.
@@ -135,7 +145,8 @@ def setup(d):
     os.makedirs(os.path.join(d, "saves"), exist_ok=True)
 
 
-def build(d):
+def build(d, server=server):
+    """The CC objects on folder d; server = the module (v7.38: also v7.37's)."""
     p = lambda x: os.path.join(d, x)
     times = server.Times(p("rr3-leaderboard.json"), None, "PRR", 0, False, None, SKEY,
                          p("rr3-usernames.json"), p("rr3-members.json"), server.Mail(p("rr3-mail.json")),
@@ -511,7 +522,371 @@ def scope_unit():
     assert snap(a) == snap(b), "move: scoped and full differ"
 
 
+# ---- v7.38 (#1661): the site's link check / join against v7.37 -------------
+
+V737_COMMIT = "41a84b7938cd7b7254bcaad2072091696ce5b15f"     # PR #1658's merge: CC v7.37
+V737_MD5 = "1b1e0e52839973f78aadc500f3c1719d"
+
+
+def load_v737():
+    """CC v7.37 from git, as module rr3_cc_server_v737 (rr3_cc_blob and
+    rr3_member_move are shared with the new one)."""
+    import hashlib
+    import importlib.util
+    import subprocess
+    src = subprocess.run(["git", "-C", HERE, "show", f"{V737_COMMIT}:tools/rr3_cc_server.py"],
+                         capture_output=True, check=True).stdout
+    assert hashlib.md5(src).hexdigest() == V737_MD5, "not v7.37"
+    path = os.path.join(tempfile.mkdtemp(), "rr3_cc_server_v737.py")
+    open(path, "wb").write(src)
+    spec = importlib.util.spec_from_file_location("rr3_cc_server_v737", path)
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = mod
+    spec.loader.exec_module(mod)
+    assert mod.VERSION == "7.37"
+    return mod
+
+
+def big_data(n, seed=1661, events=40, per_event=None):
+    """Made-up CC data shaped like the box's: n members (ids from 1000),
+    times, usernames, claims (and some taken names), mail, friends,
+    secrets, OMP leagues (some forced), ghosts. -> (files {name: object},
+    ghosts {name: entry}, keys {member: key})."""
+    import random
+    r = random.Random(seed)
+    ids = list(range(1000, 1000 + n))
+    key = {m: server.private_player_key(SKEY, "a", f"{m:016x}") for m in ids}
+    per_event = per_event or max(10, n // 3)
+    lb = {}
+    for ev in range(1, events + 1):
+        lb[str(ev)] = {key[m]: entry(r.randint(30000, 90000)) for m in r.sample(ids, min(n, per_event))}
+    names = {key[m]: f"Racer{m}" for m in ids if r.random() < 0.9}
+    claims = {nm.lower(): {"member": m, "name": nm, "since": "2026-11-01"}
+              for m in ids for nm in [names.get(key[m])] if nm and r.random() < 0.8}
+    taken = {str(m): f"Racer{m}" for m in ids if r.random() < 0.05}
+    mail = {}
+    for m in r.sample(ids, n // 4):
+        mail[key[m]] = [{"time": r.randint(1, 10 ** 6), "event": r.randint(1, events),
+                         "sender": key[r.choice(ids)], "time_ms": r.randint(1, 9), "car": 1}
+                        for _ in range(r.randint(1, 4))]
+    pairs = {tuple(sorted((key[a], key[b]))) for a, b in (r.sample(ids, 2) for _ in range(n))}
+    friends = {"friends": [[a, b, i] for i, (a, b) in enumerate(sorted(pairs))],
+               "requests": [[key[a], key[b], i] for i, (a, b) in enumerate(r.sample(ids, 2) for _ in range(n // 10))]}
+    secrets = {key[m]: f"{m:064x}" for m in ids}
+    leagues = {}
+    for m in ids:
+        if r.random() < 0.85:
+            e = {"pick": r.randint(0, 3), "served": r.randint(1, 3), "at": r.randint(1, 10 ** 6)}
+            if r.random() < 0.02:
+                e["force"] = r.randint(1, 3)
+            leagues[str(m)] = e
+    ghosts = {f"{m}_{ev}": {"lap_ms": r.randint(30000, 90000), "car": 2}
+              for m in r.sample(ids, n // 2) for ev in r.sample(range(1, events + 1), 3)}
+    files = {"rr3-members.json": {"next": 1000 + n, "members": {key[m]: m for m in ids}},
+             "rr3-leaderboard.json": lb, "rr3-usernames.json": names,
+             "rr3-username-claims.json": {"claims": claims, "taken": taken},
+             "rr3-mail.json": mail, "rr3-friends.json": friends, "rr3-secrets.json": secrets,
+             "rr3-shadowed.json": [key[m] for m in r.sample(ids, 3)],
+             "rr3-omp-leagues.json": leagues, "rr3-omp-matches.json": {}, "rr3-omp-invites.json": {},
+             "mp-status.json": {"updated": 0, "room_list": []}}
+    return files, ghosts, key
+
+
+def world(base, files, ghosts, mod, now):
+    """One CC (module mod) on a copy of files in base; every global the
+    linking reads set the same way in both."""
+    os.makedirs(os.path.join(base, "saves"), exist_ok=True)
+    for name, x in files.items():
+        with open(os.path.join(base, name), "w") as f:
+            json.dump(x, f, indent=1, sort_keys=True)
+    mod.WRITE_AT_ONCE[0] = True
+    mod.RACE_HISTORY[0] = None
+    mod.LIVERIES[0] = None
+    mod.save_check = lambda body, name: None           # made-up saves pass
+    o = build(base, mod)
+    o["ghosts"].ghosts = json.loads(json.dumps(ghosts))
+    for g in o["ghosts"].ghosts:
+        open(os.path.join(base, "ghosts", f"{g}.bin"), "w").write(g)
+    o["ghosts"].save()
+    o["mod"], o["dir"], o["now"] = mod, base, now
+    o["codes"] = mod.LinkCodes()
+    o["leagues"] = o["mm"].leagues
+    return o
+
+
+def tables(o):
+    """CC's tables after a step, as plain data (dict order kept where CC's
+    files or answers could depend on it)."""
+    t, f, g, sv, mm = o["times"], o["friends"], o["ghosts"], o["saves"], o["mm"]
+    L = t.links
+    return {
+        "members": [t.next_member, list(t.members.items()), sorted(t.by_member.items())],
+        "times": [(ev, list(d.items())) for ev, d in t.data.items()],
+        "usernames": list(t.usernames.items()),
+        "claims": list(t.claims.items()), "taken": list(t.taken.items()),
+        "claimed_by": sorted(t.claimed_by.items()),
+        "mail": list(t.mail.data.items()),
+        "pairs": sorted((sorted(p), ts) for p, ts in f.pairs.items()),
+        "requests": sorted(f.requests.items()), "secrets": list(f.secrets.items()),
+        "shadowed": sorted(t.shadowed),
+        "ghosts": list(g.ghosts.items()), "slots": list(g.slots.items()),
+        "pins": sv.pins, "site": sv.site, "saves_slots": sv.slots, "restores": sv.restores,
+        "leagues": sorted(mm.leagues.data.items()),     # order not kept: the file is sort_keys, see below
+        "omp_open": mm.store.open, "invites": mm.invites.rooms,
+        "links": [L.groups, L.sent, L.seen, L.linked],
+    }
+
+
+def disk(o):
+    """Every file under the world's folder: {relative path: bytes}, the
+    folder's own path replaced (backup folders and log rows hold it)."""
+    out, base = {}, o["dir"]
+    for root, _dirs, names in os.walk(base):
+        for n in names:
+            path = os.path.join(root, n)
+            out[os.path.relpath(path, base)] = open(path, "rb").read().replace(base.encode(), b"<DIR>")
+    return out
+
+
+def same(old, new, what):
+    """old and new worlds after the same step: tables and files equal."""
+    a, b = tables(old), tables(new)
+    for k in a:
+        assert a[k] == b[k], f"{what}: {k} differs"
+    da, db = disk(old), disk(new)
+    assert sorted(da) == sorted(db), f"{what}: files {sorted(set(da) ^ set(db))}"
+    for k in da:
+        assert da[k] == db[k], f"{what}: {k} differs on disk"
+
+
+def both(worlds, fn, what):
+    """Run fn(world) in the old and the new world; equal answers, tables and
+    files. -> the answer."""
+    old, new = worlds
+    import datetime
+    import types
+    at = new["now"]
+
+    class Frozen(datetime.datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return datetime.datetime.fromtimestamp(at, tz)
+    clock = types.SimpleNamespace(**{k: getattr(datetime, k) for k in dir(datetime) if not k.startswith("__")})
+    clock.datetime = Frozen
+    real = time.time
+    time.time = lambda: at                  # keep_career and CloudSaves.store stamp with the clock
+    for w in worlds:
+        w["mod"].datetime = clock
+    try:
+        a, b = fn(old), fn(new)
+    finally:
+        time.time = real
+        for w in worlds:
+            w["mod"].datetime = datetime
+    norm = lambda x, w: json.loads(json.dumps(x).replace(w["dir"], "<DIR>"))    # an admin move names its backup
+    assert norm(a, old) == norm(b, new), f"{what}: answers differ\n v7.37 {a}\n now   {b}"
+    same(old, new, what)
+    return b
+
+
+def site(o, member, what, body=None):
+    """The site's link call (link_answer), as the handler makes it."""
+    return o["mod"].link_answer(o["mm"], o["codes"], member, what,
+                                json.dumps(body or {}).encode(), UA.format("SM-A325F"), now=o["now"], ip="10.0.0.1")
+
+
+def code_for(o, owner, code="ABCDEFGH"):
+    o["codes"].codes[o["codes"].digest(code)] = (owner, o["now"] + 600)
+    return code[:4] + "-" + code[4:]
+
+
+def career(o, m, stamp, body):
+    import hashlib
+    folder = o["saves"].member_dir(m)
+    os.makedirs(folder, exist_ok=True)
+    open(os.path.join(folder, f"{stamp}000000Z-{hashlib.md5(body).hexdigest()}.bin"), "wb").write(body)
+
+
+def v738_equivalence(old_mod):
+    """v7.38 (#1661): me/link/check, me/link/join (keep this / other /
+    none), the refusals and me/unlink give the same answers, tables and
+    files as v7.37 on identical copies of real-shaped data; also the admin
+    move (also scoped) and an admin's hand edit of the leagues file."""
+    files, ghosts, _key = big_data(400)
+    now = 1_765_400_000.0
+    root = tempfile.mkdtemp()
+    W = (world(os.path.join(root, "v737"), files, ghosts, old_mod, now),
+         world(os.path.join(root, "v738"), files, ghosts, server, now))
+    each = lambda fn, what: both(W, fn, what)
+
+    def link(src, dst, keep=None, join=False, code="ABCDEFGH"):
+        def fn(o):
+            c = code_for(o, dst, code)
+            body = {"code": c} if keep is None else {"code": c, "keep": keep}
+            return site(o, src, "me/link/join" if join else "me/link/check", body)
+        return fn
+
+    # check, then join with no careers (keep: none)
+    a = each(link(1010, 1020), "check 1010 -> 1020")
+    assert a[0] == 200 and a[1]["phones"] == 2, a
+    a = each(link(1010, 1020, join=True), "join 1010 -> 1020")
+    assert a[0] == 200 and a[1] == {"ok": True, "phones": 2}, a
+    # a lower id joins: the record moves to it; group of 3 then full
+    each(link(1061, 1020), "check 1061 -> group")
+    a = each(link(1061, 1010, join=True), "join 1061 -> group")
+    assert a[0] == 200 and a[1]["phones"] == 3, a
+    a = each(link(1030, 1020), "check: group full")
+    assert a[0] == 409 and a[1]["error"] == server.LINK_REFUSED["group-full"], a
+    # careers on both sides: keep this / other; none refused (keep-career)
+    for w in W:
+        career(w, 1040, "20261120T100000", b"career 1040")
+        career(w, 1050, "20261121T100000", b"career 1050")
+        career(w, 1060, "20261122T100000", b"career 1060")
+        career(w, 1070, "20261119T100000", b"career 1070")
+    a = each(link(1040, 1050), "check with two careers")
+    assert a[0] == 200 and a[1]["careers"]["this"] and a[1]["careers"]["other"], a
+    a = each(link(1040, 1050, join=True), "join with two careers, keep none")
+    assert a[0] == 409, a
+    a = each(link(1040, 1050, keep="this", join=True), "join, keep this")
+    assert a[0] == 200, a
+    a = each(link(1070, 1060, keep="other", join=True), "join, keep other")
+    assert a[0] == 200, a
+    # refusals: unknown, linked elsewhere, already linked, in an OMP room (lobby, race)
+    a = each(link(1100, 99999), "check: unknown")
+    assert a[0] == 409 and a[1]["error"] == server.LINK_REFUSED["unknown"], a
+    a = each(link(1050, 1060), "check: linked elsewhere")
+    assert a[0] == 409 and a[1]["error"] == server.LINK_REFUSED["linked-elsewhere"], a
+    a = each(link(1040, 1050), "check: already linked")
+    assert a[0] == 409, a
+    for w in W:
+        json.dump({"updated": now, "room_list": [{"state": "lobby", "players": 1, "max": 8, "members": [1110]}]},
+                  open(os.path.join(w["dir"], "mp-status.json"), "w"))
+    a = each(link(1110, 1120), "check: in an OMP lobby")
+    assert a[0] == 409 and a[1]["error"] == server.LINK_REFUSED["in-omp-room"], a
+    a = each(link(1120, 1110, join=True), "join: in an OMP lobby")
+    assert a[0] == 409, a
+    for w in W:
+        json.dump({"updated": now, "room_list": []}, open(os.path.join(w["dir"], "mp-status.json"), "w"))
+        w["mm"].store.open["50:1130,1140"] = {"starters": [[1130], [1140]]}
+    a = each(link(1130, 1150), "check: in an OMP race")
+    assert a[0] == 409, a
+    for w in W:
+        w["mm"].store.open.clear()
+    # members with a taken name, a forced league, no league, no claim
+    t = W[1]["times"]
+    lg = W[1]["leagues"].data
+    tk = sorted(m for m in t.taken if 1200 <= m < 1300 and str(m) in lg)
+    nolg = sorted(m for m in range(1200, 1400) if str(m) not in lg and m not in t.claimed_by)
+    forced = sorted(int(m) for m, e in lg.items() if "force" in e and int(m) >= 1200)
+    assert tk and nolg and forced, (tk, nolg, forced)
+    a = each(link(tk[0], nolg[0], join=True), "join: taken name onto no league, no claim")
+    assert a[0] == 200, a
+    a = each(link(nolg[1], forced[0], join=True), "join: no league onto a forced league")
+    assert a[0] == 200, a
+    # an admin edits the leagues file by hand: the next join sees it
+    for w in W:
+        p = os.path.join(w["dir"], "rr3-omp-leagues.json")
+        d = json.load(open(p))
+        d["1300"], d["1301"] = {"pick": 2, "served": 2, "at": 1, "force": 3}, {"pick": 1, "served": 1, "at": 2}
+        d.pop("1302", None)
+        json.dump(d, open(p, "w"), indent=1, sort_keys=True)
+    a = each(link(1301, 1300), "check after a hand edit")
+    a = each(link(1301, 1300, join=True), "join after a hand edit")
+    assert a[0] == 200 and W[1]["leagues"].data["1300"]["force"] == 3, a
+    a = each(link(1302, 1303, join=True), "join after a hand edit (an entry removed)")
+    assert a[0] == 200
+    # unlink: a secondary, then a primary; a phone not linked
+    a = each(lambda o: site(o, 1010, "me/unlink"), "unlink a secondary")
+    assert a[0] == 200, a
+    a = each(lambda o: site(o, 1061, "me/unlink"), "unlink the primary")
+    assert a[0] == 200, a
+    a = each(lambda o: site(o, 1061, "me/unlink"), "unlink: not linked")
+    assert a[0] == 409, a
+    a = each(lambda o: site(o, 1040, "me/unlink"), "unlink a primary of two")
+    assert a[0] == 200, a
+    # the admin move (scoped state too) and the admin link dry run
+    a = each(lambda o: o["mm"].run(1390, 1395, apply=True, force=True, now=now), "admin move")
+    assert a[0] == 200, a
+    a = each(lambda o: o["mm"].run(1385, 1060, apply=True, force=True, now=now), "admin move onto a group")
+    assert a[0] == 200, a
+    a = each(lambda o: o["mm"].link(1380, 1381, now=now), "admin link dry run")
+    assert a[0] == 200, a
+    a = each(lambda o: o["mm"].link(1380, 1381, apply=True, now=now), "admin link")
+    assert a[0] == 200, a
+    # the leagues file: same bytes, and the order v7.37 left in memory
+    # (re-read, sorted) is only the file's: nothing iterates leagues.data
+    assert W[0]["leagues"].data == W[1]["leagues"].data
+
+
+def v738_reload_unit():
+    """v7.38 (#1661) fix 3: state() parses the leagues file only when it
+    changed; a hand edit is seen at the next state() (no 1 s gate)."""
+    d = tempfile.mkdtemp()
+    setup(d)
+    o = build(d)
+    lg, mm = o["mm"].leagues, o["mm"]
+    lg.data["1001"] = {"pick": 1, "served": 1, "at": 1}
+    lg.save()
+    reads = []
+    real = json.load
+    server.json.load = lambda f, *a, **k: (reads.append(getattr(f, "name", "")), real(f, *a, **k))[1]
+    try:
+        mm.state([1001])
+        mm.state([1001])
+        assert not [r for r in reads if r.endswith("rr3-omp-leagues.json")], reads   # CC wrote it: not read
+        p = os.path.join(d, "rr3-omp-leagues.json")
+        json.dump({"1001": {"pick": 3, "served": 3, "at": 9, "force": 2}}, open(p, "w"))
+        st = mm.state([1001])
+        assert st["omp_leagues"] == {"1001": {"pick": 3, "served": 3, "at": 9, "force": 2}}, st["omp_leagues"]
+        assert len([r for r in reads if r.endswith("rr3-omp-leagues.json")]) == 1, reads
+        mm.state([1001])
+        assert len([r for r in reads if r.endswith("rr3-omp-leagues.json")]) == 1, reads
+        logs = []
+        lg.log = logs.append
+        open(p, "w").write("{")
+        mm.state([1001])
+        assert lg.data["1001"]["pick"] == 3 and logs and "every member starts in league 1" in logs[0], logs
+    finally:
+        server.json.load = real
+    # scoped copies: the members' leagues and claims only
+    st = mm.state([1001, 900025])
+    assert set(st["omp_leagues"]) <= {"1001", "900025"}
+    assert {c["member"] for c in st["claims"]["claims"].values()} <= {1001, 900025}, st["claims"]
+    full = mm.state()
+    assert set(full["claims"]["claims"]) == set(o["times"].claims)
+
+
+def v738_timing(old_mod, n=30000):
+    """Old vs new time of a link check and a join on a large state (for
+    the PR; information only)."""
+    files, ghosts, _key = big_data(n, events=60, per_event=n // 4)
+    now = 1_765_400_000.0
+    root = tempfile.mkdtemp()
+    out = {}
+    for name, mod in (("v7.37", old_mod), (f"v{server.VERSION}", server)):
+        o = world(os.path.join(root, name), files, ghosts, mod, now)
+        checks = []
+        for i in range(5):
+            c = code_for(o, 2000 + i)
+            t0 = time.perf_counter()
+            a = site(o, 3000 + i, "me/link/check", {"code": c})
+            checks.append(time.perf_counter() - t0)
+            assert a[0] == 200, a
+        c = code_for(o, 2100)
+        t0 = time.perf_counter()
+        assert site(o, 3100, "me/link/join", {"code": c})[0] == 200
+        join = time.perf_counter() - t0
+        out[name] = (sorted(checks)[2], join)
+    print(f"v7.38 timing, {n} members, {len(files['rr3-omp-leagues.json'])} leagues, "
+          f"{len(files['rr3-username-claims.json']['claims'])} claims (median of 5 checks; one join):")
+    for name, (chk, join) in out.items():
+        print(f"  {name}: me/link/check {chk * 1000:.0f} ms, me/link/join {join * 1000:.0f} ms")
+
+
 def main():
+    old = load_v737()                       # v7.38 (#1661): the reference
+    v738_reload_unit()
+    v738_equivalence(old)
     scope_unit()
     d = tempfile.mkdtemp()
     links_unit(d)
@@ -694,6 +1069,8 @@ def main():
     c2_saves(d)
     c2_omp(d)
     d_site(d)
+    if "--no-timing" not in sys.argv:
+        v738_timing(old)
     print("rr3_cc_member_link_test: all checks passed")
 
 

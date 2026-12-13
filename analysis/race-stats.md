@@ -19,7 +19,7 @@ for this note, **[inf]** inferred.
 | Time Trial | 10451 record (mode 13), ghost (10695 slot, PUT, 10694 link) | result = one lap ms; ghost = best lap only | best per event per player (`--times`); fastest ghost per event |
 | WTT / TTC | same 10451 (mode 13); ghost only with the competition-ghost patch | same | same |
 | LTS | 10451 only when its stream is in state 2 (TSM gate, §3) [dis] | result value | dropped unless mode 13 (`add_history`, `rr3_cc_server.py:1810`) |
-| Career / offline races | **nothing**: SRM race end builds an `UploadResultTask`, but the TSM gate skips it unless `event+0xa1` is set [dis] | — | — |
+| Career / offline races | **probably uploaded** (corrected 2026-12-07, #1498): SRM race end builds an `UploadResultTask` and the TSM gate passes when `event+0xa1` is set, which the event constructor does for every event (0xc677ec); only inactive LTS and stream type 9 clear it ([imgui-stat-overrides.md](imgui-stat-overrides.md) §10.3) [dis]. Not seen on the server: CC keeps only mode 13 | — | dropped (`add_history` keeps mode 13 only) |
 | OMP | StartMatch 10626, FinishedMatch 10532 (CC); MP msgs 54 and 14 (relay) | 54: lap count + **best** lap ms at each lap line; 14: race ms + best lap ms | `rr3-omp-results.jsonl`: position, status, time_ms, ratings. Car id + 4 floats of FinishedMatch dropped. MP decodes neither 54 nor 14 |
 | Any (cloud save on) | `character.2.dat` via 10660/PUT/10661, at most every 12 h | per event: best position, best score, best race time, total race time; per car: times raced / won | newest 3 raw saves per member |
 

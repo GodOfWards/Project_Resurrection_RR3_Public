@@ -8,8 +8,8 @@ with, endorsed or supported by Electronic Arts.
 
 Based on PhilouFox's mod (lib v15j, Discord, 2026-11-19); re-made by
 Project Resurrection as our own patch. A mod's tool, so it lives in
-ios/tools/mods/ (ios/tools/mods/README.md). **PhilouFox's permission is
-not yet recorded (#931): this doesn't ship until it is.**
+ios/tools/mods/ (ios/tools/mods/README.md). PhilouFox's permission:
+recorded in #931 (relayed by Tom, 2026-12-09).
 
 Version 1.0 (2026-11-19). Not tested on an iPhone.
 

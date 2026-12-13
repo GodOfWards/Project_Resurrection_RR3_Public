@@ -326,7 +326,60 @@ version changes nothing), so any version can be written over any other;
     skipped), and the start-up log prints
     `username claims built: N names, M shown with a suffix`.
 
+- **Username history (v7.14, #1495).** `Times.set_username()` compares the
+  shown name in `--usernames` before and after `claim()`. When it changed:
+  - `record_rename()` appends one line to `--username-history` (default
+    `data/rr3-username-history.jsonl`; `off` = none), opened in append
+    mode, never rewritten:
+    `{"member": N, "date": "2026-12-07T14:02:11Z", "from": "OldName", "to": "NewName", "chosen": "NewName"}`.
+    `from`/`to` are the **shown** names (`""` = no name, so a first name
+    is `"from": ""` and a cleared one `"to": ""`); `chosen` (what the
+    player sent) only when it differs from `to` (a `Name (N)` case).
+    `date` is UTC.
+  - `member` is the member id after the link group swap: for a linked
+    phone (#1098) the group's data member, as `--usernames` uses its data
+    key. Never a player key or phone id.
+  - The note `renamed Old -> New` (`(none)` for no name) joins the
+    request's name note, so the sync log line reads e.g.
+    `(name tom taken, renamed (none) -> tom (2))`.
+  - **Seed:** when the file is missing at start (after the claims are
+    loaded or built), one line per `--usernames` entry with a member id,
+    member-id order: `{"member", "date": <the claim's since, or null when
+    shown with a suffix or unclaimed>, "from": null, "to", "seed": true}`;
+    the log prints `username history seeded: N name(s)`. The file is
+    created even with no lines, so a restart reads it instead of seeding.
+  - **Lookups** (`username_periods()`, `username_lookup()`): a member's
+    lines become name periods `{"name", "from", "until" (null = still
+    shown), "chosen"?}`; a name lookup returns every member with a period
+    whose shown or chosen name matches, case ignored.
+  - `GET /prr/api/admin/names?member=N` (admins, `--lb-admins`): `{"member",
+    "name" (shown now), "history" (the lines), "names" (the periods),
+    "data_member" (when linked)}`; 404 for an unknown member, 400 for a
+    bad query. `?name=X`: `{"name", "members": [{"member", "name",
+    "periods"}]}`. Non-admins get 403.
+  - `--username-history-report` (read-only, then exit; reads only the
+    history, `--members` and `--usernames`): no argument = every member
+    with more than one name, most first; a member id = every line; a name
+    = every member who showed it, with dates.
+  - Not recorded: `--names` overrides (they are read in `display_name()`
+    and never pass through `set_username()`), member moves (the history is
+    keyed by member id, which a move keeps), the claims rebuild at first
+    start of v5.74.
+  - Assumed, Tom to confirm (#1495 open questions): staff only, kept
+    forever with no cap per member, player renames only, no old backups
+    folded in, no hold on a freed name. Each is one place in the code
+    (the comment above `Times.load_history()`).
+
 ## 6. Checks done
+
+Server v7.14 (#1495, username history, 2026-12-07, no build):
+- `tools/tests/rr3_cc_username_test.py`: a line per shown-name change
+  (first name, `Name (2)` with `chosen`, cleared, renamed back), nothing
+  for the same name, the `renamed` log note, no player keys in the file,
+  read back after a restart, the seed from `--usernames` (claim `since`,
+  null with a suffix), a linked phone's rename on the data member, `GET
+  admin/names` (403, 400, 404, by member, by name) and
+  `--username-history-report`. The other `rr3_cc_*` tests pass.
 
 Version 5 (2026-11-02, no build):
 - `tools/asm/rr3_username.s` rebuilt with the build line: `.text`,
@@ -386,6 +439,10 @@ Versions 1 and 2 (2026-10-19):
 - `rr3_patch_sites.py check`: no overlaps.
 
 ## 7. Not tested / assumptions
+
+- Username history (v7.14, #1495): untested on the box. Assumes every
+  rename passes through `set_username()` (the sync header's `rrname:`) and
+  that member ids stay stable across a member move.
 
 - The doc dir getter is safe from the thread that builds the header (it is
   initialised long before the first sync; inferred).

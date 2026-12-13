@@ -5,6 +5,176 @@
 
 Summary: [../pc-upstream-merges.md](../pc-upstream-merges.md). Issue #1223.
 
+## 2026-12-04: `cc69c45` → `5b2326b` (upstream, after v1.4.0)
+
+- **Base:** upstream `cc69c45`, the upstream commit the last merge
+  followed. **Not** the fork's `bce8ecd`: "theirs" here is upstream
+  itself, which doesn't hold our changes, so with `bce8ecd` as base every
+  PRR line would look removed by theirs (see "Which base" in the
+  summary). Checked first: `git diff cc69c45 <ours>` touches only `PRR:`
+  lines, our own files and our README section (35 files).
+- **Ours:** `main` at `4a1e46c` (`pc_port/` as at `637dd64`), equal to the
+  fork's `bce8ecd` (`port/` and `README.md`).
+- **Theirs:** upstream `5b2326b` (PythonnXD/Real-Racing-3-PC-Port `main`,
+  fetched read-only; the fork was not synced). 9 commits, `git diff
+  --stat cc69c45 5b2326b`: 18 files, +1926 −169:
+  - `d6515b1` pause key (hold), `2c9f1ce` keyboard driving;
+  - `2d3b86d`, `16239e7`, `bc7e54f`, `2afe391` Winter theme: snow in the
+    launcher, `assets/winter_bgm.mp3` embedded as `RCDATA`, written to
+    `%TEMP%` and played with MCI; README title;
+  - `7653621` controller rework: deadzone and sensitivity curve, rumble
+    driven by FMOD (hooks on 10 `libfmodex.so` exports classify the
+    sounds the game plays: impacts, curbs, gravel, grass, scrapes,
+    skids, gear shifts), and the red gamepad cursor
+    (`FrontEnd2::JoystickHighlight` Update/Render) hidden while no pad is
+    connected, by writing `ret` into the game's code at run time;
+  - `0e9b0d5` mouse wheel scrolls menus (synthesized touch drags);
+  - `5b2326b` mouse steering (toggle M or middle click, relative mouse),
+    launcher Controls page with sub-tabs (`--subtab`), README and
+    `README_DIST.txt` (now names both ABIs).
+  - `bionic_libc.*`: `fopen`/`open` record the last opened audio path
+    per thread (`.wav`, `.sounddef`, `.ogg`, `.mp3`, `.fsb`), used to
+    classify sounds FMOD loads from memory.
+  - `cpu_dynarmic.*`: `InvalidateCodeRange` drops JIT blocks of the
+    calling thread after a code write.
+  - `config.*`: 7 new keys (below). Tests: `test_elf_cpu.cpp`,
+    `test_input_resize.cpp` (stick curve, sound classes, controls page
+    screenshots).
+
+### Files
+
+| How | Files |
+|---|---|
+| Taken as upstream (we never changed them) | `README_DIST.txt`, `assets/rr3_icon.h`, `configurator.h`, `cpu_dynarmic.h`, `input_pc.cpp`, `input_pc.h`, `tests/test_elf_cpu.cpp` |
+| Merged, clean | `fork-root/README.md`, `bionic_libc.cpp`, `bionic_libc.h`, `config.cpp`, `config.h`, `configurator.cpp`, `cpu_dynarmic.cpp`, `main.cpp`, `tests/test_input_resize.cpp` |
+| Merged, conflicts | none (`git merge` in a scratch repo, as the trial `git merge-tree bce8ecd 5b2326b` said) |
+| Not taken | `assets/winter_bgm.mp3` (below) |
+| Ours only, unchanged by the merge | everything else |
+
+Then changed for our fixes (below): `main.cpp`, `assets/rr3_icon.rc`,
+`fork-root/README.md` (two lines in our section). Every `PRR:` comment
+count per file is the same after the merge as before (main.cpp +1, the
+new one; `rr3_icon.rc` +1).
+
+### Merged cleanly, but needed a fix
+
+**1. Run-time writes into the game's code went to unchecked addresses.**
+`main.cpp` finds `JoystickHighlight::Update` and `::Render` from the
+lib's exports (unstripped libs) or, on a stripped ARM64 lib such as
+ours, by a byte scan (the `ADRP`/`ADD` of
+`"party_play/pp_red_cursor.png"`, then the `ldr x8,[x8,#0x18]; blr x8`
+calls after it, back to a prologue). It reads the instruction there,
+then writes `ret` (`0xD65F03C0`), `bx lr` (`0xE12FFF1E`) or Thumb
+`bx lr; nop` (`0xBF004770`) over it while no pad is connected, and
+writes the original back when one connects. The scan stays inside an
+executable segment, but an export address was used as it was: a
+malformed or hostile symbol table (S7, X6) could make the port write 4
+bytes anywhere. **Fixed** (`main.cpp:853`): the site (after clearing the
+Thumb bit) must lie in an executable `PT_LOAD` segment of
+`libRealRacing3.so` with 4 bytes to spare, on both ABIs; otherwise that
+hook is skipped with a message.
+
+Checked on our develified lib (md5 `0e8cc145…`, 833 dynamic symbols,
+no `JoystickHighlight` export, so the scan is used): a Python copy of the
+scan finds the string at `0x3a8b61`, its reference at `0xdf8238`,
+Update at `0xdf830c` and Render at `0xdf97b4`. Neither, nor the scanned
+range `0xdf8238`–`0xdfa678`, overlaps any row of
+`tables/lib-patch-sites.csv` or `tables/lib-code-caves.csv`, so a PRR
+lib is found and patched the same way. Whether those two are really
+Update and Render is upstream's heuristic: untested.
+
+Both write forms are right for their ABI: the ARM64 word is `ret`; a
+Thumb site may be only 2-byte aligned and the 32-bit store covers two
+halfwords (`bx lr`, `nop`), restored as one word; `InvalidateCacheRange`
+gets the address without the Thumb bit.
+
+**2. The Winter music file.** `assets/winter_bgm.mp3` (3,048,960 bytes)
+comes with no source or licence, like the images in V10. **Not
+imported**: kept out (Tom, 2026-12-04) until PythonnXD states its source and licence (V10); `rr3_icon.rc` keeps upstream's line as a
+`PRR:` comment, so the exe builds without it. `IDR_WINTER_BGM` stays in
+`rr3_icon.h`; `StartWinterMusic` finds no resource and returns, so the
+Winter theme shows snow and plays no music. To import it later: add the
+file, uncomment the line.
+
+### Each PRR change against the new code
+
+| Change | Looked at | Result |
+|---|---|---|
+| Updater off | `updater.cpp`, `main.cpp` update calls | untouched upstream |
+| Dependencies | new `#include`s, `CMakeLists.txt` | none new: `<mutex>`, SDL's `SDL_GameControllerRumble`/`RumbleTriggers` and relative mouse (SDL2 2.x, already pinned), `winmm` `mciSendStringW` (system lib, already linked) |
+| TLS, S3 | `java_offline_stubs.cpp` | untouched; no new request |
+| S1, online mode | every `online_mode`, `ShellExecute`, URL in the diff | none added; the Controls page and Winter switch only save `rr3_pc.ini` |
+| S4, file access | `fopen`, `open` in `bionic_libc.cpp:2698`, `:2788` | `RecordAudioPathIfRelevant` runs only when the open succeeded, i.e. after `ResolveRead`/`ResolveWrite` allowed the path; it copies the guest's path string into a thread-local and is read only by the `createSound` hook to classify the sound |
+| S6, X1, guest pointers | FMOD hooks (`input_pc.cpp:818-1000`), `ReadGuestPtr` | arguments read with `Args()` (`NextPtr` is 4 bytes on 32-bit, zero-extended), outputs read with `ReadGuestPtr` (4 bytes on 32-bit), only after the real FMOD call returned `FMOD_OK` and the out pointer is non-null. Path and group-name strings are read as C strings like every other shim's path; `createSound` reads `name_or_data` as a string only when the mode is not `OPENMEMORY`/`OPENMEMORY_POINT`/`OPENUSER`. Nothing is written into guest memory. A re-entry guard keeps nested FMOD calls from being counted twice |
+| V8, code writes | `main.cpp` JoystickHighlight | item 1 |
+| V3, V5, X5, X7, X8 | `discord_rpc.cpp`, `prr_depot_stamp.h`, `prr_stack_canary.h`, `prr_libc_compat.h` | untouched |
+| V4, X2, deletes | every new `remove`/`DeleteFile` | only `DeleteFileW` of the launcher's own temp mp3 and `remove_all` of fixed test folders under the system temp folder |
+| Settings (S4 `profile.ini` lesson) | `config.cpp`, `dist_tools.cpp` | new keys `mouse_wheel_scroll`, `mouse_steering`, `mouse_steer_sensitivity`, `gamepad_deadzone`, `gamepad_sensitivity`, `gamepad_rumble`, `gamepad_rumble_strength` are read and written only in `rr3_pc.ini` (the port's base folder, not the game's `userdata`), floats clamped, none picks a path or turns anything online. `dist_tools.*` (profile.ini) untouched |
+
+**Winter music temp file** (for when the mp3 comes back): written with
+`CREATE_ALWAYS` to `GetTempPathW()` + `rr3_winter_bgm_<pid>.mp3`, opened
+by MCI by that path (a quoted path; Windows paths can't hold `"`), and
+deleted on **Play** and on `WM_DESTROY`. The name is per process and the
+folder per user, so another user can't plant or read it; only a crash
+leaves the 3 MB file behind. Fine as it is.
+
+### Tests
+
+- **Run here** (clang 18, Linux): `test_version_profiles`,
+  `test_depot_stamp`, `test_abi_swap`, `test_libc_compat`,
+  `test_stack_canary` pass (none of their files changed in the merge).
+- `test_bionic_vfs`, `test_clear_data`, `test_elf_cpu`,
+  `test_input_resize` (upstream's new stick-curve and sound-class
+  checks) need Windows: not run. No new test for item 1: it needs the
+  loader and a lib (Windows).
+
+### Compile check
+
+**Not run.** zig (pip `ziglang` 0.13.0) downloaded, but unpacking and
+running it was refused by the session's permission check, as in the
+last three merges. Not built with MSVC, not linked, not run.
+
+md5 after the merge: `main.cpp` `f906633dc56677485d78e9db80824d6a`,
+`bionic_libc.cpp` `cb0b9af2a02bcb54492c960fae254bd7`,
+`configurator.cpp` `caf451ad9d9ee214011b0333f30e1a6e`,
+`input_pc.cpp` `7d5c889db83edabb0b5c39288f3646ac`,
+`rr3_icon.rc` `07a6a4afee7d0ea3f22f2eebb30b084c`,
+`fork-root/README.md` `b8ca736da5a98a1416ddc76f013c5a40`.
+
+### Left as upstream, noted
+
+- **README wording error:** upstream's README now says a 64-bit
+  (`arm64-v8a`) "and `armeabi-v7a` APKs are required". Either one is
+  needed, not both (v1.4.0 runs either ABI; `README_DIST.txt` says it
+  right). Kept as upstream's text; pointed out to Tom.
+- `InvalidateCodeRange` drops JIT blocks only on the calling (main)
+  thread. A game thread that ran Update or Render before the switch may
+  keep the old code until its cache drops it: a cosmetic delay at worst,
+  not a safety issue.
+- The FMOD hooks are installed only with `gamepad_rumble=true` (the
+  default) and replace 10 `libfmodex.so` exports with stubs that call
+  the real function and only record what happened.
+
+### Untested assumptions
+
+- Upstream's byte scan picks the real `JoystickHighlight::Update` and
+  `::Render` on our stripped lib (`0xdf830c`, `0xdf97b4`); a wrong pick
+  would make some other function return at once while no pad is
+  connected.
+- MSVC's `rc` accepts the `//` comment lines in `rr3_icon.rc` (it runs
+  the C preprocessor, so it should).
+
+### Test on Windows (when Tom builds)
+
+1. Start the game with no pad: the console shows `[RR3] JoystickHighlight
+   hooks: Update=… Render=…` and no "outside the lib's code" line; no red
+   cursor in menus. Connect a pad: the cursor appears.
+2. Keyboard, mouse wheel in a long menu (garage), mouse steering (M),
+   pad rumble on a curb and on grass.
+3. Launcher **Settings**: Winter theme on: snow, no music, no
+   `rr3_winter_bgm_*.mp3` in `%TEMP%`.
+4. `test_input_resize.exe`, `test_elf_cpu.exe`: pass.
+
 ## 2026-12-03: `4de1e25` → `cc69c45` (upstream v1.4.0, "32-bit Supports")
 
 - **Base:** fork `4de1e25`, the commit the last merge followed. Checked

@@ -21,9 +21,12 @@ refused every join, so on 2026-12-01 there were 703 teams with one member
 each. **CC v6.92** reads the flag correctly and turns the stored flags
 round once at start (details §2a); live on the box since 2026-12-02,
 where joins work. **CC v6.94** adds the team wall and a word list
-(details §2b); not deployed, not tested in game. Test:
-`tools/tests/rr3_cc_race_teams_test.py`. The meaning of several reply
-fields is inferred (details §3).
+(details §2b); not deployed, not tested in game. **CC v7.15** fixes
+the team info (details §3): the leader now gets the Manage tab and can
+edit; editing a private team keeps it private; another team's popup shows
+that team; the members list marks the leader; the rank shows "-". Not
+deployed, not tested in game. Test:
+`tools/tests/rr3_cc_race_teams_test.py`.
 
 ## What works (on the server)
 
@@ -38,7 +41,8 @@ fields is inferred (details §3).
 - **Team screen:** the team's details and its member list, with each
   member's in-game name.
 - **Edit:** the leader can change the motto, the description and public or
-  private.
+  private. Before v7.15 nobody counted as leader once the team info
+  arrived (CC sent leader 0), and editing a private team made it public.
 - **Leave:** a leader who leaves passes the lead to the oldest member; the
   last one out deletes the team (and its wall).
 - **Team wall (v6.94):** members post on their team's wall and read it.

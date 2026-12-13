@@ -166,7 +166,7 @@ def emu_test():
           " other buttons untouched")
 
 
-DEFAULT_SHA256 = "97ed716e467dce3f8ef9a30890920afdd9c2e83a48ba77ea56a5286ddea9c8e1"   # v1.0's bytes
+DEFAULT_SHA256 = "5d4739d2fbbc1e65116a7c224aa5a6668561745d196a24dcda825560535ae839"   # v1.0's bytes
 OTHER = "https://rr3.example.org/abc"  # 27 characters: the limit
 
 

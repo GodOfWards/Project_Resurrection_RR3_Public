@@ -381,7 +381,8 @@ second 10536 in CC's log.
   that race.
 
 So **an invite or room link uses the car lists from the phone's last
-sync.**
+sync.** (b62 adds a forced sync when the popup opens, `omp-league@v3`:
+§7.5.1.)
 
 ### 7.5 What this means for pre-made car groups (#1109 option B)
 
@@ -425,6 +426,88 @@ invite popup opens, so the reply is in before the player taps CONFIRM.
   list from `sched+0x1a8` (field 32). CC should put the room's group in
   the list field 32 points to, and set field 32 to that league.
 - **Android only** until an iOS port.
+
+### 7.5.1 ROOMS › JOIN shows the league's cars first (b62, 2026-12-10)
+
+Players on b62-stable (CC v7.33, MP v0.67): a room of F1 (or any group)
+first offers this week's league cars (GT4 for league 1); after 2–4
+rejoins it shows the room's group. A league car picked there gets MP's 47
+("taken out: car N is not in the custom room's car group G"), which the
+phone shows as "room full": 36 of 40 refusals on 2026-12-10 (#1227).
+Develified lib (md5 `0e8cc145…`) plus the b62 patch sources, static;
+CC and MP from their sources. The `cc.log` / `mp.log` lines are as quoted
+in #1227 (the logs aren't in the repo).
+
+**§7.4 corrected for b62.** §7.4 is the develified lib. b62 has
+`omp-league@v3`, so the path is:
+1. ROOMS tab (`omp-leaguecard@v9` `rooms_show`): `SyncData(omp, 1)`;
+   the rows show the last list at once and redraw when the reply lands.
+   JOIN can be tapped before that reply; it doesn't matter (step 3 is
+   later).
+2. JOIN (`join_tap`): only `0xf78bcc(text, link)`. **Nothing reaches a
+   server**: no 10536, no 10548, no MP message.
+3. `0xf790ac`, at 0xf790e8 (`omp-league@v3`): `SyncData(omp, 1)` again,
+   then the CONFIRM popup. This is the last sync before car select. Its
+   reply normally lands while the popup is read; if not, step 1's lists
+   are used. No wait (§7.5).
+4. CONFIRM → 0xf79e38 → 0xf76bf8: copies the car lists of the last reply
+   (status 4), sends 10548, opens car select (state 4); the phone then
+   joins MP (39).
+5. In car select (state 4) nothing syncs: Race (0x149ade0) goes to
+   0x149aecc / 0xf79c8c; the day-change sync 0x149b198 is only on the
+   Race Now branch (state 3). Checked by disassembly.
+
+So the phone does sync twice before car select, but **CC can't know the
+room at either sync** for a public room made by someone else. `follow()`
+serves a group only when MP holds the member in the room, after their
+site Join (queued, incl. their own room), or for a private room listing
+them. The member reaches MP only at step 4's 39, after the copy. CC reads
+no room from the 10536 request. Result: their league's list, on every
+first JOIN. CC's own comment on `follow()` already says so
+("A public room joined from the ROOMS tab can't be known in advance"); the
+"pick X first" hint that covered it was dropped for group rooms (v7.19).
+
+**Why a rejoin can work.** For a public room of someone else, the only way
+in is `follow()`'s first branch: a 10536 sent **while MP holds the member
+in that room's open room**. The next sync is the next JOIN's step 1/3.
+MP drops a member at once on a 47 or an Abort (`forget()` → `leave()`;
+the live file is written on the next tick). So the group comes only if
+the earlier connection is still seated at that sync. Untested candidates:
+- backing out of car select (without picking a car) doesn't send an
+  Abort at once, so the old connection stays until MP's idle drop (30 s
+  default, "silent for 60 s" on the box) or "a new connection from the
+  same address"; a quick re-JOIN's sync then sees it. 2–4 tries would be
+  players who picked a car (47, out at once) or waited too long;
+- the player did a site Join or restarted in between (queued branch).
+Not settled from the quoted lines: the "group … served" lines of 47586
+and 52858 come from the queued branch (own room / site Join), and 47544's
+from private rooms, not from a held member. **Check with MP v0.67's log:**
+for each first good car pick, the CC line `custom room X: group G served`
+should fall between MP's `joined` and `left: <why>` of the attempt before;
+`why` tells which candidate it is. Not traced: what car select's Back
+sends on the invite path.
+
+**Also seen: `follow()` took the newest queued Join** (52858 joining his
+own room was served `p-32588`'s F1 2020 group). Fixed separately in CC
+v7.34 (PR #1649); not analysed here.
+
+**Server-only options (no build).** None makes the first JOIN of someone
+else's public room right; what they can do:
+
+| Option | Fixes | Breaks / costs | Untested |
+|---|---|---|---|
+| A. **Recent seat**: after a 47, keep serving the room MP last seated the member in. **Mostly done in CC v7.34 (#1649, on main, not deployed at writing)**: kept until the room ends or a newer site Join. Gap: CC sees a seat only if a request reads the live file between MP's seat and its 47 (#1651) | The second JOIN shows the group (now 2–4) | Race Now until that room starts or ends gets the room's group (MP v0.51 refuses a public car outside the league: one more 47) | In game; that the step-3 reply lands before CONFIRM |
+| B. **Site Join first**: ROOMS › OPEN SITE › Join (queued), back to the tab | First JOIN right: step 1 and 3 already serve the group (queued) | Two screens more | The whole path on b62 |
+| C. **Guess the room**: when a member's panel has open rooms that all share one group, serve it at every 10536 | First JOIN right when the guess holds | The phone's Race Now and normal OMP get that group while such rooms are open (one open public room is the usual case: nearly every player); MP refuses their public cars | Everything; not recommended |
+| D. **Guess on a quick second sync** (ROOMS tab + popup come seconds apart): C only for a 10536 within ~30 s of the member's last one | Narrower than C | Fragile: other forced syncs (Syncing screen, retries) also come close; the reply after a JOIN on another room is wrong | Timing on real phones |
+| E. **MP doesn't take out a wrong car** | Nothing: car select's list stays the league's; the car is refused at the start instead (`custom_start`) | Later, less clear refusal | No MP message is known that sends the phone back to car select |
+| F. **Text**: the row or popup says "back out and JOIN again if other cars show" (popup text = name + start part, ≤ 55 per part) | Players stop picking league cars | Words only; reliable only with A | Fit in 55 characters |
+
+**Next:** deploy v7.34, then test as in #1651 (JOIN, league car, 47, JOIN again → group). Close #1651's gap. Players: back out and JOIN again when other cars show (F, guides).
+
+The short-window idea of §7.5 doesn't help here: it moves the sync, but
+CC still doesn't know the room at it. On b62 the popup sync already
+covers the cases CC does know (queued, private).
 
 ### 7.6 iPhone
 

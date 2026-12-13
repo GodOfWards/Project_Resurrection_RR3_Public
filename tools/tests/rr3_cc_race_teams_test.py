@@ -25,6 +25,16 @@ it (analysis/race-teams.md section 6):
   private 8, already in a team 1), 10672 members, 10675 own / not in a
   team / viewing another team, 10682 edit (leader only), 10726, 10674 leave
   (the leader passes on, the last one out deletes the team);
+- v7.15 (#1115 fixes, analysis 8.2, 10.1, 10.3): the 10675 status-1 tail,
+  read field by field, carries the leader's id (the creator; the new
+  leader after the leader leaves), private 1/0, rank -1, score 0, created,
+  activity 2, personal 0, goal -1; 10670 and 10671 send the same tail;
+  the view-team popup's 4-word 10675 (RT id, region, goal id, team id)
+  answers the team in word 3 (rank and private as the reader 0xfb1c40
+  reads them), the 3-word own request is unchanged (a goal id there is own
+  state); 10672 rows read score, leader, level, pending with leader = 1 on
+  the leader's row only; an edit that sends back the private bool keeps a
+  private team private;
 - the team type (v6.92): create with type 0 is public and joinable, type 1
   private; the list, create, join and team-info replies send the type;
   edit with type 1 makes the team private;
@@ -132,6 +142,39 @@ def team_tail(x):
     return [x.str() for _ in range(4)]
 
 
+NO = 0xFFFFFFFF
+
+
+def status_tail(x):
+    """v7.15: the 10675 status-1 tail after the 4 strings (also 10670 / 10671),
+    as the readers 0xfb0e00 / 0xfafcac / 0xfb5954 read it (analysis/race-teams.md
+    8.2): {leader, bool, rank, score, str, private, created, activity,
+    personal, goal}. Bools are u32 on the wire."""
+    keys = ("leader", "bool", "rank", "score")
+    out = {k: x.u32() for k in keys}
+    out["str"] = x.str()
+    out.update({k: x.u32() for k in ("private", "created", "activity", "personal", "goal")})
+    return out
+
+
+def popup_tail(x):
+    """v7.15: the same tail as the view-team popup's reader 0xfb1c40 uses it
+    (analysis 10.3): u32 dropped, bool dropped, rank, u32 dropped, str,
+    private, u32, u32 (the last two u32 of the tail are not read there)."""
+    x.u32(), x.u32()
+    rank = x.u32()
+    x.u32(), x.str()
+    private = x.u32()
+    x.u32(), x.u32()
+    x.u32(), x.u32()        # personal total, goal id: in the tail, unused by the popup
+    return rank, private
+
+
+def tail_for(leader, private, created):
+    return {"leader": leader, "bool": 0, "rank": NO, "score": 0, "str": "", "private": private,
+            "created": created, "activity": 2, "personal": 0, "goal": NO}
+
+
 def teams_checks():
     ex = server.RaceTeams.parse(json.load(open(os.path.join(HERE, "..", "rr3-race-teams.example.json"))))
     assert ex["teams"] == {} and ex["next_team"] == 1000 and ex["max_members"] == 20 and ex["flags_fixed"]
@@ -163,7 +206,8 @@ def teams_checks():
         r, info = rt.answer(10670, create_req("PRR Racers", "PRR", "go", "desc"), 1001, "Tom")
         x = Reader(r)
         assert [x.u32() for _ in range(4)] == [1001, 0, 1000, 0], info
-        assert team_tail(x) == ["PRR Racers", "PRR", "go", "desc"] and x.u32() == 0
+        assert team_tail(x) == ["PRR Racers", "PRR", "go", "desc"]
+        assert status_tail(x) == tail_for(1001, 0, 1764201600)      # v7.15: leader = the creator
         x.done()
         saved = json.load(open(f))
         assert not os.path.exists(f + ".tmp") and saved["teams"]["1000"]["leader"] == 1001
@@ -177,6 +221,10 @@ def teams_checks():
         r, info = rt.answer(10670, create_req("Shut", "SH", kind=1), 2002, "C")
         assert r[:16] == blob.u32(2002, 0, 1001, 1) and "(private)" in info, info      # type 1 = private
         assert rt.data["teams"]["1001"]["public"] is False
+        x = Reader(r)
+        [x.u32() for _ in range(4)], team_tail(x)
+        assert status_tail(x) == tail_for(2002, 1, 1764201600)      # v7.15: private = 1
+        x.done()
         print("ok: 10725 name check, 10670 create")
 
         req = blob.u32(0, 0, 0, 0, 0, 1, 0) + blob.string("racer")
@@ -203,7 +251,14 @@ def teams_checks():
         r, info = rt.answer(10671, blob.u32(0, 0, 1000, 0), 2001, "Dev")
         x = Reader(r)
         assert [x.u32() for _ in range(4)] == [2001, 0, 1000, 0], info
-        assert team_tail(x)[0] == "PRR Racers" and [x.u32(), x.u32()] == [0, 0]
+        assert team_tail(x)[0] == "PRR Racers"
+        assert status_tail(x) == tail_for(1001, 0, 1764201600)      # v7.15: the leader, not the joiner
+        x.done()
+        r, info = rt.answer(10671, blob.u32(0, 0, 1000, 0), 2001)              # already in it: same reply
+        x = Reader(r)
+        assert [x.u32() for _ in range(4)] == [2001, 0, 1000, 0] and "already in" in info, info
+        team_tail(x)
+        assert status_tail(x)["leader"] == 1001
         x.done()
         assert rt.answer(10671, blob.u32(0, 0, 1001, 0), 1004)[0] == blob.u32(1004, 8, 0)     # private
         assert rt.answer(10671, blob.u32(0, 0, 1001, 0), 2001)[0] == blob.u32(2001, 1, 0)     # in a team
@@ -216,18 +271,50 @@ def teams_checks():
         r, info = rt.answer(10672, blob.u32(0, 0, 0xFFFFFFFF, 0), 2001)
         x = Reader(r)
         assert [x.u32(), x.u32(), x.u32()] == [2001, 1000, 2], info
-        for m, n in ((1001, "Tom"), (2001, "Dev")):
+        for m, n, lead in ((1001, "Tom", 1), (2001, "Dev", 0)):
             assert [x.u32(), x.u32(), x.str()] == [m, m, n]
-            assert [x.str() for _ in range(4)] == [""] * 4 and [x.u32() for _ in range(4)] == [0] * 4
+            assert [x.str() for _ in range(4)] == [""] * 4
+            # v7.15: wire tail score, leader, level, pending (analysis 10.1)
+            assert [x.u32() for _ in range(4)] == [0, lead, 0, 0], (m, info)
         x.done()
 
         r, info = rt.answer(10675, blob.u32(0, 0, 0xFFFFFFFF), 2001)
         x = Reader(r)
         assert [x.u32() for _ in range(4)] == [2001, 1, 1000, 0], info              # type 0 = public
-        assert team_tail(x)[1] == "PRR" and [x.u32() for _ in range(4)] == [0] * 4 and x.str() == ""
-        assert [x.u32() for _ in range(5)] == [0] * 5
+        assert team_tail(x)[1] == "PRR"
+        t = status_tail(x)
         x.done()
-        assert rt.answer(10675, blob.u32(0, 0, 0xFFFFFFFF), 2002)[0][:16] == blob.u32(2002, 1, 1001, 1)  # private
+        assert t == tail_for(1001, 0, 1764201600), t            # v7.15: leader 1001; 2001 is not the owner
+        assert t["leader"] != 2001 and t["rank"] == NO           # rank -1 shows "-"
+        r, info = rt.answer(10675, blob.u32(0, 0, 0xFFFFFFFF), 1001)
+        x = Reader(r)
+        assert [x.u32() for _ in range(4)] == [1001, 1, 1000, 0], info
+        team_tail(x)
+        assert status_tail(x)["leader"] == 1001                 # the leader's own RT id: IsRaceTeamOwner
+        x.done()
+        r, _ = rt.answer(10675, blob.u32(0, 0, 0xFFFFFFFF), 2002)
+        assert r[:16] == blob.u32(2002, 1, 1001, 1)                                                     # private
+        x = Reader(r)
+        [x.u32() for _ in range(4)], team_tail(x)
+        assert status_tail(x) == tail_for(2002, 1, 1764201600)  # v7.15: private = 1 (was 0)
+        x.done()
+        # v7.15: the view-team popup's 4 words (RT id, region, goal id, team id) answer team word 3
+        for goal in (NO, 1000):                                 # no goal; a goal id equal to a team id
+            r, info = rt.answer(10675, blob.u32(2001, 0, goal, 1001), 2001)
+            x = Reader(r)
+            assert [x.u32() for _ in range(4)] == [2001, 1, 1001, 1] and "viewing team 1001" in info, info
+            assert team_tail(x)[0] == "Shut"
+            assert popup_tail(x) == (NO, 1)                     # rank "-", private
+            x.done()
+        r, info = rt.answer(10675, blob.u32(2001, 0, NO, 1000), 2001)    # popup on the own team
+        assert r[:12] == blob.u32(2001, 1, 1000) and "team 1000" in info, info
+        r, info = rt.answer(10675, blob.u32(1004, 0, NO, 1000), 1004)    # popup, asker in no team
+        assert r[:12] == blob.u32(1004, 1, 1000) and "viewing team 1000" in info, info
+        r, info = rt.answer(10675, blob.u32(1004, 0, NO, NO), 1004)      # popup with no team id: own state
+        assert r == blob.u32(1004, 0, 0), info
+        # the 3-word own request is unchanged: word 2 = -1 or a goal id (post-race): own team
+        assert rt.answer(10675, blob.u32(2001, 0, 1001), 2001)[0][:12] == blob.u32(2001, 1, 1001)  # 3 words: word 2
+        assert rt.answer(10675, blob.u32(2001, 0, 1000001), 2001)[0][:12] == blob.u32(2001, 1, 1000)
         assert rt.answer(10675, blob.u32(0, 0, 0xFFFFFFFF), 1004)[0] == blob.u32(1004, 0, 0)
         assert rt.answer(10675, blob.u32(0, 0, 1000), 1004)[0][:12] == blob.u32(1004, 1, 1000)   # viewing
         assert rt.answer(10675, blob.u32(0, 0, 55), 1004)[0] == blob.u32(1004, 0, 0)            # unknown
@@ -244,11 +331,24 @@ def teams_checks():
         edit = blob.u32(0, 0, 1000) + blob.string("new motto") + blob.string("new desc") + blob.u32(0)
         assert rt.answer(10682, edit, 1001)[0] == blob.u32(1001)
         assert json.load(open(f))["teams"]["1000"]["public"] is True                 # type 0 = public again
-        print("ok: 10682 edit")
+        # v7.15: the edit page sends back the private bool it got in 10675 (#6), so a private team stays private
+        r, _ = rt.answer(10675, blob.u32(0, 0, NO), 2002)
+        x = Reader(r)
+        [x.u32() for _ in range(4)], team_tail(x)
+        sent = status_tail(x)["private"]
+        edit = blob.u32(0, 0, 1001) + blob.string("quiet") + blob.string("d") + blob.u32(sent)
+        assert rt.answer(10682, edit, 2002)[0] == blob.u32(2002)
+        t = json.load(open(f))["teams"]["1001"]
+        assert (t["motto"], t["public"]) == ("quiet", False), t
+        print("ok: 10682 edit; a private team stays private")
 
         ok = blob.u32(0) + blob.string("") + blob.u32(0, 0)
         assert rt.answer(10674, blob.u32(0, 0), 1001)[0] == blob.u32(1001) + ok
         assert json.load(open(f))["teams"]["1000"]["leader"] == 2001
+        r, _ = rt.answer(10675, blob.u32(0, 0, NO), 2001)          # v7.15: the new leader is sent
+        x = Reader(r)
+        [x.u32() for _ in range(4)], team_tail(x)
+        assert status_tail(x)["leader"] == 2001
         assert rt.answer(10674, blob.u32(0, 0), 2001)[0] == blob.u32(2001) + ok
         assert "1000" not in json.load(open(f))["teams"]
         assert rt.answer(10674, blob.u32(0, 0), 2001)[0] == blob.u32(2001) + ok     # not in a team

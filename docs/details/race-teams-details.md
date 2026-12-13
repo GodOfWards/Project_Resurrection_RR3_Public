@@ -193,12 +193,12 @@ lib's (callback table `[GOT 0x1f73e20..0x1f73f38]`, traced 2026-11-27).
 | Msg | Request read (after RT id, region) | Reply |
 |---|---|---|
 | 10725 check name (0xfb3328) | str name, str tag (no prefix) | u32 name error, u32 tag error (0 = ok; R: the callback gets `error == 0`), str name, str tag |
-| 10670 create (0xfb3a80) | u32 0, str name, str tag, str motto, str description, u32 type (0 public, 1 private; v6.92, seen on the box), language, GMT offset | RT id, result (v6 R: 0 ok, 1 name taken, 2 tag taken, 3 generic, 4 profanity); on 0: team id, type, 4 str, u32 0 |
+| 10670 create (0xfb3a80) | u32 0, str name, str tag, str motto, str description, u32 type (0 public, 1 private; v6.92, seen on the box), language, GMT offset | RT id, result (v6 R: 0 ok, 1 name taken, 2 tag taken, 3 generic, 4 profanity); on 0: team id, type, 4 str, then the 10675 tail below (v7.15; was u32 0) |
 | 10669 list (0xfb46ec) | friends lists, …, str search (last field) | RT id, N, N × (team id, str name, str tag, str description, str motto (I: v6's TeamDesc order), u32 type (0 public, 1 private), u32 members, u32 max) |
-| 10671 join (0xfb5434) | team id, u32 | RT id, error (v6 R: 0 ok, 1 already on a team, 2 too many members, 3–7 generic, 8 private, 9 locked), team id; on 0: type, 4 str, u32 0, u32 0 |
+| 10671 join (0xfb5434) | team id, u32 | RT id, error (v6 R: 0 ok, 1 already on a team, 2 too many members, 3–7 generic, 8 private, 9 locked), team id; on 0: type, 4 str, then the 10675 tail below (v7.15; was u32 0, u32 0; R: §11 of the analysis) |
 | 10674 leave (0xfb6364) | – | RT id, u32 0, str "", u32 0, u32 result 0 (v6: 0 left, 2 locked, other generic) |
-| 10675 team info (0xfb0e00 own, 0xfafcac, 0xfb1c40) | team id (−1 = own) | in a team: RT id, status 1, team id, type, 4 str, 4 × u32 0, str "", 5 × u32 0 (R count); not in a team: RT id, 0, 0 |
-| 10672 members (0xfb2180, 0xfb73a0, 0xfb7be0) | team id (−1 = own), u32 | RT id, team id (I), N, N × (RT id, CC id, str name, 4 × str "", 4 × u32 0) (R: the 4th string is skipped by the phone) |
+| 10675 team info (0xfb0e00 own, 0xfafcac, 0xfb1c40) | team id (−1 = own); the view-team popup (writer 0xfb19bc) sends **4 words**: goal id (or −1), team id (R; v7.15 takes the team from the last word) | in a team: RT id, status 1, team id, type, 4 str, then the tail (v7.15, R, analysis §8.2): u32 **leader's member id**, bool 0, u32 **rank −1** (shows "-"), u32 team score 0, str "", bool **private** (1 private, 0 public), u32 **created** (unix s), u32 activity 2 ("ACTIVE"), u32 personal total 0, u32 its goal id −1. Bools are u32 on the wire. v6.71–v7.14 sent all of these 0. Not in a team: RT id, 0, 0 |
+| 10672 members (0xfb2180, 0xfb73a0, 0xfb7be0) | team id (−1 = own), goal id | RT id, team id, N, N × (RT id, CC id, str name, 4 × str "", u32 score 0, bool **leader**, u32 level 0, bool pending 0) (R, analysis §10.1: the wire tail is score, leader, level, pending; the 3rd string is skipped by the phone). v7.15 sends leader = 1 on the leader's row (v7.14 and earlier: all 0) |
 | 10682 edit (0xfb2ef8) | team id, str motto, str description, u32 type (0 public, 1 private) | RT id |
 | 10726 max members (0xfb8670) | team id, goal id | RT id, max, max (I) |
 | 10689 wall post (0xfbc7ac writer; v6.94) | team id (ignored), str text | RT id, status (0 ok, 1 popup, 2 nothing; R) |
@@ -206,9 +206,22 @@ lib's (callback table `[GOT 0x1f73e20..0x1f73f38]`, traced 2026-11-27).
 
 10675 answers the requested team. For −1, the player's own team, an
 unknown id, or the own reader's stale id: the player's own state. For
-another existing team: that team (view popups). The type is the team's
+another existing team: that team (view popups). The view-team popup's
+request has 4 words (RT id, region, goal id, team id); CC up to v7.14 took
+the goal id word as the team, so the popup showed the asker's own team.
+v7.15 takes the team from word 3 when there are 4 words. The post-race
+10675 has 3 words with a goal id in the team slot: as an unknown id it
+gets the player's own state (unchanged). The type is the team's
 (v6.92; v6.71 always sent 0), and team challenges use the schedule list
 of that type (`analysis/race-teams.md` §7, §2a above).
+
+**Who is leader (v7.15).** The phone's `IsRaceTeamOwner` compares the
+tail's first u32 with the player's own RT id (= CC member id), and the
+Manage tab, the Info tab's edit, kick, cancel-invite and Invite all hang
+on it (analysis §8.1). The edit page also shows and sends back the
+tail's private bool as the 10682 type, so before v7.15 (private 0)
+editing a private team made it public. Rank −1 shows "-" on the
+Overview and in the view popup; 0 would show "#1" once challenges run.
 
 **Overruns are safe.** `BinaryBlob::UnpackData` (0x1cbde10) only logs an
 error (0x9f42ec, Android log level 6) and leaves the value as the reader
@@ -230,7 +243,13 @@ every reply read back field by field as the readers read it. Covers
 create, list, join and its errors, members, own and viewed info, edit
 (leader only) and leave (lead passes on, last out deletes); the file
 written and read back; a bad file not overwritten; `answer_for` with
-and without the probe. v6.92: the type in create, list, join, team info and
+and without the probe. v7.15: the 10675 tail field by field (leader,
+private for both types, rank −1, created, activity 2), the same tail in
+10670 and 10671, the new leader after the leader leaves, the 4-word view
+request answering word 3 (rank and private as the popup reader reads
+them), the 3-word own request unchanged, the 10672 leader flag on the
+leader's row only, and an edit sending back the private bool keeps a
+private team private. v6.92: the type in create, list, join, team info and
 edit; a v6.71 file turned round once and not again. v6.94: the example
 word list and its matching (case, accents, `ñ`, whole words, phrases,
 re-read); create 4, edit not stored and the name check on a hit; 10689

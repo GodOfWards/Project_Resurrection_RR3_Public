@@ -4,9 +4,9 @@ Summary: [../omp-contact.md](../omp-contact.md). Issue #471. Research:
 [`analysis/omp-contact.md`](../../analysis/omp-contact.md) (steps 1-4) and
 `analysis/online-multiplayer.md` ("Remote cars never collide",
 "Follow-up", "Server switch for contact"). Tool:
-`tools/rr3_omp_contact.py` v2 (`omp-contact@v2`; `--version 1` writes
-v1), code `tools/asm/rr3_omp_contact.s` (v2; v1's is in git history),
-check `tools/tests/rr3_omp_contact_test.py`.
+`tools/rr3_omp_contact.py` v3 (`omp-contact@v3`, #1524; `--version 2`
+writes v2, `--version 1` v1), code `tools/asm/rr3_omp_contact.s` (v3; v1's
+is in git history), check `tools/tests/rr3_omp_contact_test.py`.
 
 > **Project Resurrection.** Part of Project Resurrection's work on Real
 > Racing 3. Not affiliated with, endorsed or supported by Electronic Arts.
@@ -46,15 +46,29 @@ to `omp+0x41c` (`omp = [[GOT 0x1f6dac0]]`). No reader of `omp+0x41c` was
 found in develified. Each StartMatch reply overwrites it; it is not
 cleared after the race, which is why the patch also checks the game mode (the force cave is only
 reached in OMP mode).
-`rr3_cc_server.py` sends 0 there today.
+`rr3_cc_server.py` sends 0 there unless contact is on.
 
-## Changed bytes (v2)
+**Bits (v3, 2026-12-09, #1524):** bit 0 = contact (this patch), bit 1 =
+slipstream (`omp-slipstream@v1`), bit 2 = session run
+(`omp-session@v1`, [../omp-session.md](../omp-session.md)). v2 tests the
+whole word (`cbz` / `cbnz`), so any set bit turns contact on; v3 tests
+bit 0 only (`tbz` / `tbnz w8, #0`), so a contact-off session run (field
+6 = 4) stays ghosted.
+
+## Changed bytes (v3; v2 the same but two cave words)
 
 | Address | Develified | v2 | Effect |
 |---|---|---|---|
 | 0xb2c050 | `61 52 40 b9` ldr w1, [x19, #0x50] | `ec 03 13 14` b 0xfed000 | anti-griefing mode → cave `cave_mode` |
 | 0x1597624 | `68 42 5a 39` ldrb w8, [x19, #0x690] | `88 56 e9 17` b 0xfed044 | force scale → cave `cave_force` |
 | 0xfed000..0xfed074 | dead benchmark table filler | 29 words | the cave below |
+
+v3 differs from v2 in two cave words only:
+
+| Address | v2 | v3 |
+|---|---|---|
+| 0xfed038 (`cave_mode` word 14) | `48 00 00 34` cbz w8, +8 | `48 00 00 36` tbz w8, #0, +8 |
+| 0xfed068 (`cave_force` word 26) | `48 00 00 35` cbnz w8, +8 | `48 00 00 37` tbnz w8, #0, +8 |
 
 0xb15808, 0xb15828, 0xb15844 and 0x1595ee4 keep their develified bytes
 (v1 changed them; patching a v1 library to v2 puts them back). The words
@@ -73,7 +87,7 @@ the mode for `SetCollisionMode`; uses x8/x9, free here, step 4):
 ldr w1,[x19,#0x50]                       (as develified: 6)
 [[GOT 0x1f6d5d8]]+0x10c78 != 0x18  -> back   (not OMP)
 [[GOT 0x1f6dac0]] == 0             -> back
-[omp+0x41c] == 0                   -> back   (server: ghosted)
+[omp+0x41c] bit 0 clear            -> back   (server: ghosted; v2: whole word == 0)
 mov w1, wzr                              (contact on: mode 0)
 back: b 0xb2c054                         (mov x0, x21; bl SetCollisionMode)
 ```
@@ -93,27 +107,30 @@ reloaded after both exits):
 
 ```
 [x19+0x690] != 0 or [x20+0x690] != 0      -> b 0x1597634  (scale, as develified)
-omp != 0 and [omp+0x41c] != 0             -> b 0x1597634  (new: contact race, 45%)
+omp != 0 and [omp+0x41c] bit 0 set        -> b 0x1597634  (new: contact race, 45%; v2: != 0)
 else                                      -> b 0x1597664  (full force)
 ```
 
 ## Checked (emulator, `tools/tests/rr3_omp_contact_test.py`)
 
-- Collision mode from 0xb2c050, 8 cases (OMP mode or not × omp set or
-  NULL × field 6 = 0 or 1): develified and v1 give 6; v2 gives 0 only in
-  OMP with omp set and field 6 set. x19/x21 unchanged at 0xb2c054.
-- Force scale, 64 cases (each car's `+0x690` and `+0x6cc` × omp set ×
-  field 6): v2 scales with `+0x690` or contact on; `+0x6cc` no longer
-  matters.
-- Pair loop and pair check: v2 behaves as develified; v1 as before.
-- v2 changes only 0xb2c050, 0x1597624 and 0xfed000..0xfed080; a v1 library
-  patched to v2 equals develified patched to v2; `--version 1` writes v1;
-  the v2 cave words match the assembly source; `--restore` gives develified
-  back byte for byte from v1 or v2.
+- Collision mode from 0xb2c050, 32 cases (OMP mode or not × omp set or
+  NULL × field 6 = 0..7): develified and v1 give 6; v2 gives 0 in OMP with
+  omp set and any field 6 bit; v3 only with bit 0. x19/x21 unchanged at
+  0xb2c054.
+- Force scale, 256 cases (each car's `+0x690` and `+0x6cc` × omp set ×
+  field 6 = 0..7): v2 scales with `+0x690` or any field 6 bit, v3 with
+  `+0x690` or bit 0; `+0x6cc` no longer matters.
+- Pair loop and pair check: v2 and v3 behave as develified; v1 as before.
+- v3 changes only 0xb2c050, 0x1597624 and 0xfed000..0xfed080; v3 and v2
+  differ only in cave words 14 and 26; a v2 library patched to v3 equals
+  develified patched to v3; a v1 library patched to v2 equals develified
+  patched to v2; `--version 2` / `1` write v2 / v1; the v3 cave words match
+  the assembly source; `--restore` gives develified back byte for byte from
+  v1, v2 or v3.
 
 ## Not known / untested
 
-- In game: v2 not tested. How contact feels with relay latency (one-sided
+- In game: v2 and v3 not tested. How contact feels with relay latency (one-sided
   hits, snap-back) is only inferred (#471, "How it will feel").
 - `[[car+0x278]]+0x5318` being the shader's `car_alpha` is inferred.
 - 0xb1c3f0 calls 0xc2bf0c for mode-0 cars when `[game+0x10ba9]` is set

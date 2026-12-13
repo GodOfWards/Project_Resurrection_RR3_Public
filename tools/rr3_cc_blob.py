@@ -48,21 +48,29 @@ def s8(x):
     return x - 256 if x > 127 else x
 
 
+_WORD = struct.Struct("<4b")
+
+
 def checksum(b):
-    """0x1cb9734: per 4 signed bytes a*b*c/d (d skipped when 0), summed."""
-    n, t = len(b), 0
-    for i in range(0, n, 4):
-        v = s8(b[i])
-        if i + 1 < n:
-            v *= s8(b[i + 1])
-        if i + 2 < n:
-            v *= s8(b[i + 2])
-        if i + 3 < n and b[i + 3]:
-            d = s8(b[i + 3])
-            q = abs(v) // abs(d)
-            v = q if (v < 0) == (d < 0) else -q
-        t = (t + v) & 0xFFFFFFFF
-    return t
+    """0x1cb9734: per 4 signed bytes a*b*c/d (d skipped when 0), summed.
+    CC v7.36 (#1653): words read by struct (signed), the sum masked once:
+    2.9x faster, same result (the old byte loop is kept in
+    tools/tests/rr3_cc_blob_checksum_test.py and compared). a*b*c/d
+    truncates toward zero as the lib does: |a*b*c| <= 2**21, so the float
+    quotient is exact when whole and at least 1/128 from a whole number
+    when not, and int() truncates it right."""
+    n = len(b)
+    full = n & ~3
+    t = 0
+    if full:
+        for a, x, c, d in _WORD.iter_unpack(memoryview(b)[:full]):
+            t += int(a * x * c / d) if d else a * x * c
+    if n > full:                        # 1-3 bytes left: their product, no divisor
+        v = 1
+        for s in b[full:]:
+            v *= s - 256 if s > 127 else s
+        t += v
+    return t & 0xFFFFFFFF
 
 
 MAX_PLAIN = 4 << 20       # largest unpacked body accepted (issue #143; 155 queued results are 10 KB)
@@ -388,8 +396,10 @@ def leaderboard_request(payload):
     return struct.unpack_from("<I", payload, 8)[0]
 
 
-def reply(request_plain, answers, server_time, member_id=1):
+def reply(request_plain, answers, server_time, member_id=1, subs=None):
     """Plain reply for one request: answers maps subsync type -> payload.
+    subs: subsyncs(request_plain) if the caller has it already (CC v7.39,
+    #1663: the header is then not parsed again); only read.
 
     Layout (0x1d03c7c): u32 status (non-zero), u32 value for
     cloudcell+0x4a0 vfunc 0xa0 (meaning not traced; server time assumed),
@@ -402,7 +412,7 @@ def reply(request_plain, answers, server_time, member_id=1):
     # member id 1 = the id the game logs at start ("CC: Member Id: 1");
     # 0 made it log "Member changed" (2026-10-14).
     out = u32(1, server_time) + u32(member_id, 0, 0, 0, 0)
-    for t, _t2, _z, _p in subsyncs(request_plain):
+    for t, _t2, _z, _p in (subsyncs(request_plain) if subs is None else subs):
         pl = answers.get(t, b"")
         if isinstance(pl, list):
             pl = pl.pop(0) if pl else b""

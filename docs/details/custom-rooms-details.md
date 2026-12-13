@@ -120,6 +120,100 @@ clash. New keys, checked in every file:
 
 Everything else about club rounds: [clubs-details.md](clubs-details.md).
 
+### 2d. Any track, any car group (v1.6, MP v0.58, CC v7.19; issue #1532)
+
+Spec: issue #1532 ("Decided", Tom 2026-12-08). Server only.
+
+**`rr3_custom_rooms.py` v1.6, `check_entry()`** (both servers, every
+file: admin, players, clubs):
+
+| Rule | Refusal text |
+|---|---|
+| `track` (or a `races` track) in `ONLINE_OFF` = {29, 143} (track-names.csv `online=no`; the other `no` rows, 48, 58 and 138, aren't in `TRACK_IDS`) | `track N is not an online race layout` / `races: each needs a known online track id and laps 1-99` |
+| `size` over `size_max(tracks)` = min(`ROOM_SIZE_MAX` 22, `GRID_SEATS` of each track) | `size: 2-22`, `size: 2-14 (the track's grid seats)`, `size: 2-N (the smallest grid of races)` |
+| `cars` with `race_now: true` | `race_now: not with cars (Race Now seats players with their league's cars)` |
+
+With `cars` set and `league` missing or null, `league` is filled with 1
+(a placeholder: CC replaces it, MP only logs it). `GRID_SEATS` moved here
+from `rr3_mp_server.py` (v0.42 table, from `tables/track-grid-spots.csv`);
+MP imports it. The group itself is not checked here (the file check can't
+see `--omp-data` or the ship dates): only the key's spelling (`CARS_RE`).
+
+**CC v7.19, `RoomGroups`** wraps the `CustomRoomsSet` as
+`CustomRooms.admin` (`base()`, `entries()`, `get()`, and the set's
+`admin` / `players` / `clubs` through `__getattr__`). For each entry with
+`cars` that isn't a club round (`round` set: clubs check their own
+groups):
+1. `CLUBS[0].group_ready(key)` (cached 1 s): a `PRR_` key, in
+   `--omp-data`, with a ship date (`--clubs-groups-shipped`, loaded at
+   start since v7.19, then hourly as before) and an asset list offered
+   since (or kept in `uptake_ready`). `--clubs off`: not usable ("car
+   groups need clubs (--clubs off)").
+2. Not usable: the entry is dropped from every CC view (API, ROOMS panel,
+   popups, Join, `--custom-rooms-cars`, StartMatch), and CC logs once per
+   (entry or repeating entry, key, why):
+   `custom rooms: <id>: cars <key> not a shipped group, skipped (<why>)`.
+3. Usable: a copy with `league` = `CLUBS[0].pay(key)` (the band of the
+   group's highest stock PR: C up to 50, B up to 80, A above), so
+   StartMatch pays that league.
+
+`update_cars()` writes the group's cars (`OMP_GROUPS[0][key]`) for such an
+entry, as for club rounds since v6.89. `create()` calls it at once, so MP
+has the list before anyone joins.
+
+**`CustomRooms.follow(member, now)`** returns `(league, entry id, group)`
+(v6.80 gave `(league, entry id)`): group = the entry's `cars` or None.
+Same three cases (MP has them in an open room; their newest site Join
+for a room still waiting; private rooms that list them from
+`CUSTOM_FOLLOW_EARLY_S` 600 s before they open, when they share one
+league **and group**). Club round entries are skipped (clubs' `window()`
+covers them).
+
+**10536 handler:** when `follow` has a group, the league passed to
+`OmpLeagues.serve` is None (the member's own league stays served, so
+their Race Now and public rooms don't move), and unless a club round
+window applies the reply is built as for a club round:
+`schedule_reply(..., league=<payout league>, group=<key>)`: fields 4-6
+are the group key, field 32 the payout league. Log:
+`(custom room <id>: group <key> served, pay league <n>)`.
+
+**Lists:** `/prr/api/rooms` items and `me/rooms` room views add `"cars"`
+(key or null) and `"group_name"` (`group_title()`: `PRR_F1_2020` →
+`F1 2020`), and `"class"` is the group's name for such rooms. The ROOMS
+panel row reads `Track - N laps - F1 2020 - …` and never ends in "pick X
+first" for a `cars` room.
+
+**Site Join (`me/rooms/join`) of a `cars` room** (not a club round):
+`club_build_ok(member)` (strict): every phone of the link group seen
+since CC started is Android ≥ `--rr3-link-build` or an iPhone with
+`--omp-groups-ios-build` and `--omp-contact-ios-build`; else 409 with the
+reason ("this room's car group needs Android b62 or later (you have
+b61)"). #1532 named clubs' `member_group`; clubs v1.5 (CC v7.18) removed
+that per-member asset check (a shipped group is on every phone that can
+reach online), so the build check is what is left of it.
+
+**MP v0.58:**
+- `join_custom`: an entry with `cars` whose id has no list in
+  `--custom-rooms-cars` (CC skipped it) gets 47, logged
+  `refused: its car group <key> is not served (not a shipped group)`.
+  Without `--custom-rooms-cars` nothing changes.
+- Car refusals name the group: `car N is not in the custom room's car
+  group PRR_X` (`custom_cars_label`); the open line says `car group
+  PRR_X` instead of `league N`.
+- The v0.51 public league check never ran for custom rooms; unchanged.
+
+Tests: `tools/tests/rr3_cc_custom_rooms_test.py` (v1.6 entry checks, CC
+v7.19 group rooms through `answer_for`, MP v0.58),
+`tools/tests/rr3_cc_player_rooms_test.py` (the form and create).
+
+### 2e. Race sessions (v1.7, MP v0.62, CC v7.29; issue #1524)
+
+Keys `phases`, `grid`, `fill` (v1.8: `member_cars`, a session's car per
+driver, decision 24) and the fourth file
+`data/rr3-custom-rooms-sessions.json` (`SESSION_ENTRIES_MAX` 200): the
+checks, `phase_at()`, `race_open()` and what MP and CC do with them are in
+[sessions-details.md](sessions-details.md) §3-§5.
+
 ## 3. MP (`rr3_mp_server.py` v0.43, v0.44)
 
 **Flags:** `--custom-rooms`, `--custom-rooms-live`, `--custom-rooms-cars`
@@ -154,6 +248,18 @@ The served league is **not** checked. Seat: the joiner's own open room of
 the entry, else the first open room with a free seat, else a new
 **overflow** room (same key, new room id; log "opened as overflow"). The
 link stays the entry's first room id for everyone.
+
+**Roster bytes (v0.56, #1112):** a free seat also needs the joiner's slot
+to keep the room's roster at or under 502 bytes (`roster_over()`; 11 +
+per slot 22 + name length; custom rooms are private, so no class bit;
+multiplayer-details.md §5n). A room with a seat under `size` that fails
+it is passed over: its `size` is set to its phone count, the live file
+is written, and `fill()` runs (a room without `start` locks once every
+car is in; a room with `start` waits for it). Log: `custom room X/i (id):
+join from A (member M) over the roster bytes (S/502): size 22 -> 10`.
+Then the next room, an overflow room (`opened as overflow: the entry's
+rooms are full (roster bytes)`), or, with `"overflow": false`, 47
+(`refused: room full: roster bytes (no overflow)`).
 
 **Race Now (36, v0.44, #1109 D3):** `join()` asks `race_now_entry`
 first, after the link-group check. An entry is picked when:
@@ -193,8 +299,10 @@ never refused.
 
 **Kept apart:** `status()` leaves custom rooms out of `rooms`, `in_rooms`,
 `searching` and `room_list` and adds `"custom": {"rooms", "players"}`;
-`record_lap` and `lap_line` write nothing for them; replays skip them
-(`replayable`: not private); the roster's class bit 11 is never set
+`record_lap` and `lap_line` write nothing for them; replays: since MP
+v0.64 (#1565) `replayable` takes every custom room but a session's
+Practice and Qualy runs (v0.43-v0.63: club rounds only), and its file has
+`"private": true` (custom rooms are private); the roster's class bit 11 is never set
 (private).
 
 **Live file:**
@@ -210,7 +318,12 @@ never refused.
 `host` is MP's `--game-host` (null without it: CC then builds no link).
 `members` are the member ids of the room's phones still connected,
 `ready` those with a car. v0.44 writes the same fields (Race Now
-members are listed like link joiners).
+members are listed like link joiners). v0.68 (#1651) adds `"seats":
+[[member, unix], ...]`: every member MP seated in the room (39 or Race
+Now), with the time of their last seat (seconds, 3 decimals), kept after
+a 47 or a leave while the room is in the file. CC v7.35 reads a seat it
+never saw in `members` as one (the room it keeps serving after a 47),
+unless the member queued a site Join after that time.
 
 ## 4. CC (`rr3_cc_server.py` v6.60, v6.64, v6.68)
 
@@ -376,7 +489,7 @@ StartMatch) treats a player room as a room.
 
 **Entry:** `{"id": "p-<member>-<unix s>", "name": "<username>'s room",
 "open": <now>, "start": null or a time, "track", "laps", "league",
-"size", "min_players": 2, "private", "members": null or [creator +
+"cars" (v7.19: the group; league = its payout league), "size", "min_players": 2, "private", "members": null or [creator +
 friends], "rated": false, "contact": null, "notice": null, "race_now":
 false, "owner": <member>}`.
 
@@ -384,22 +497,32 @@ false, "owner": <member>}`.
 - `own`: the member's room still waiting (window open and no room of it
   started), else null;
 - `invited`: private rooms a friend put them in, still waiting;
-- `create`: `{"allowed", "leagues": [{"league", "class", "tracks":
-  [{"track", "name", "laps"}]}], "laps": [1, 20], "size": [2, 22, 8],
-  "start": [120, 7200]}`; leagues = the unlocked ones (`OmpLeagues.locked`
-  on the link group's data member), tracks = `league_races` this week,
-  laps = the race's laps clamped to 1-20;
+- `create` (v7.19, #1532): `{"allowed", "tracks": [{"track", "name",
+  "size"}], "groups": [{"key", "name", "cars", "league"}], "laps": [1,
+  20], "size": [2, 22, 8], "start": [120, 7200]}`; tracks = clubs'
+  `ctx.tracks` (`TRACK_IDS` with grid seats, less track-names.csv
+  `online=no`; names from track-names.csv), sorted as the Clubs page,
+  size = min(22, grid seats); groups = `CLUBS[0].ready_groups()` sorted
+  by name, league = payout league. Both empty with `--clubs off`.
+  (v6.78-v7.18: `"leagues": [{"league", "class", "tracks": [{"track",
+  "name", "laps"}]}]`, the unlocked leagues and their three races this
+  week.)
 - `friends`: `[{"member", "name"}]`; `admin`: `--lb-admins`.
 
-**`POST /prr/api/me/rooms/create`** `{"league", "track", "laps", "size",
-"start", "private", "members"}`. Refused, with a reason: player rooms off
-(404); not Android with in-game join (`member_join` "game", label `b…`;
-409); a room already waiting (409, with its id); 30 open (503); 10 in 24 h
-(429); a field of the wrong type, a locked league, a track not in the
-league's three, laps outside 1-20, size outside 2-22, a start not 120 s to
-2 h ahead, a private room with no friend or a non-friend (400). Made: the
-entry is written, the creator's popup queued (`queued`), and the answer is
-the Join's (`text`, `close`).
+**`POST /prr/api/me/rooms/create`** `{"cars", "track", "laps", "size",
+"start", "private", "members"}` (v7.19; `league` is no longer read).
+Refused, with a reason: player rooms off (404); not Android with in-game
+join (`member_join` "game", label `b…`; 409); a room already waiting
+(409, with its id); 30 open (503); 10 in 24 h (429); a field of the wrong
+type or no `cars` (`cars?`), a group not in `create`'s groups ("pick one
+of the shipped car groups"), a track not in its tracks ("pick one of the
+online tracks"), laps outside 1-20, size outside 2 to the track's
+`size` ("players: 2 to 14 on this track"), a start not 120 s to 2 h
+ahead, a private room with no friend or a non-friend (400); a link group
+phone on an older build (`club_build_ok`, 409). Made: the entry is
+written, the cars file updated, the creator's popup queued (`queued`),
+and the answer is the Join's (`text`, `close`). Log: `created <id>: track
+T, N lap(s), group K (pay league L), size S, …`.
 
 **`POST me/rooms/close`** `{"id"}`: the creator's own room, before a room
 of it started (409 after). **`POST admin/rooms/delete`** `{"id"}`
@@ -479,6 +602,14 @@ open ("Or just tap Race Now in Online Multiplayer if your league is
 <class>: you land in this room."). The card's footnote says rooms that
 say so take a plain Race Now tap from their league, on any build.
 
+**Group rooms (CC v7.19, #1532):** the Create a room form has **Cars**
+(`create.groups`: "F1 2020 (2 cars)"), **Track** (`create.tracks`; the
+Players field's max follows the track's `size`), Laps, Players, Start and
+Private; no League. The body sends `cars` instead of `league`. Room rows
+show `group_name` + " cars" instead of the class (`roomCars`), and the
+"This room races … cars; your league is …" hint is left out for a room
+with `cars`.
+
 The Invites card follows the same `join`: for `game` each invite shows
 "Open or restart RR3 to join" (its popup carries the link from b62) and
 no Chrome link.
@@ -499,6 +630,15 @@ file). Both find the files in `data/` by default; no new flag is needed
 on the box. Nothing changes until an entry is added to
 `data/rr3-custom-rooms.json`. MP needs `--game-host` (the box has it) for
 the join link.
+
+v0.58 / v7.19 / `rr3_custom_rooms.py` v1.6 (#1532): copy
+`rr3_custom_rooms.py` with both servers (MP imports `GRID_SEATS` from
+it). MP first, then CC; no new flags or files. CC needs `--clubs` on for
+any group (it is on the box). Existing admin entries with `size` over 22
+(or over the track's grid), on track 29 or 143, or with `cars` and
+`race_now`, are now skipped and logged by both servers: check
+`data/rr3-custom-rooms.json` before the restart. Open player rooms made
+by CC v7.18 or older (no `cars`) keep working as league rooms.
 
 v0.44 / v6.68 (#1109 D3): MP first, then CC; no new flags or files.
 Race Now changes only for an entry with `"race_now": true`, while it is

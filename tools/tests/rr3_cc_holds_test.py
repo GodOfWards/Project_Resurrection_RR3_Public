@@ -38,6 +38,8 @@ at start; no speed note; the admin page's "Open in game" mail, and admins
 get hidden mail and ghosts; v5.88: and the Ghost Challenge rival row (10516);
 v5.94: an admin's leaderboard (10477) has every stored time, hidden ones
 marked "[held]", "[banned]"..., so the row opens Ghost Challenge.
+v7.36 (#1653): Times.has_row(), the prize list's check, gives what rows()
+gave for every key and event (held, tester, bad entry, event 18130).
 v5.97: t7, a result sent without a PRR User-Agent is held (any event, no
 automatic release); --no-hold-no-ua and --no-lb-holds turn it off; through
 HTTP, a sync with the tag stores the time shown, one without it held.
@@ -65,6 +67,8 @@ v6.21 (#771): t8 holds only better stats (one better, none worse; top
 speed 2 %, the others 3 %): worse and mixed records are not held, records
 like two players' modified-car records are; --stats-report has its totals first and last
 and lists "would be held" apart from "differ, not held".
+v7.30 (#1629 B): --ghost-top-report prints the same as v7.29 (kept here as a
+reference) with no top_tops pass over the index per ghost.
 
 Usage: python3 tools/tests/rr3_cc_holds_test.py
 """
@@ -250,6 +254,16 @@ assert not times.held(kA, WTT) and "Ace" not in [n for n, _t in board(kC, WTT)[0
 assert times.prize_block(kA) == "tester"
 r, info = prizes.reply(mA, kA, times, T0)
 assert r == blob.u32(0) and "withheld" in info, info
+# v7.36 (#1653): has_row() (the prize list's check) = rows()[1] >= 0 for every
+# key on every event: held, tester, outside the week, a bad entry, event 18130
+times.data.setdefault("18130", {})[kB] = dict(times.data[str(WTT)][kB])
+times.data[str(WTT)]["h:bad"] = {"name": "", "time_ms": -5, "car": CAR, "pr": 30}
+keys = {k for ev in times.data.values() for k in ev} | {"h:none"}
+for ev in list(times.data) + ["424242"]:
+    for k in keys:
+        assert times.has_row(int(ev), k) == (times.rows(int(ev), k)[1] >= 0), (ev, k)
+assert not times.has_row(18130, kB) and not times.has_row(WTT, "h:bad") and times.has_row(WTT, kA)
+del times.data["18130"], times.data[str(WTT)]["h:bad"]
 write(tfile, "")
 
 # --- admin API ---------------------------------------------------------------------------
@@ -913,6 +927,132 @@ gr2 = server.ghost_top_report(gh.dir, os.path.join(d9, "times.json"), os.path.jo
                               os.path.join(d9, "usernames.json"), set())
 assert f"held t9 times the start re-check (v{server.VERSION}) would check: 4: 1 released, 1 lose t9 (held for another code " \
        "too), 2 keep t9" in gr2, gr2                            # 53; 54; 13 and 2 (9801, the cap)
+
+
+# v7.30 (#1629 B): --ghost-top-report builds the pools once (Ghosts.top_groups), not one
+# top_tops pass over the index per ghost; the output is v7.29's, line for line
+def ghost_top_report_v729(ghosts_dir, times_path, members_path, usernames_path, untrusted=(), event=None):
+    """v7.29's ghost_top_report (one top_tops pass over the index per ghost), kept to
+    check that v7.30 (#1629 B) prints the same."""
+    def load(path, default):
+        try:
+            with open(path, encoding="utf-8") as f:
+                return json.load(f)
+        except (OSError, ValueError, TypeError):
+            return default
+    members = load(members_path, {}).get("members", {})
+    usernames = load(usernames_path, {})
+    data = load(times_path, {})
+    index = load(os.path.join(ghosts_dir, "index.json"), {}).get("ghosts", {})
+    if not index:
+        return f"ghost top report: no ghosts in {ghosts_dir}"
+    names, stored = {}, {}
+    for ev, rows in (data.items() if isinstance(data, dict) else ()):
+        for k, e in (rows.items() if isinstance(rows, dict) else ()):
+            m = members.get(k)
+            if m and isinstance(e, dict):
+                names[m] = usernames.get(k) or "(no username)"
+                stored[(m, str(ev))] = e
+    bad = set(untrusted)
+
+    def trusted(m, ev, _lap):           # v6.96: as Times.ghost_trusted, a t9-only hold stays in
+        e = stored.get((m, str(ev)))
+        return m not in bad and not any(c != "t9" for c in ((e or {}).get("held") or ()))
+
+    def trusted_v637(m, ev, _lap):      # v6.37 .. v6.95: every held time left out
+        e = stored.get((m, str(ev)))
+        return m not in bad and not (e and e.get("held"))
+    g = server.Ghosts.__new__(server.Ghosts)          # the measuring methods only: no folder check, no save
+    g.dir, g.ghosts, g.trusted, g.cap_cache, g.last_top = ghosts_dir, {k: dict(v) for k, v in index.items()}, \
+        trusted, {}, None
+    want = [k for k, v in g.ghosts.items() if isinstance(v, dict) and v.get("lap_ms")
+            and (event is None or k.rpartition("_")[2] == str(event))]
+    groups, flagged, measured, aboves = {}, [], 0, []
+    t9 = dict(checked=0, released=0, cleared=0, kept=0)     # v6.96: the start re-check, read-only
+    for k in sorted(want):
+        v = g.ghosts[k]
+        m, _, ev = k.rpartition("_")
+        if not (m.isdigit() and ev.isdigit()):
+            continue
+        c = g.top_check(k, int(ev), v.get("car"))
+        if c is None:
+            continue
+        measured += 1
+        groups.setdefault((int(ev), v.get("car")), c)
+        e = stored.get((int(m), ev))
+        if (e and "t9" in (e.get("held") or ()) and not e.get("approved") and int(m) not in bad
+                and isinstance(e.get("time_ms"), int) and v["lap_ms"] <= e["time_ms"]):
+            t9["checked"] += 1
+            t9["kept" if c["above_s"] > server.GHOST_TOP_HOLD_S else "released" if e["held"] == ["t9"] else "cleared"] += 1
+        if c["top"] > c["limit"] or c["above_s"] > server.GHOST_TOP_HOLD_S:
+            flagged.append((int(m), int(ev), v, c))
+            if int(m) not in bad:
+                aboves.append(c["above_s"])
+    lines = [f"ghost top report (v{server.VERSION}, t9): {measured} ghost(s) measured"
+             + (f" on event {event}" if event is not None else "")
+             + f", {len(flagged)} over the limit (98th percentile) or more than {server.GHOST_TOP_HOLD_S:g} s above it, "
+             f"{sum(1 for *_x, c in flagged if c['above_s'] > server.GHOST_TOP_HOLD_S)} t9 would hold "
+             f"(limit {server.GHOST_TOP_OVER:g} x the {server.GHOST_TOP_PCT * 100:.0f}th percentile of the car's trusted "
+             f"ghosts on the event, t9-held kept in, {server.GHOST_TOP_MIN}+ needed, else the car's cap)",
+             f"held t9 times the start re-check (v{server.VERSION}) would check: {t9['checked']}: {t9['released']} released, "
+             f"{t9['cleared']} lose t9 (held for another code too), {t9['kept']} keep t9"]
+    shown = sorted({(ev, car) for _m, ev, v, _c in flagged for car in [v.get("car")]}
+                   | (set(groups) if event is not None else set()))
+    for ev, car in shown:
+        c = groups.get((ev, car))
+        if c is None:
+            continue
+        g.trusted = trusted_v637
+        old = g.top_tops(car, ev).get(ev, [])
+        g.trusted = trusted
+        was = (f"v6.37's baseline (median, held left out): {statistics.median(old):.2f} m/s of {len(old)}, "
+               f"limit {server.GHOST_TOP_OVER * statistics.median(old):.2f}" if len(old) >= server.GHOST_TOP_MIN
+               else f"v6.37's baseline (median, held left out): fewer than {server.GHOST_TOP_MIN} on the event")
+        if c["scope"] == "event":
+            tops = g.top_tops(car, ev).get(ev, [])
+            b = server.ghost_top_base(tops)
+            lines.append(f"event {ev} car {car}: {len(tops)} trusted ghost(s), {server.GHOST_TOP_PCT * 100:.0f}th "
+                         f"percentile top speed {b:.2f} m/s ({b * 3.6:.0f} km/h), limit "
+                         f"{server.GHOST_TOP_OVER * b:.2f}; {was}")
+        else:
+            lines.append(f"event {ev} car {car}: fewer than {server.GHOST_TOP_MIN} trusted ghosts, the car's cap: "
+                         f"{server.GHOST_TOP_PCT * 100:.0f}th percentile {c['base']:.2f} m/s of {c['n']} on event "
+                         f"{c['scope'].split()[1]}, limit {c['limit']:.2f}; {was}")
+    for m, ev, v, c in sorted(flagged, key=lambda x: (-x[3]["above_s"], x[1], x[0])):
+        e = stored.get((m, str(ev)))
+        state = ("no stored time" if not e else "stored time held " + ",".join(e["held"]) if e.get("held")
+                 else "stored time approved" if e.get("approved") else f"stored time {e['time_ms'] / 1000:.3f} s shown")
+        lines.append(f"member {m} {names.get(m, '(no username)')}{' [untrusted]' if m in bad else ''}, event {ev}, "
+                     f"car {v.get('car')}: ghost {v['lap_ms'] / 1000:.3f} s kept {v.get('date', '?')}: "
+                     f"{server.Ghosts.top_text(c)}: "
+                     f"{'t9 would hold' if c['above_s'] > server.GHOST_TOP_HOLD_S else 'log only'}; {state}")
+    if aboves:
+        lines.append("hold threshold -> ghosts held (of the listed, untrusted members left out): "
+                     + ", ".join(f"{s} s: {sum(1 for a in aboves if a > s)}" for s in (1, 2, 3, 5, 10)))
+    return "\n".join(lines)
+
+
+args9 = (gh.dir, os.path.join(d9, "times.json"), os.path.join(d9, "members.json"), os.path.join(d9, "usernames.json"))
+passes = [0]
+top_tops_v729 = server.Ghosts.top_tops
+
+
+def top_tops_counted(self, *a, **kw):
+    passes[0] += 1
+    return top_tops_v729(self, *a, **kw)
+
+
+server.Ghosts.top_tops = top_tops_counted
+for unt, ev in ((set(), None), (set(), EV), (set(), 9801), ({m9[12]}, None), ({m9[12]}, EV), (set(), 4242)):
+    passes[0] = 0
+    new = server.ghost_top_report(*args9, unt, ev)
+    assert passes[0] == 0, (ev, passes[0])                 # no pass per ghost (or per group)
+    old = ghost_top_report_v729(*args9, unt, ev)
+    assert passes[0] > 0 or ev == 4242, ev               # v7.29: one pass per ghost (none on an empty event)
+    assert new == old, (ev, unt, new, old)
+server.Ghosts.top_tops = top_tops_v729
+assert "0 ghost(s) measured on event 4242, 0 over the limit" in new, new      # an event with no ghost
+assert gr2 == server.ghost_top_report(*args9, set())
 r9 = t9.recheck_t9()
 assert r9["checked"] == 4 and (r9["released"], r9["cleared"], r9["kept"]) == (1, 1, 2), r9
 assert t9.held(k9[53], EV2) == [] and "ghost_top" not in t9.data[str(EV2)][k9[53]]

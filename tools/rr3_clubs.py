@@ -69,18 +69,108 @@ the global check, 399 of about 4,480 recent racers):
 - clubs/admin dashboard: "group_loaded" {key: {"loaded", "members"}} per
   PRR_ group (counts only); the championship page marks entrants who
   don't pass ("needs_update"); set_uptake() also takes the ship dates.
+v1.4 (#1269, Tom 2026-12-07: "remove the car group staff approval
+system completely"; every group is tested on the lap-time bench,
+#1433/#1435): no staff approval. A group a championship can use
+(group_ready) = a PRR_ group in the asset set, shipped (as v1.3). The
+stock PR spread is a reference only (shown, why notes a spread over
+PR_SPREAD_MAX 0.5), never a rule. EA (non-PRR_) groups are never usable
+and not listed. admin/groups is gone; group rows lose "approved".
+Approvals stored in an older data file ("groups") are ignored and left
+as they are; a new file has none.
+v1.5 (#1269, #1212; Tom 2026-12-07: "disable the car group uptake
+checks": a new asset list can't be declined, the game holds every phone
+on the asset download screen until it has the files, so a shipped group
+is on every phone that can reach online): no per-entrant check. A
+shipped PRR_ group in the asset set (group_ready, as v1.4) is usable by
+everyone: registering, an admin adding an entrant, the car list window
+and room open no longer look at the --asset-uptake record per phone
+(member_group, phone_state and group_loaded are gone; window()'s phone
+is ignored, kept for CC v7.10-v7.17). The dashboard loses
+"group_loaded", championship entrants lose "needs_update"; nobody is
+left out for the data update. group_uptake() and data["uptake_ready"]
+stay as information (staff_view "on_phones", --asset-uptake-report).
+Gap (untested; Tom 2026-12-07, #1269): a phone already in game when the
+list shipped may only be held at its next start; procedure: ship the
+list at least a day before a group is first raced.
+v1.6 (#1269, Tom 2026-12-08: "championships ... may use a balanced EA
+group"): an EA (non-PRR_) group in the asset set is usable (group_ready)
+when its stock PR spread is at most PR_SPREAD_MAX 0.5 (#1024), the rule
+the weekly OMP rotation uses for EA groups. EA groups are in every
+phone's own onlinemp.dat: no ship date, no asset list. Over 0.5, or a car
+without a stock PR in car-pr.csv: refused, why gives the spread (or the
+cars). PRR_ groups are unchanged (shipped; spread a reference). The
+lists (group_list, ready_groups, staff_view) hold every PRR_ group and
+the balanced EA groups; an unbalanced EA group isn't listed (it never
+becomes ready). Every listed group has a readable "name" (group_title):
+PRR_ keys lose the prefix ("PRR_F1_2020" -> "F1 2020"); EA keys come from
+GROUP_NAMES ("OMP_V1310_TOURNAMENT_006" -> "F1 2024"), else from the
+cars (a shared make: "2024 Porsche"), else the key with spaces.
+v1.7 (#1524 S2, race sessions): a round may have a Practice and a Qualy
+before its race (round editor: practice_min 0 or 10-120, qualy_min 0 or
+5-60, grid_min 3-15 (default 5), practice_laps and qualy_laps 1-20,
+rr3_sessions.check_lengths). The round's start stays the race start; the
+phases come before it (rr3_sessions.plan_back): the first phase opens at
+start - (practice + qualy + grid) min and the race room at start - grid.
+For such a round: the room entry opens with the first phase and carries
+"phases", "fill" and, once frozen, "grid" (rr3_custom_rooms.py v1.7); the
+entrants are its registered drivers (decision 19); the entry list freezes
+when the race room opens (not "lead" before the start), and then the grid
+is ordered by Ctx.session_grid (the Qualy times, CC's rr3_sessions); the
+car list window and the popups count from the first phase; check_racing
+ignores the Practice and Qualy runs. session_cfgs() gives such rounds to
+rr3_sessions (timing, the session page). Rounds without phases are
+unchanged. Untested in game.
+v1.8 (Tom 2026-12-10: remove the "every phone" note from the Admin tab):
+staff_view's groups lose "on_phones" and "on_phones_why" (the global
+on-every-phone verdict). Nothing used them since v1.5: no room, club or
+championship reads the verdict. Clubs no longer keep the latest verdicts
+(self.uptake is gone). set_uptake() still keeps a passing group in
+data["uptake_ready"] (group_ready's ship fallback for a group without a
+date) and logs it; --asset-uptake-report is unchanged.
+v1.9 (#1524 decision 24, 2026-12-10): a round with a Practice or Qualy
+carries its drivers' cars in its room entry ("member_cars",
+rr3_custom_rooms.py v1.8) from Ctx.session_cars (CC: rr3_sessions v1.2
+picks: each entrant picks a car per round on the round's session page,
+until the first phase opens). Entrants who are no longer in the entry
+list are left out. Rounds without phases are unchanged. Untested in game.
+v1.10 (#1269, Tom 2026-12-12: "fix the cut-off classification"; System
+design point 5, item 2): the game's 30 s countdown after the winner stops
+the last car still racing, and its phone reports status 2 ("left") with
+the winner's time + about 30 s (seen 2026-12-04, Richmond 25 laps).
+result_rows made every "left" row DNF; now a "left" row whose own time
+(CC v7.44: "cut_ms") is at or after the first finisher's time is
+"running" (by laps, note "cut off 30 s after the leader") and scores.
+A "left" row with no time stays DNF. Race sessions' races use the same
+rows. Untested assumption: a real quitter's own row carries no time.
+v1.11 (#1269 decision 20, point 10; Tom 2026-12-12): the starting grid.
+A championship has grid_mode (standings, the default also for older
+championships; reverse; manual; random) and grid_n (reverse: the top N
+reversed, 0 = all); a round may override both (null = the
+championship's) and, for manual, holds grid_manual (entrants, in order;
+the admin action round_grid, until the room opens; also on round_create).
+freeze() computes the grid for every round (start_grid, grid_for):
+standings = the standings order of drivers with a held result, the rest
+a draw seeded from the round key and the freeze time; round 1 is a draw;
+manual with no order = standings. A round with a Qualy: the Qualy times
+first, then the mode (Ctx.session_grid, CC v7.45 / rr3_sessions v1.3).
+Stored as r["order"] and r["grid_label"], logged (grid_frozen), written
+to the room entry as "grid" (MP v0.72 seats in that order), shown on the
+round page ("start_grid", names) and as each round's "grid_mode" label.
+Untested in game.
 """
 import calendar
 import csv
 import json
 import os
+import random
 import re
 import time
 import zlib
 
 from rr3_custom_rooms import TRACK_IDS, check_rooms, CLUB_ENTRIES_MAX
 
-VERSION = "1.3"     # v1.3 (#1269 decision 19): car groups checked per entrant, not on every phone
+VERSION = "1.11"    # v1.11: the starting grid set by the club (#1269 decision 20)
 
 # --- limits (#1269 "Decided" and "System design") ----------------------------------------------
 HOST_CLUBS_MAX = 3                  # decision 2: a host owns at most 3 clubs
@@ -110,10 +200,19 @@ ADMIN_ACTIONS_MIN = 60              # point 8 rule 7
 CHANGES_KEPT = 500                  # log lines kept in memory per championship (and per club)
 F1_POINTS = (25, 18, 15, 12, 10, 8, 6, 4, 2, 1)
 POINTS_PRESETS = ("full_grid", "f1", "custom")
-PR_SPREAD_MAX = 0.5                 # #1024: stock PR max - min inside a group
+PR_SPREAD_MAX = 0.5                 # #1024: stock PR max - min inside a group (PRR_: a reference; v1.6 EA: the rule)
+PRR_PREFIX = "PRR_"                 # our own groups (#383); any other key is EA's
+# v1.6: readable names of EA groups (docs/multiplayer.md); others come from their cars
+GROUP_NAMES = {"OMP_V1310_TOURNAMENT_006": "F1 2024", "OMP_V800_TOURNAMENT_003": "GT4",
+               "OMP_V1070_TOURNAMENT_005": "GT3", "OMP_V1010_TOURNAMENT_005": "GTE"}
 PAY_BANDS = ((1, 50.0), (2, 80.0), (3, 1e9))    # point 3: C 0-50, B 56-80, A 78-116 (by the group's max PR)
 LEAGUE_NAMES = {1: "C League", 2: "B League", 3: "A League"}
 TIMES_OF_DAY = ("dawn", "morning", "noon", "afternoon", "sunset", "night", "overcast")   # v1.1: track-names.csv
+SESSION_KEYS = ("practice_min", "qualy_min", "grid_min", "practice_laps", "qualy_laps")     # v1.7 (#1524)
+# v1.11 (decision 20, point 10): the starting grid
+GRID_MODES = ("standings", "reverse", "manual", "random")
+GRID_LABELS = {"standings": "standings", "reverse": "reverse standings", "manual": "manual", "random": "random draw"}
+GRID_KEYS = ("grid_mode", "grid_n", "grid_manual")      # a round's settings (null = the championship's)
 UPTAKE_DAYS = 14                    # v1.1: racers of this many days count (as --asset-uptake-report)
 CLUB_NEWS_BASE = 0x10000000         # popup ids 0x10000000-0x1fffffff (CC's other popups are above)
 LINK_RE = re.compile(r"://|www\.|\b[a-z0-9-]+\.(com|net|org|gg|io|me|co|tv|ly|xyz|link)\b", re.I)
@@ -333,28 +432,56 @@ def shipped_lists(uptake, t):
     return [e for e in lists.values() if int(e.get("offered") or 0) >= max(t, since)]
 
 
-def phone_state(uptake, phone, t):
-    """v1.3: "loaded" (pack and restart of a list carrying the group
-    shipped at t), "offered" (offered such a list, not loaded yet) or
-    "none" (no record since the group shipped) for one phone's member id."""
-    rs = [e.get("members", {}).get(str(phone)) for e in shipped_lists(uptake, t)]
-    rs = [r for r in rs if r]
-    if any(r.get("pack") and r.get("restart") for r in rs):
-        return "loaded"
-    return "offered" if rs else "none"
-
-
 # --- groups (point 3) ----------------------------------------------------------------------------
+def is_prr(key):
+    return isinstance(key, str) and key.startswith(PRR_PREFIX)
+
+
+def group_title(key, cars=None):
+    """v1.6: a car group's readable name. PRR_ keys lose the prefix
+    ("PRR_F1_2020" -> "F1 2020"); EA keys: GROUP_NAMES, else from the cars
+    (group_info rows; names "YEAR MAKE MODEL"): a make every car shares,
+    after their year when they share one ("2024 Porsche"); else the key
+    with spaces."""
+    k = str(key or "")
+    if k.startswith(PRR_PREFIX):
+        return k[len(PRR_PREFIX):].replace("_", " ").strip() or k
+    if k in GROUP_NAMES:
+        return GROUP_NAMES[k]
+    words = [str(c.get("name") or "").split() for c in (cars or [])]
+    if words and all(len(w) >= 2 and re.fullmatch(r"\d{4}", w[0]) for w in words):
+        makes, years = {w[1] for w in words}, {w[0] for w in words}
+        if len(makes) == 1:
+            return (years.pop() + " " if len(years) == 1 else "") + makes.pop()
+    return k.replace("_", " ").strip() or k
+
+
 def group_info(key, cars, car_pr):
     """A car group as the site lists it: cars with stock PR, spread, the
     payout league. Cars without a PR are listed with None (spread from the
-    others)."""
+    others). v1.6: "name" (group_title), "ea" (not a PRR_ group)."""
     rows = [{"car": c, "name": car_pr.get(c, (f"Car {c}", None))[0], "pr": car_pr.get(c, (None, None))[1]}
             for c in sorted(set(cars))]
     prs = [r["pr"] for r in rows if r["pr"] is not None]
     spread = round(max(prs) - min(prs), 3) if prs else None
-    return {"key": key, "cars": rows, "spread": spread, "pr_min": min(prs) if prs else None,
-            "pr_max": max(prs) if prs else None, "league": pay_league(prs)}
+    return {"key": key, "name": group_title(key, rows), "ea": not is_prr(key), "cars": rows, "spread": spread,
+            "pr_min": min(prs) if prs else None, "pr_max": max(prs) if prs else None, "league": pay_league(prs)}
+
+
+def ea_ready(info):
+    """v1.6 (#1269, Tom 2026-12-08): (usable, why) for an EA group (its
+    group_info): balanced = every car has a stock PR and the spread is at
+    most PR_SPREAD_MAX (#1024), as the weekly OMP rotation's rule."""
+    missing = [r["car"] for r in info["cars"] if r["pr"] is None]
+    if not info["cars"]:
+        return False, "EA group with no cars"
+    if missing:
+        return False, ("EA group: no stock PR for car(s) " + ", ".join(map(str, missing[:5]))
+                       + " in car-pr.csv, so its balance can't be checked")
+    if info["spread"] > PR_SPREAD_MAX:
+        return False, (f"EA group: stock PR spread {info['spread']} is over {PR_SPREAD_MAX} "
+                       "(EA groups need a balanced grid)")
+    return True, f"EA group, balanced (stock PR spread {info['spread']})"
 
 
 def pay_league(prs):
@@ -483,8 +610,14 @@ def result_rows(rec, grid, out, left_out, primary=lambda m: m):
     best_lap_ms) and the frozen entry list: finished; running (not
     finished, not quit, not disconnected, at least one lap in MP's lap
     rows: by laps); dnf; dns for entrants who never started (grid members
-    missing, noshow, left out, out after the room opened)."""
+    missing, noshow, left out, out after the room opened).
+    v1.10: a "left" row with a "cut_ms" (CC v7.44: the phone's own status-2
+    row carried a time) at or after the first finisher's time was cut off
+    by the game's 30 s countdown, not quit: running, by laps, even with no
+    lap rows (then 0 laps, last among the running)."""
     rows, seen = [], set()
+    first = min((p["time_ms"] for p in (rec or {}).get("players", [])
+                 if p.get("status") == "finished" and p.get("time_ms")), default=None)
     for p in (rec or {}).get("players", []):
         m = primary(p.get("member") or 0) if p.get("member") else 0
         if not m or m in seen:
@@ -500,6 +633,8 @@ def result_rows(rec, grid, out, left_out, primary=lambda m: m):
             row.update(status="dns", note="never loaded")
         elif st != "left" and p.get("code") != 3 and laps_ms:
             row.update(status="running")
+        elif st == "left" and first is not None and (p.get("cut_ms") or 0) >= first:   # v1.10: cut off
+            row.update(status="running", note="cut off 30 s after the leader")
         else:
             row.update(status="dnf")
         rows.append(row)
@@ -540,6 +675,33 @@ def ics(champ, club_name, rounds, track_name, est, host):
 
 
 # --- the store -----------------------------------------------------------------------------------
+def start_grid(mode, n, drivers, ranked, manual=None, seed=""):
+    """v1.11 (decision 20, point 10): the starting grid of drivers (member
+    ids), P1 first. ranked = the standings order of the drivers with a
+    result in a held round (others: a random draw after them, seeded).
+    standings: ranked, then the draw; reverse: ranked with its first n
+    reversed (n 0 or more than the ranked: all of them), then the draw;
+    manual: the manual list (drivers only), then the rest as standings
+    (an empty list: standings); random: one draw of every driver."""
+    ds = sorted(set(drivers))
+    have = set(ds)
+    rk = [m for m in dict.fromkeys(ranked) if m in have]
+    rs = set(rk)
+    rest = [m for m in ds if m not in rs]
+    random.Random(seed).shuffle(rest)
+    if mode == "random":
+        random.Random(seed).shuffle(ds)
+        return ds
+    if mode == "reverse":
+        k = len(rk) if not n or n > len(rk) else n
+        return rk[:k][::-1] + rk[k:] + rest
+    if mode == "manual" and manual:
+        head = [m for m in dict.fromkeys(manual) if m in have]
+        hs = set(head)
+        return head + [m for m in rk + rest if m not in hs]
+    return rk + rest
+
+
 class Ctx:
     """What Clubs needs from CC (tests give their own). Every function is
     called under CC's server lock."""
@@ -560,10 +722,11 @@ class Ctx:
         self.usual_lap = lambda track: None         # median best lap (ms) on the track, or None
         self.floor = lambda track: None             # --lb-floors minimum lap (ms), or None
         self.live_rooms = lambda key: []            # MP's live rooms of an entry
+        self.session_grid = lambda key, drivers, entrants: list(drivers)   # v1.7 (#1524): the grid order
+        self.session_cars = lambda key: {}          # v1.9 (#1524 decision 24): {member: car} of a round
         self.find = lambda name: None               # member id of a username (exact), or None
         self.site_host = "example.com"              # v1.2: the site's host (CC: --site-host), in .ics UIDs
         self.uptake = lambda: None                  # v1.3: the --asset-uptake data, or None (tracking off)
-        self.phones = lambda m: [m]                 # v1.3: member's phones (CC: link_group)
         self.log = print
         for k, v in kw.items():
             setattr(self, k, v)
@@ -578,7 +741,7 @@ class Clubs:
         self.path, self.log_path, self.ctx = path, log_path, ctx or Ctx()
         self.on_mark = lambda: None     # CC: its DirtyFile's mark()
         self.stamp = 0                  # bumped by every mark() (the room source's cache)
-        self.data = {"v": 1, "next_id": 1, "hosts": {}, "groups": {}, "clubs": {}, "notices": {},
+        self.data = {"v": 1, "next_id": 1, "hosts": {}, "clubs": {}, "notices": {},
                      "uptake_ready": {}}        # v1.1: PRR_ groups found on every phone {key: {"at", "why"}}
         if path:
             try:
@@ -597,7 +760,6 @@ class Clubs:
         self.cache = {}                 # "club-champ" -> (version, standings)
         self.version = 0
         self.entries_written = None
-        self.uptake = {}                # v1.1: the latest group_uptake() {key: (ok, why)} (set_uptake)
         self.shipped = {}               # v1.3: {group key: ship time} (set_uptake; omp-group-shipped.csv)
         self._load_log()
 
@@ -729,76 +891,37 @@ class Clubs:
         return 0 if key in self.data["uptake_ready"] else None
 
     def group_ready(self, key):
-        """(usable, why) for a car group (point 3; v1.3, decision 19). Usable
-        by a championship = in the current asset set; a PRR_ group also
-        shipped (a ship date and at least one asset list offered since);
-        and balanced (a PRR_ group with stock PR spread <= 0.5) or approved
-        by staff. Entrants are checked one by one (member_group). why lists
-        everything missing."""
+        """(usable, why) for a car group (point 3; v1.3, decision 19; v1.4:
+        no staff approval). Usable by a championship = a PRR_ group in the
+        current asset set, shipped (a ship date and at least one asset list
+        offered since); its stock PR spread is a reference only: why says
+        when it is over PR_SPREAD_MAX. v1.5: no per-entrant check, a usable
+        group is usable by everyone. v1.6: an EA group in the asset set is
+        usable when balanced (every car has a stock PR, spread at most
+        PR_SPREAD_MAX); it needs no ship date (on every phone)."""
+        if not isinstance(key, str) or not key:
+            return False, "pick a car group"
         groups = self.ctx.groups() or {}
         if key not in groups:
             return False, "not in the current asset set (the server's --omp-data)"
-        approved = key in self.data["groups"]
-        miss = []
-        if key.startswith("PRR_"):
-            t = self.ship_time(key)
-            if t is None:
-                miss.append("no ship date in omp-group-shipped.csv: not in an asset update yet")
-            elif key not in self.data["uptake_ready"] and not shipped_lists(self.ctx.uptake(), t):
-                miss.append("shipped, but no asset update with it has been offered to phones yet")
-        if not approved:
-            if not key.startswith("PRR_"):
-                miss.append("not a PRR_ group: needs staff approval")
-            else:
-                info = group_info(key, groups[key], self.ctx.car_pr)
-                if info["spread"] is None or info["spread"] > PR_SPREAD_MAX:
-                    miss.append(f"stock PR spread {info['spread']} over {PR_SPREAD_MAX}: needs staff approval")
-        if miss:
-            return False, "; ".join(miss)
-        if approved:
-            return True, "approved by staff" + (", shipped" if key.startswith("PRR_") else "")
-        return True, f"PRR_ group, shipped, spread within {PR_SPREAD_MAX}"
-
-    def member_group(self, key, member, phone=None):
-        """v1.3 (decision 19, point 3): (ok, why) may member race with car
-        group key? A PRR_ group needs one of member's phones to have loaded
-        an asset list offered since the group shipped (pack + restart, the
-        record group_uptake() reads); phone given (the phone syncing at the
-        window): that phone must have. EA groups are in every phone's own
-        file: always ok."""
-        if not isinstance(key, str) or not key.startswith("PRR_"):
-            return True, ""
+        if not is_prr(key):
+            return ea_ready(group_info(key, groups[key], self.ctx.car_pr))
         t = self.ship_time(key)
-        up = self.ctx.uptake()
-        if t is None or up is None:
-            return False, "the server can't tell yet whether your game has this group"
-        if phone is not None:
-            if phone_state(up, phone, t) != "loaded":
-                return False, "this phone hasn't loaded the data update with the group"
-            return True, ""
-        if any(phone_state(up, p, t) == "loaded" for p in (self.ctx.phones(member) or [member])):
-            return True, ""
-        return False, "hasn't loaded the data update with the group"
-
-    def group_loaded(self, c):
-        """v1.3: {key: {"loaded": X, "members": Y}} for every PRR_ group the
-        site lists: how many of club c's members have loaded it (counts
-        only, for the club admin's championship form)."""
-        out = {}
-        mem = [int(m) for m in c["members"]]
-        for g in self.group_list():
-            if g["key"].startswith("PRR_"):
-                out[g["key"]] = {"loaded": sum(1 for m in mem if self.member_group(g["key"], m)[0]),
-                                 "members": len(mem)}
-        return out
+        if t is None:
+            return False, "no ship date in omp-group-shipped.csv: not in an asset update yet"
+        if key not in self.data["uptake_ready"] and not shipped_lists(self.ctx.uptake(), t):
+            return False, "shipped, but no asset update with it has been offered to phones yet"
+        info = group_info(key, groups[key], self.ctx.car_pr)
+        if info["spread"] is not None and info["spread"] > PR_SPREAD_MAX:
+            return True, f"PRR_ group, shipped; stock PR spread {info['spread']} (wider than the {PR_SPREAD_MAX} reference)"
+        return True, "PRR_ group, shipped"
 
     def set_uptake(self, verdicts, now, shipped=None):
         """v1.1: CC's hourly group_uptake() result. A group that passes is
-        kept in data["uptake_ready"] (logged once; v1.3: shown to staff and
-        for public rooms, clubs don't need it). v1.3: shipped = the ship
-        dates (load_group_shipped) for group_ready and member_group.
+        kept in data["uptake_ready"] (logged once; group_ready's ship
+        fallback; v1.8: no longer shown to staff, the verdicts aren't kept).
+        v1.3: shipped = the ship dates (load_group_shipped) for group_ready.
         Returns notes for CC's log."""
-        self.uptake = dict(verdicts)
         if shipped is not None:
             self.shipped = dict(shipped)
         notes = []
@@ -809,17 +932,29 @@ class Clubs:
                 notes.append(f"car group {k} is on every phone ({why})")
         return notes
 
-    def group_list(self):
-        """v1.1: the groups the site lists: every PRR_ group of the asset
-        set and every approved one, each with ready and why."""
+    def listed_groups(self):
+        """v1.6: [(key, group_info, ready, why)] for the lists, sorted by
+        name: every PRR_ group of the asset set and the balanced EA groups
+        (an unbalanced EA group never becomes ready, so it isn't listed)."""
         groups = self.ctx.groups() or {}
-        keys = sorted(set(k for k in groups if k.startswith("PRR_")) | set(self.data["groups"]))
         out = []
-        for k in keys:
-            ok, why = self.group_ready(k)
-            out.append(dict(group_info(k, groups.get(k, []), self.ctx.car_pr), ready=ok, why=why,
-                            approved=k in self.data["groups"]))
+        for k in sorted(groups):
+            info = group_info(k, groups[k], self.ctx.car_pr)
+            if is_prr(k):
+                ok, why = self.group_ready(k)
+            else:
+                ok, why = ea_ready(info)
+                if not ok:
+                    continue
+            out.append((k, info, ok, why))
+        out.sort(key=lambda x: (x[1]["name"].casefold(), x[0]))      # v1.6: by readable name
         return out
+
+    def group_list(self):
+        """v1.1: the groups the site lists, each with ready and why: every
+        PRR_ group of the asset set (v1.4: EA groups not listed; v1.6: and
+        the balanced EA groups, listed_groups)."""
+        return [dict(info, ready=ok, why=why) for _k, info, ok, why in self.listed_groups()]
 
     def ready_groups(self):
         return [g for g in self.group_list() if g["ready"]]
@@ -851,8 +986,9 @@ class Clubs:
         racing)."""
         if r["state"] in ("held", "not_held", "cancelled", "dropped"):
             return r["state"]
-        opens = r["start"] - r["lead"]
-        if now < r["start"] - LIST_S:
+        opens = self.race_open_at(r)                # v1.7 (#1524): a session round's race room
+        p = self.session_plan(r)
+        if now < (p["t0"] if p else r["start"]) - LIST_S:
             return "scheduled"
         if now < opens:
             return "listed"
@@ -862,6 +998,103 @@ class Clubs:
 
     def size(self, h, r):
         return min(h["cap"], self.seats(r["track"]))
+
+    # --- v1.7 (#1524): rounds with a Practice and a Qualy ------------------------------------------
+    @staticmethod
+    def session_plan(r):
+        """The round's session clock (rr3_sessions.plan_back) when it has a
+        Practice or a Qualy, else None."""
+        if not (r.get("practice_min") or r.get("qualy_min")):
+            return None
+        import rr3_sessions                         # here: rr3_sessions imports this module
+        return rr3_sessions.plan_back(r["start"], r.get("practice_min") or 0, r.get("qualy_min") or 0,
+                                      r.get("grid_min") or rr3_sessions.GRID_MIN_DEFAULT,
+                                      r.get("practice_laps") or rr3_sessions.PRACTICE_LAPS_DEFAULT,
+                                      r.get("qualy_laps") or rr3_sessions.QUALY_LAPS_DEFAULT)
+
+    def opens_at(self, r):
+        """When the round's room entry opens: the first phase, else start - lead."""
+        p = self.session_plan(r)
+        return p["t0"] if p else r["start"] - r["lead"]
+
+    def race_open_at(self, r):
+        """When the round's race room opens: the last phase's end, else start - lead."""
+        p = self.session_plan(r)
+        return p["race_open"] if p else r["start"] - r["lead"]
+
+    def session_cfgs(self, now):
+        """Rounds with phases as rr3_sessions cfgs (timing, the session
+        page): not cancelled or dropped, from 24 h before the first phase
+        until a day after the start."""
+        out = []
+        for c, h, r in self.all_rounds():
+            p = self.session_plan(r)
+            if p is None or r["state"] in ("cancelled", "dropped") or not p["t0"] - LIST_S <= now <= r["start"] + 86400:
+                continue
+            key = round_key(c["id"], h["id"], r["id"])
+            out.append(dict(p, id=key, kind="round", name=f"{h['name']} - R{r.get('n')}"[:60], track=r["track"],
+                            cars=h["cars"], laps=r["laps"], contact=bool(r["contact"]),
+                            size=r.get("size") or self.size(h, r), rated=False,
+                            registered={int(m): t for m, t in h["entrants"].items()}, out=r.get("out", {}),
+                            state={"held": "held", "not_held": "not_held"}.get(r["state"]),
+                            grid=r.get("order"), result=None, drivers=r.get("grid"),
+                            round={"club": c["id"], "champ": h["id"], "round": r["id"]},
+                            lengths={k: r.get(k) for k in SESSION_KEYS}))
+        return out
+
+    # --- v1.11 (decision 20, point 10): the starting grid --------------------------------------------
+    def grid_setting(self, h, r):
+        """(mode, n, label) of round r: its own mode, else the championship's
+        (default standings). A manual mode with no order set is standings."""
+        mode = r.get("grid_mode") or h.get("grid_mode") or "standings"
+        n = (r.get("grid_n") if r.get("grid_mode") else h.get("grid_n")) or 0
+        if mode == "manual" and not r.get("grid_manual"):
+            return "standings", 0, "manual (no order set): standings"
+        return mode, n, GRID_LABELS[mode] + (f", top {n}" if mode == "reverse" and n else "")
+
+    def ranked_members(self, h):
+        """The standings order of the drivers with a result in a held round."""
+        held = [(x, apply_penalties(x["result"]["rows"], x.get("penalties", [])))
+                for x in self.rounds_of(h) if x["state"] == "held" and x.get("result")]
+        return [x["member"] for x in standings(h, held)
+                if any(y["status"] is not None for y in x["results"])]
+
+    def grid_for(self, h, r, drivers, key, now):
+        """(grid, label) for round r's frozen drivers at now (point 10)."""
+        mode, n, label = self.grid_setting(h, r)
+        ranked = [] if mode == "random" else self.ranked_members(h)
+        if mode in ("standings", "reverse") and not ranked and drivers:
+            label += " (no round held yet: random draw)"
+        return start_grid(mode, n, drivers, ranked, r.get("grid_manual"), f"{key}-{int(now)}"), label
+
+    def grid_fields(self, q, t, h, rnd):
+        """Check and set grid_mode / grid_n (championship and round; a
+        round's null = the championship's) and a round's grid_manual from q
+        into t. None or (field, why)."""
+        if "grid_mode" in q:
+            m = q["grid_mode"]
+            if not (m in GRID_MODES or (rnd and m is None)):
+                return "grid_mode", "grid: standings, reverse, manual or random"
+            t["grid_mode"] = m
+        if "grid_n" in q:
+            v = q["grid_n"]
+            if v is None and rnd:
+                t["grid_n"] = None
+            elif not is_int(v) or not (v == 0 or 2 <= v <= h["cap"]):
+                return "grid_n", f"reverse grid: top 0 (all) or 2-{h['cap']}"
+            else:
+                t["grid_n"] = v
+        if rnd and "grid_manual" in q:
+            g = q["grid_manual"]
+            if not g:
+                t["grid_manual"] = None
+            elif not (isinstance(g, list) and all(is_int(x) for x in g) and len(set(g)) == len(g)):
+                return "grid_manual", "manual grid: a list of different drivers"
+            elif any(str(x) not in h["entrants"] for x in g):
+                return "grid_manual", "manual grid: only the championship's entrants"
+            else:
+                t["grid_manual"] = list(g)
+        return None
 
     def entry_list(self, h, r):
         """The round's drivers: the frozen grid once the room opened (minus
@@ -905,9 +1138,8 @@ class Clubs:
 
     def freeze(self, c, h, r, now):
         """Room open (point 2): the entry list freezes; old builds and
-        blocklisted members are left out (DNS, point 8 rules 3-4); v1.3:
-        so are entrants whose phones haven't loaded the round's PRR_ group
-        (point 3, with a popup); min_players = half the entry list + 1, at
+        blocklisted members are left out (DNS, point 8 rules 3-4; v1.5:
+        nobody is left out for the car group); min_players = half the entry list + 1, at
         least 2, at most the size."""
         entrants = sorted(int(m) for m in h["entrants"])
         left = {}
@@ -921,13 +1153,15 @@ class Clubs:
                     self.notice(m, f"old-{c['id']}-{h['id']}-{r['id']}", f"{h['name']} - Round {r.get('n')}",
                                 "You were left out of this club round: your game is too old. "
                                 "Update to b62 to race club rounds.", now, r["start"] + 3600)
-                elif not self.member_group(h["cars"], m)[0]:
-                    left[str(m)] = "left out: needs the data update"       # v1.3 (point 3)
-                    self.notice(m, f"data-{c['id']}-{h['id']}-{r['id']}", f"{h['name']} - Round {r.get('n')}",
-                                "You were left out of this club round: your game hasn't loaded the data update "
-                                "with the championship's cars. Load the data update to race this round: accept "
-                                "the download when RR3 starts, then restart RR3.", now, r["start"] + 3600)
         r["grid"] = [m for m in entrants if str(m) not in left]
+        key = round_key(c["id"], h["id"], r["id"])
+        order, label = self.grid_for(h, r, r["grid"], key, now)     # v1.11 (decision 20): every round
+        if self.session_plan(r) is not None:        # v1.7 (#1524): the Qualy times first, then the mode (v1.11)
+            order = list(self.ctx.session_grid(key, order, {int(m): t for m, t in h["entrants"].items()}))
+            label = "qualifying, then " + label
+        r["order"], r["grid_label"] = order, label
+        if order:
+            self.changed(0, "grid_frozen", now, c["id"], h["id"], r["id"], after={"mode": label, "grid": order})
         r["left_out"] = left
         r.setdefault("out", {})
         r["size"] = self.size(h, r)
@@ -944,7 +1178,7 @@ class Clubs:
         """A racing round: not held when MP closed its room below the
         minimum (no room started); the no-report fallback after the
         estimated length + 30 min + NO_REPORT_GRACE_S."""
-        rooms = self.ctx.live_rooms(key)
+        rooms = [x for x in self.ctx.live_rooms(key) if x.get("phase") not in ("practice", "qualy")]   # v1.7
         started = [x for x in rooms if x.get("state") == "started"]
         if not started:
             closed = rooms and all(x.get("state") == "closed" for x in rooms)
@@ -1021,9 +1255,18 @@ class Clubs:
                 continue
             size = r.get("size") or self.size(h, r)
             mp = r.get("min_players") or min(size, max(2, len(h["entrants"]) // 2 + 1))
+            p = self.session_plan(r)                # v1.7 (#1524)
+            key = round_key(c["id"], h["id"], r["id"])
+            extra = {} if p is None else {
+                "phases": [{"kind": x["kind"], "from": iso(x["from"]), "to": iso(x["to"]), "laps": x["laps"]}
+                           for x in p["phases"]], "grid": r.get("order"), "fill": 30,
+                "member_cars": {str(m): car for m, car in (self.ctx.session_cars(key) or {}).items()
+                                if m in members}}                     # v1.9 (decision 24)
+            if r.get("order") is not None:          # v1.11 (decision 20): every round's grid
+                extra["grid"] = r["order"]
             out.append({"id": round_key(c["id"], h["id"], r["id"]),
-                        "name": f"{h['name']} - R{r.get('n')}"[:60],
-                        "open": iso(r["start"] - r["lead"]), "start": iso(r["start"]),
+                        "name": f"{h['name']} - R{r.get('n')}"[:60], **extra,
+                        "open": iso(self.opens_at(r)), "start": iso(r["start"]),
                         "track": r["track"], "laps": r["laps"], "league": self.pay(h["cars"]),
                         "size": max(2, size), "min_players": max(2, min(mp, max(2, size))),
                         "private": True, "members": members, "rated": False, "contact": bool(r["contact"]),
@@ -1067,21 +1310,17 @@ class Clubs:
     def window(self, member, now, phone=None):
         """(group key, our payout league, round key) to serve member's 10536
         while a round they race is in its window (10 min before the room
-        opens until the start), else None. The soonest round wins. v1.3:
-        only when member still passes member_group() for the round's group
-        (phone: the syncing phone, which must have loaded a PRR_ group);
-        else the normal schedule."""
+        opens until the start), else None. The soonest round wins. v1.5:
+        phone (the syncing phone, CC v7.10+) is ignored: no per-phone
+        check of the group."""
         best = None
         for c, h, r in self.all_rounds():
             if r["state"] in ("held", "not_held", "cancelled", "dropped"):
                 continue
-            opens = r["start"] - r["lead"]
+            opens = self.opens_at(r)                # v1.7 (#1524): from the first phase
             if not opens - WINDOW_EARLY_S <= now < r["start"]:
                 continue
             if member not in self.entry_list(h, r):
-                continue
-            if not self.member_group(h["cars"], member)[0] or \
-                    (phone is not None and not self.member_group(h["cars"], member, phone)[0]):
                 continue
             if best is None or r["start"] < best[0]:
                 best = (r["start"], h["cars"], self.pay(h["cars"]), round_key(c["id"], h["id"], r["id"]))
@@ -1108,13 +1347,13 @@ class Clubs:
             if r["state"] in ("held", "not_held", "cancelled", "dropped") or member not in self.entry_list(h, r):
                 continue
             key = round_key(c["id"], h["id"], r["id"])
-            opens = r["start"] - r["lead"]
+            opens = self.opens_at(r)                # v1.7 (#1524): a session round opens with its first phase
             told = r.setdefault("told", {}).setdefault(str(member), [])
             track = self.track_name(r)
             if r["start"] - LIST_S <= now < opens - 3600 and 1 not in told:
                 text = (f"{track}, {r['laps']} laps. Starts in {rel_time(r['start'] - now)} "
                         f"({time.strftime('%H:%M', time.gmtime(r['start']))} UTC). The room opens "
-                        f"{r['lead'] // 60} min before: Online Multiplayer > ROOMS > JOIN.")
+                        f"{(r['start'] - opens) // 60} min before: Online Multiplayer > ROOMS > JOIN.")
                 items.append(popup_item(news_id(f"{key}:1:{member}"), int(now), int(opens),
                                         f"{h['name']} - Round {r.get('n')}", text))
                 told.append(1)
@@ -1154,7 +1393,13 @@ class Clubs:
              "track_name": self.track_name(r), "laps": r["laps"], "start": r["start"], "lead": r["lead"],
              "opens": r["start"] - r["lead"], "contact": r["contact"], "state": self.phase(r, now),
              "moved": r.get("moved", 0), "size": r.get("size") or self.size(h, r), "est_s": self.est(r),
-             "note": r.get("note")}
+             "note": r.get("note"),
+             "grid_mode": r.get("grid_label") or self.grid_setting(h, r)[2]}      # v1.11 (decision 20)
+        p = self.session_plan(r)                    # v1.7 (#1524): the session's phases (its page: /sessions/<key>)
+        v["session"] = None if p is None else {"phases": p["phases"], "t0": p["t0"], "race_open": p["race_open"],
+                                               **{k: r.get(k) for k in SESSION_KEYS}}
+        if p is not None:
+            v["opens"] = p["race_open"]
         if full:
             v["min_players"] = r.get("min_players")
         return v
@@ -1211,9 +1456,8 @@ class Clubs:
                 "points": h["points"], "custom": h.get("custom"), "fl_bonus": h.get("fl_bonus", False),
                 "drops": h.get("drops", 0), "drops_from": h.get("drops_from", 0), "entry": h["entry"],
                 "cap": h["cap"], "deleted": bool(h.get("deleted_at")),
-                "entrants": sorted(({"name": self.ctx.name(int(m)),          # v1.3: point 3, per entrant
-                                     "needs_update": not self.member_group(h["cars"], int(m))[0]}
-                                    for m in h["entrants"]),
+                "grid_mode": h.get("grid_mode") or "standings", "grid_n": h.get("grid_n") or 0,    # v1.11
+                "entrants": sorted(({"name": self.ctx.name(int(m))} for m in h["entrants"]),
                                    key=lambda x: x["name"].casefold()),
                 "withdrawn": sorted(self.ctx.name(int(m)) for m in h.get("withdrawn", {})
                                     if m not in h["entrants"]),
@@ -1256,6 +1500,7 @@ class Clubs:
         v["penalties"] = [dict(self.penalty_view(p), index=i) for i, p in enumerate(r.get("penalties", []))]
         v["changes"] = [x for x in self.change_rows(f"{c['id']}-{h['id']}") if x["round"] == r["id"]]
         v["locked"] = self.locked(h, now)
+        v["start_grid"] = None if r.get("order") is None else [self.ctx.name(m) for m in r["order"]]   # v1.11
         return v
 
     # --- writes: clubs and members -------------------------------------------------------------
@@ -1384,19 +1629,13 @@ class Clubs:
 
     def entry_problem(self, h, member, own=False):
         """Why member can't be entered, or "" (cap, smallest track, builds,
-        blocklist; point 8 rules 3-4; v1.3: the car group on their phone,
-        point 3). own: member registers (else an admin enters them)."""
+        blocklist; point 8 rules 3-4; v1.5: no car group check). own:
+        member registers (else an admin enters them)."""
         if self.ctx.blocked(member):
             return "blocked members can't register"
         ok, why = self.ctx.build_ok(member)
         if not ok:
             return why
-        if not self.member_group(h["cars"], member)[0]:
-            if own:
-                return ("Your game hasn't loaded the data update with this championship's cars yet. Accept the "
-                        "download when RR3 starts, restart RR3, then register again.")
-            return (f"{self.ctx.name(member)}'s game hasn't loaded the data update with this championship's cars "
-                    "yet: they accept the download when RR3 starts and restart RR3, then you add them again")
         if len(h["entrants"]) >= h["cap"]:
             return f"the entry list is full ({h['cap']})"
         smallest = min((self.seats(r["track"]) for r in h["rounds"].values()
@@ -1624,6 +1863,9 @@ class Clubs:
             if cap < len(h["entrants"]):
                 return 400, {"error": f"entry cap: {len(h['entrants'])} are entered", "field": "cap"}, "cap"
             h["cap"] = cap
+        bad = self.grid_fields(q, h, h, False)      # v1.11 (decision 20)
+        if bad:
+            return 400, {"error": bad[1], "field": bad[0]}, bad[1]
         return None
 
     def a_champ_create(self, by, c, q, now, owner, staff):
@@ -1632,7 +1874,7 @@ class Clubs:
         h = {"id": None, "name": None, "desc": "", "season": 1, "prev": None, "next": None, "deleted_at": None,
              "cars": None, "points": "full_grid", "custom": None, "fl_bonus": False, "drops": 0, "drops_from": 0,
              "entry": "open", "cap": SIZE[1], "entrants": {}, "withdrawn": {}, "created": int(now), "rounds": {},
-             "group_fixed": None, "next_n": 1}
+             "group_fixed": None, "next_n": 1, "grid_mode": "standings", "grid_n": 0}
         bad = self.champ_fields(q, h, now)
         if bad:
             return bad
@@ -1650,7 +1892,7 @@ class Clubs:
         if h is None:
             return 404, {"error": "no such championship"}, "no champ"
         before = {k: h.get(k) for k in ("name", "desc", "cars", "points", "custom", "fl_bonus", "drops",
-                                        "drops_from", "entry", "cap")}
+                                        "drops_from", "entry", "cap", "grid_mode", "grid_n")}
         q = {k: v for k, v in q.items() if k != "champ"}
         if "name" in q and not staff:
             q.pop("name")                       # point 8: renaming is staff's
@@ -1686,6 +1928,7 @@ class Clubs:
             return 409, {"error": f"car group: {why}"}, why
         n = {k: json.loads(json.dumps(h[k])) for k in ("name", "desc", "cars", "points", "custom", "fl_bonus",
                                                          "drops", "drops_from", "entry", "cap")}
+        n.update(grid_mode=h.get("grid_mode") or "standings", grid_n=h.get("grid_n") or 0)     # v1.11
         n.update(id=self.new_id(), season=h["season"] + 1, prev=f"{c['id']}-{h['id']}", next=None, deleted_at=None,
                  entrants={}, withdrawn={}, created=int(now), rounds={}, group_fixed=None, next_n=1)
         c["champs"][str(n["id"])] = n
@@ -1735,6 +1978,11 @@ class Clubs:
             return "lead", "the room opens 15, 30 or 60 minutes before"
         if not isinstance(r.get("contact"), bool):
             return "contact", "contact: on or off"
+        if any(r.get(k) is not None for k in SESSION_KEYS):     # v1.7 (#1524): Practice and Qualy
+            import rr3_sessions
+            _x, bad = rr3_sessions.check_lengths({k: r.get(k) for k in SESSION_KEYS})
+            if bad:
+                return bad
         seats = self.seats(r["track"])
         if seats < len(h["entrants"]):
             return "track", f"this track seats {seats}; your championship has {len(h['entrants'])} entrants"
@@ -1747,13 +1995,13 @@ class Clubs:
                 if x is not skip and x["state"] not in ("cancelled", "dropped") and week_of(x["start"]) == wk)
         if n >= CLUB_WEEK_ROUNDS_MAX:
             return "start", f"at most {CLUB_WEEK_ROUNDS_MAX} rounds per club per week (Monday to Sunday UTC)"
-        a0, a1 = start - r["lead"], start + self.est(r)
+        a0, a1 = self.opens_at(r), start + self.est(r)
         mine = set(int(m) for m in h["entrants"])
         busy = 0
         for c2, h2, x in self.all_rounds():
             if x is skip or x["state"] in ("cancelled", "dropped", "held", "not_held"):
                 continue
-            b0, b1 = x["start"] - x["lead"], x["start"] + self.est(x)
+            b0, b1 = self.opens_at(x), x["start"] + self.est(x)
             if b0 < a1 and a0 < b1:
                 busy += 1
                 if c2 is c and mine & set(self.entry_list(h2, x)):
@@ -1776,6 +2024,9 @@ class Clubs:
                 r[k] = q[k]
         if "lead" in q:
             r["lead"] = q["lead"] * 60 if is_int(q["lead"]) else None
+        for k in SESSION_KEYS:                      # v1.7 (#1524)
+            if k in q:
+                r[k] = q[k]
         return r
 
     def a_round_create(self, by, c, q, now, owner, staff):
@@ -1786,6 +2037,10 @@ class Clubs:
         bad = self.round_checks(c, h, r, now)
         if bad:
             return 400, {"error": bad[1], "field": bad[0]}, bad[1]
+        r.update({k: None for k in GRID_KEYS})
+        bad = self.grid_fields(q, r, h, True)       # v1.11 (decision 20)
+        if bad:
+            return 400, {"error": bad[1], "field": bad[0]}, bad[1]
         rid = self.new_id()
         n = h.get("next_n", len(h["rounds"]) + 1)
         h["next_n"] = n + 1
@@ -1793,7 +2048,8 @@ class Clubs:
                  out={}, result=None, penalties=[], done_at=None, match=None, created=int(now), told={})
         h["rounds"][str(rid)] = r
         self.changed(by, "round_create", now, c["id"], h["id"], rid,
-                     after={k: r[k] for k in ("track", "laps", "start", "lead", "contact")})
+                     after={k: r.get(k) for k in ("track", "laps", "start", "lead", "contact") + SESSION_KEYS
+                            + GRID_KEYS if r.get(k) is not None})
         return 200, {"ok": True, "id": rid, "key": round_key(c["id"], h["id"], rid)}, f"round {rid} created"
 
     def use_move(self, r, now, why):
@@ -1813,8 +2069,8 @@ class Clubs:
         if self.phase(r, now) not in ("scheduled", "listed"):
             return 409, {"error": "the round can be edited only until its room opens"}, "opened"
         new = self.round_input(q, r)
-        before = {k: r[k] for k in ("track", "laps", "start", "lead", "contact")}
-        after = {k: new[k] for k in before}
+        before = {k: r.get(k) for k in ("track", "laps", "start", "lead", "contact") + SESSION_KEYS}   # v1.7
+        after = {k: new.get(k) for k in before}
         if before == after:
             return 200, {"ok": True}, "no change"
         late = now >= r["start"] - LIST_S or (new["start"] != r["start"] and now >= new["start"] - LIST_S)
@@ -1838,6 +2094,26 @@ class Clubs:
         self.changed(by, "round_edit", now, c["id"], h["id"], r["id"], before=before, after=after)
         return 200, {"ok": True, "moved": r["moved"]}, "edited"
 
+    def a_round_grid(self, by, c, q, now, owner, staff):
+        """v1.11 (decision 20, point 10): a round's grid mode, top N and
+        manual order (null = the championship's), until the grid freezes
+        when the race room opens. Not a reschedule."""
+        h, r = self._round(c, q)
+        if r is None:
+            return 404, {"error": "no such round"}, "no round"
+        if r.get("grid") is not None or self.phase(r, now) not in ("scheduled", "listed"):
+            return 409, {"error": "the grid is frozen (the room is open)"}, "grid frozen"
+        before = {k: r.get(k) for k in GRID_KEYS}
+        work = dict(before)
+        bad = self.grid_fields({k: q[k] for k in GRID_KEYS if k in q}, work, h, True)
+        if bad:
+            return 400, {"error": bad[1], "field": bad[0]}, bad[1]
+        if work == before:
+            return 200, {"ok": True, "grid_mode": self.grid_setting(h, r)[2]}, "no change"
+        r.update(work)
+        self.changed(by, "round_grid", now, c["id"], h["id"], r["id"], before=before, after=work)
+        return 200, {"ok": True, "grid_mode": self.grid_setting(h, r)[2]}, "grid set"
+
     def a_round_cancel(self, by, c, q, now, owner, staff):
         h, r = self._round(c, q)
         if r is None:
@@ -1849,6 +2125,7 @@ class Clubs:
             return 409, {"error": why}, why
         r["state"], r["moved"], r["note"] = "cancelled", r.get("moved", 0) + 1, "cancelled"
         r["grid"], r["left_out"], r["out"], r["told"] = None, {}, {}, {}
+        r["order"], r["grid_label"] = None, None    # v1.11
         self.tell_entrants(c, h, r, f"cancel-{r['id']}", f"{h['name']} - Round {r.get('n')}",
                            "This round was cancelled. The club may set a new date.", now)
         self.changed(by, "round_cancel", now, c["id"], h["id"], r["id"])
@@ -1875,7 +2152,7 @@ class Clubs:
             r["moved"] = r.get("moved", 0) + 1
         r.update({k: new[k] for k in ("track", "laps", "start", "lead", "contact")})
         r.update(state="scheduled", grid=None, left_out={}, out={}, told={}, done_at=None, note=None,
-                 size=None, min_players=None)
+                 size=None, min_players=None, order=None, grid_label=None)       # v1.11: order, grid_label
         self.tell_entrants(c, h, r, f"moved-{r['id']}-{r['start']}", f"{h['name']} - Round {r.get('n')}",
                            f"New date: {time.strftime('%a %d %b %H:%M', time.gmtime(r['start']))} UTC, "
                            f"{self.track_name(r)}, {r['laps']} laps.", now)
@@ -1968,7 +2245,7 @@ class Clubs:
 
     # --- staff ---------------------------------------------------------------------------------
     def staff(self, member, action, q, now):
-        """POST admin/hosts, admin/groups, admin/clubs/<freeze|restore|rename|delete>."""
+        """POST admin/hosts, admin/clubs/<freeze|restore|rename|delete> (v1.4: no admin/groups)."""
         if action == "hosts":
             m, grant = q.get("member"), q.get("grant")
             if not is_int(m) or m <= 0 or not isinstance(grant, bool):
@@ -1979,18 +2256,6 @@ class Clubs:
                 return 404, {"error": "not a host"}, "not a host"
             self.changed(member, "host_" + ("grant" if grant else "remove"), now, after={"member": m})
             return 200, {"ok": True}, f"host {m} {'granted' if grant else 'removed'}"
-        if action == "groups":
-            k, ok = q.get("key"), q.get("approve")
-            if not isinstance(k, str) or not isinstance(ok, bool):
-                return 400, {"error": "key and approve (true or false)"}, "bad body"
-            if ok:
-                if k not in (self.ctx.groups() or {}):
-                    return 404, {"error": "not in the current asset set"}, "unknown group"
-                self.data["groups"][k] = {"by": member, "at": int(now)}
-            else:
-                self.data["groups"].pop(k, None)
-            self.changed(member, "group_" + ("approve" if ok else "unapprove"), now, after={"key": k})
-            return 200, {"ok": True}, f"group {k} {'approved' if ok else 'unapproved'}"
         c = self.club(q.get("club"), deleted=True)
         if c is None:
             return 404, {"error": "no such club"}, "no club"
@@ -2023,15 +2288,10 @@ class Clubs:
         return 200, {"ok": True}, f"{action} {c['id']}" + (f"-{h['id']}" if h else "")
 
     def staff_view(self, now):
-        groups = self.ctx.groups() or {}
         cands = []
-        for k in sorted(groups, key=lambda k: (not k.startswith("PRR_"), k not in self.data["groups"], k)):
-            ok, why = self.group_ready(k)
-            info = group_info(k, groups[k], self.ctx.car_pr)
-            cands.append({"key": k, "ready": ok, "why": why, "approved": k in self.data["groups"],
-                          "on_phones": self.data["uptake_ready"].get(k),
-                          "on_phones_why": self.uptake.get(k, (None, None))[1],   # v1.3: the global verdict
-                          "shipped": self.ship_time(k) if k.startswith("PRR_") else None,
+        for k, info, ok, why in self.listed_groups():   # v1.4: EA groups not listed; v1.6: balanced ones are
+            cands.append({"key": k, "name": info["name"], "ea": info["ea"], "ready": ok, "why": why,
+                          "shipped": self.ship_time(k) if is_prr(k) else None,
                           "spread": info["spread"], "pr_min": info["pr_min"], "pr_max": info["pr_max"],
                           "cars": len(info["cars"])})
         clubs = []
@@ -2152,13 +2412,14 @@ class Clubs:
             if h.get("deleted_at") and not self.ctx.is_staff(member):
                 continue
             v = self.champ_view(c, h, now)
-            v["entrant_ids"] = [dict(who(m, t), needs_update=not self.member_group(h["cars"], int(m))[0])
-                                for m, t in sorted(h["entrants"].items(), key=lambda kv: kv[1])]
+            v["entrant_ids"] = [who(m, t) for m, t in sorted(h["entrants"].items(), key=lambda kv: kv[1])]
             v["rounds"] = []
             for r in self.rounds_of(h):
                 rv = self.round_page(c, h, r, now, admin=True)
                 rv["grid"] = [who(m) for m in (r.get("grid") or [])]
                 rv["left_out"] = r.get("left_out") or {}
+                rv.update(grid_own={k: r.get(k) for k in ("grid_mode", "grid_n")},         # v1.11
+                          grid_manual=[who(m) for m in (r.get("grid_manual") or [])])
                 v["rounds"].append(rv)
             champs.append(v)
         return 200, {"id": c["id"], "name": c["name"], "desc": c["desc"], "listed": c["listed"],
@@ -2170,5 +2431,4 @@ class Clubs:
                      "requests": [who(m, t) for m, t in c["requests"].items()],
                      "invites": [who(m, t) for m, t in c["invites"].items()],
                      "champs": champs, "running": len(self.running(c)), "changes": self.change_rows(str(c["id"])),
-                     "group_loaded": self.group_loaded(c),          # v1.3: "loaded by X of Y club members"
                      "now": int(now)}, f"dashboard {c['id']}"

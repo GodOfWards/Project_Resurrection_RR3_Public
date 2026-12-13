@@ -110,7 +110,7 @@ def check_open(g, url):
     assert g["sp"] == g["sp0"] and g["regs"] == [0x5A5A0000 + i for i in range(19, 29)], g
 
 
-DEFAULT_SHA256 = "626b34d0993de081cfff1e9fb12b5a54d2704deaed109b9f463383eb717e53b2"   # v1.0's bytes
+DEFAULT_SHA256 = "47aaa8ac7b89ed981a4fceb123c9b23b623aed990c74d8da12d95e8e69544dc6"   # v1.0's bytes
 
 
 def tool_test():

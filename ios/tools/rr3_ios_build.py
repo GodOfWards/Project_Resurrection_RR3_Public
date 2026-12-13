@@ -80,6 +80,7 @@ import rr3_ios_omp_leaguecard  # noqa: E402
 import rr3_ios_cloud_sync  # noqa: E402
 import rr3_ios_prr_tile  # noqa: E402
 import rr3_ios_cc_trust  # noqa: E402
+import rr3_ios_news_poll  # noqa: E402
 import rr3_ios_vip_always  # noqa: E402  (mods/)
 import rr3_ios_vp_listener  # noqa: E402  (mods/)
 import rr3_ios_gearbox  # noqa: E402  (mods/)
@@ -95,6 +96,7 @@ TOOLS = [rr3_ios_tt_laps, rr3_ios_mtx, rr3_ios_drive_cost, rr3_ios_debug_menu, r
          rr3_ios_clear_time, rr3_ios_omp_classpos, rr3_ios_update_link,
          rr3_ios_rrtv_link, rr3_ios_asset_path, rr3_ios_champ_claim, rr3_ios_omp_league,
          rr3_ios_omp_leaguecard, rr3_ios_cloud_sync, rr3_ios_prr_tile, rr3_ios_cc_trust,
+         rr3_ios_news_poll,
          rr3_ios_vip_always, rr3_ios_vp_listener, rr3_ios_gearbox]               # mods/ (someone else's mod, re-made by us)
 
 TABLE = os.path.join(HERE, "..", "tables", "builds.csv")

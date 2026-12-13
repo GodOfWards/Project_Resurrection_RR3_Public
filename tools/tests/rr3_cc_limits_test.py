@@ -127,6 +127,7 @@ times.data[str(EVENT)] = {"h:bad": dict(name="x", time_ms=1, car=483, pr=math.na
 rows, me = times.rows(EVENT, "h:me")
 assert rows == [] and me == -1, rows
 times.data[str(EVENT)]["h:good"] = dict(name="z", time_ms=3, car=483, pr=50.0, date="2026-10-21")
+times.save([EVENT])     # CC v7.41 (#1413 F11): a stored time drops the event's cached board (add_history does)
 rows, _ = times.rows(EVENT, "h:me")
 assert [r["key"] for r in rows] == ["h:good"], rows
 

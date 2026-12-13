@@ -235,7 +235,8 @@ crash it. Restore `rr3_username.py` first.
 ## Part `menu` v2: no menu in online and leaderboard races (issue #635)
 
 Anti-cheat (#606, #613), Tom 2026-11-10. **Not tested in game.**
-`menu@v2` is the default since 2026-11-10; `--menu-version 1` writes v1
+`menu@v2` was the default from 2026-11-10 (v3 since 2026-12-07,
+below); `--menu-version 2` writes it, `--menu-version 1` writes v1
 (the table above).
 
 **What changes for the player.** The three corner taps do nothing during:
@@ -299,7 +300,158 @@ v1: every case counts).
   Fix Physics Steps and Player AI are removed for that reason (parts
   `nophysfix` and `noplayerai`, below). Debug pause only resumes the game
   and leaves nothing behind. The other toggles (Free cam, Orbit cam, Player
-  Skill +/-, Toggle Tweakables / ImGui) were not traced.
+  Skill +/-, Toggle Tweakables / ImGui) were not traced. ImGui is
+  covered since `menu` v3 (below); Tweakables in the same section.
+
+## Part `menu` v3: ImGui hidden in the same races (issue #1498)
+
+Anti-cheat, Tom 2026-12-07 (#1498 A1(b)). **Not tested in game.**
+`menu@v3` was the default on 2026-12-07 until v4 (below); `--menu-version 3` writes it, `--menu-version 2` v2,
+`--menu-version 1` v1. Research: [analysis/imgui-stat-overrides.md](../../analysis/imgui-stat-overrides.md)
+(§5 and §10).
+
+**Why.** The pause panel's Toggle ImGui flips one global byte that nothing
+resets, so ImGui turned on in a career race (or by the main menu's System ›
+ImGui toggle, entry 189) was still drawn, and still took input, in a later
+WTT, Time Trial or OMP race, where v2 only blocks the corner taps. Its car
+window has **Attach Debug Performance** and the **Racers** window edits
+`OverrideTopSpeed`, `OverrideAcceleration`, `OverrideStoppingPower`,
+`OverrideGrip`, ... of the race car; the 10451 upload (and probably OMP
+FinishedMatch) sends a snapshot of the race car's stats taken at track load,
+before any override, so the server never sees it
+([analysis/legal-car-stats.md](../../analysis/legal-car-stats.md) §1).
+
+**What changes for the player.** In every race `menu_gate` blocks (the v2
+list: OMP states 3..8, online mode 24 with Race Selector P2P, every LTS
+race, every Time Trial except the Race Selector's, event 18130) no ImGui
+menu bar or window is drawn, and the game takes the screen touches. The
+switch itself is left as it is: after the race ImGui is back. Career and
+Race Selector races keep ImGui. A mode added to `menu_gate` later is covered
+too.
+
+**Where ImGui reads its switch** (byte 0x1fa2ba9, GOT 0x1f6e7a0):
+
+| Reader | What it does with it |
+|---|---|
+| 0x10fa070 (main menu bar, from the frame at 0x1406354) | draws the bar if switch OR second flag; else skips to its end (0x10fa4e0) |
+| 0x10fa53c (per-window begin, 70+ callers) | returns false, so the window isn't drawn, unless switch OR second flag |
+| 0xcd5e6c (touch input handler) | returns before giving the touch to the game while the switch is on |
+| 0x109c72c (hardware-keyboard debug keys) | flips the switch on a key, only when cheats are allowed (`+0x561`, eSports demo only; guard byte 0x1f83df0 = 1) |
+
+The second flag is the byte 0x1fa2ba8 (GOT 0x1f76030), bit 0: the lib has
+no writer for it (`.bss`, only the two reads above), so it stays 0; v3
+gates it anyway. Every game ImGui window found goes through 0x10fa53c: the
+car window 0xb15960 (Racers, Attach Debug Performance), the other windows
+of 0x13b0498, the Tweakables-mode windows 0x14cb278. The only Begin call
+outside it is the RecPack debug popup (0x13f4060), shown only after a gated
+window opened it (store debug info, no car stats).
+
+**The patch:**
+
+| Address | Develified | v2 | v3 |
+|---|---|---|---|
+| `0x10e8dfc`, `0x10e8ab4..` | (v2 table) | (v2 table) | the same as v2 |
+| `0xfecb10..0xfecba0` | dead benchmark-table function | `menu_gate` (first 36 of 41) | `menu_gate`, 36 instructions |
+| `0xfecba0..0xfecbb4` | dead benchmark-table function | `menu_gate` (last 5) | `imgui_orr` 0xfecba0, `imgui_ldrb` 0xfecba8 |
+| `0x10fa0bc` | `08 01 09 2a` `orr w8, w8, w9` | develified | `b9 ca fb 97` `bl 0xfecba0` |
+| `0x10fa584` | `08 01 09 2a` `orr w8, w8, w9` | develified | `87 c9 fb 97` `bl 0xfecba0` |
+| `0xcd5ee8` | `08 01 40 39` `ldrb w8, [x8]` | develified | `30 5b 0c 94` `bl 0xfecba8` |
+
+Code: [tools/asm/rr3_debug_menu_gate_v3.s](../../tools/asm/rr3_debug_menu_gate_v3.s).
+`menu_gate` makes the same checks in the same order as v2 (list above); it
+is 5 instructions shorter because it adds 0x10000 to the game pointer once
+(`add x10, x10, #0x10, lsl #12`) and reads `+0xd88`, `+0xc78`, `+0x13a0`
+from there instead of building each offset with `mov`/`movk`. That frees
+the room for the two entries in v2's own slice (the cave has no other free
+room big enough):
+
+```
+imgui_orr:  orr  w8, w8, w9      // the replaced instruction
+            b    imgui_test
+imgui_ldrb: ldrb w8, [x8]        // the replaced instruction
+imgui_test: cbnz w8, menu_gate   // on: w8 = 1 where allowed, 0 where blocked
+            ret                  // off: w8 = 0, as before
+```
+
+The check runs every frame, at the reads, not at the toggle. The callers
+saved `x30` in their prologues; `menu_gate` uses only `x8`..`x15` and no
+FP registers, and none of the three sites keeps anything in `x9`..`x15`
+across the call (the window begin's `x0`, `x1`, `s0`, `s1`, window id,
+flags and size, are untouched). When ImGui is off, the cost is one `b` and
+one `cbnz`.
+
+**Check:** `tools/tests/rr3_debug_menu_gate_test.py` runs the lib's own
+code for each case of the v2 list: the corner tap (v3 gives v2's result),
+the menu bar's and the window begin's reads (from the GOT loads to the
+branch), and the touch handler from its start. With the switch or the
+second flag on: drawn and touches to ImGui where allowed, hidden and
+touches to the game where blocked; develified and v2 draw in every case.
+
+**What it does not cover:**
+- A `DebugCarPerformance` attached in an allowed race lasts until the next
+  race load, which builds a new performance object (analysis note §4); a
+  Restart without a reload probably keeps it (not checked). Restart keeps
+  the same event and mode, so a career race stays allowed.
+- Tweakables (the other route to `DebugCarPerformance`, 0x14e4574): the
+  pause panel's Toggle Tweakables is blocked by v2 in these races, and the
+  Tweakables menu can't be carried in: every game state change
+  (0x13b6000, which also sets the in-race state `game+0x1c0` that the menu
+  needs) resets it (0x13b6084). The hardware-keyboard debug keys
+  (0x109c72c, keys at `+0x3bc` / `+0x3c0` of its key table) also toggle
+  Tweakables, with no cheats check; whether that handler is ever enabled
+  on a phone (byte `+8` of its key table) was not traced (#1498). Closed
+  in `menu` v4 (below).
+
+## Part `menu` v4: no Tweakables menu in the same races (issue #1498)
+
+Anti-cheat, Tom 2026-12-07 ("gate the Tweakables keyboard route too").
+**Not tested in game.** `menu@v4` is the default since 2026-12-07;
+`--menu-version 3` writes v3.
+
+**Why.** Opening the Tweakables menu attaches a `DebugCarPerformance` to
+the player's car (0x14e4574) and lists its `Override*` stats as
+tweakables. The menu is created by one function, the toggle 0x13bd268,
+which has two callers: the pause panel's Toggle Tweakables (blocked in
+gated races since v2) and the hardware-keyboard debug-key handler
+0x109c72c (0x109d3d8, 0x109d410), which checks no cheats flag. With a
+keyboard on the phone, if that handler is enabled (not traced), a key
+could open Tweakables in a WTT or OMP race.
+
+**What changes.** In every race `menu_gate` blocks, the toggle no longer
+creates the menu, whoever calls it. In career and Race Selector races it
+works as before; closing an open menu (its first branch) is unchanged.
+
+**The toggle** (develified): if a menu is open (`game+0x1800`), reset it
+(close); else, only if the game state `game+0x1c0` is 1 (in a race),
+`new` 0x270 bytes, construct it (0x14e2b60) and store it.
+
+| Address | Develified | v4 |
+|---|---|---|
+| `0x13bd298` | `08 c0 41 b9` `ldr w8, [x0, #0x1c0]` | `ea c5 f0 97` `bl 0xfeea40` |
+| `0xfeea40..0xfeea50` | dead benchmark function (cave 0xfedf4c..0xfeeb98) | `tweak_gate`, 4 instructions |
+| v3's sites | (v3 table) | the same as v3 |
+
+[tools/asm/rr3_debug_menu_tweak_gate.s](../../tools/asm/rr3_debug_menu_tweak_gate.s):
+
+```
+tweak_gate: ldr  w8, [x0, #0x1c0]   // the replaced instruction: game state
+            cmp  w8, #1             // in a race?
+            b.eq menu_gate          // yes: w8 = 1 allowed, 0 blocked
+            ret                     // no: w8 unchanged (not 1: no menu)
+```
+
+The toggle's own `cmp w8, #1` / `b.ne` (0x13bd29c, 0x13bd2a0) then
+creates the menu only for w8 = 1. The toggle saved `x30`; after the call
+it uses only `w8`, `x19` (game+0x1800) and `x20`, so `menu_gate`'s
+`x9`..`x15` are free. The cave's free part starts at 0xfeea40
+(`rr3_patch_sites.py caves`; the cave has no `requires`), within a
+`b.eq` of `menu_gate` (0xfecb10).
+
+**Check:** `tools/tests/rr3_debug_menu_gate_test.py` runs the toggle on the
+game object for every case of the v2 list (operator new, the constructor
+and the reset stubbed): v4 creates the menu in a race only where the
+debug menu is allowed, never out of a race, and closes an open one
+everywhere; develified and v3 create it in every race.
 
 ## Part `nophysfix`: Fix Physics Steps removed (issue #635, #613)
 
@@ -1008,6 +1160,7 @@ From the labels. What each handler does exactly is not traced.
 | Cloudcell › Connect Sandbox / Connect Stage, Change sandbox host name | Point the game at EA's internal servers |
 | Character › Unlock Everything, Unlock + Own Everything, Unlock All Tracks, Give driver levels, Clear money & gold | Change the save |
 | Career › Bypass Locked Series, Win tapped event | Change event progress |
+| Car › ALL ONE CAR, RANDOM OPPONENT CARS | Change every later race's opponents until switched off or the game restarts (bytes `game+0x16ea1` / `+0x16ea2`, not saved): ALL ONE CAR gives every AI car the player's car and stats; RANDOM picks from every car in the data, unreleased ones too (a car that isn't downloaded fails to load). In the limited menu since `trim` v14; from v15 they read `One Car: ON/OFF` and `Random Opp: ON/OFF` (EA's menu shows no value for them) ([ai-difficulty-details.md](ai-difficulty-details.md#trim-v10-to-v15)) |
 
 ---
 

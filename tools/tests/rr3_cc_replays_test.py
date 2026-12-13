@@ -10,7 +10,8 @@ formats are checked against each other.
 - /prr/api/replay/<id>: players with car, position, status and time from
   the settled race; per slot columns t (ms after the launch, from the
   phone's clock, sorted), x, y (dm), h, v (km/h), n, f; lap lines,
-  finishes (own slot only), leaves; an outline from the shortest full lap;
+  finishes (own slot only), leaves; an outline from the shortest full lap
+  (v7.22: a stretch where the car rolled back over the line is no lap);
   max-age=300; an unknown id 404; a malformed id is not public (401);
 - every public race head (match/<id>, matches) carries "replay": the id;
   a race without a replay null;
@@ -22,10 +23,28 @@ formats are checked against each other.
   --replays-cache: a new index loads the summaries from the file and
   reads only new or changed files; a deleted file leaves it; another
   folder's or a broken cache file is ignored (every file read again).
+- v7.23 (#1565 part 3; MP v0.59): MP records a private (invite) room
+  ("private": true in the header) but not a Race Selector (detached) one;
+  CC leaves the private race out of /prr/api/replays and its paging,
+  replay/<id> answers it with "private": true, and its match head carries
+  the id; the --replays-cache summary keeps the flag; a format 1 cache
+  file is ignored (read again).
+- MP v0.60 (#1565, Tom 2026-12-09: club rounds 90 days): MP's retention
+  keeps a club round's file ("round" in the header) of 30 days ago and
+  deletes the public race of that day; CC still lists and serves the
+  round's replay; a club round past --replay-round-days goes too.
+- MP v0.64 (#1565, Tom 2026-12-10): MP records a player's custom room
+  (not a club round) as a private race (header "private": true, no
+  "round"); CC (unchanged) leaves it out of /prr/api/replays, serves it by
+  id and its match head (settled by member ids and launch time, as any
+  race) carries the id. A club round's file as MP writes it ("round" and
+  "private": true, since v0.59) is unlisted and served by id, as before.
+  A session's Practice / Qualy run and a selector room aren't recorded.
 
 Usage: python3 tools/tests/rr3_cc_replays_test.py
 """
 import contextlib
+import gzip
 import io
 import json
 import os
@@ -57,6 +76,161 @@ def finished(week, results, slot=0):
 
 def pos(x, y, node, clk, vx=2560, vy=0, hd=-6, fl=2):
     return struct.pack("<iihhhhhhhBQ", x, y, node, vx, vy, hd, 0, 0, 0, fl, clk)
+
+
+def check_private(d, cfg, names, store, times, friends, launch):
+    """v7.23 / MP v0.59 (#1565 part 3): private rooms' replays, unlisted."""
+    T1 = T0 + 5000
+    server.start_match_reply(cfg, start(8, [(A, 201), (B, 202)]), T1, store=store, member=A)
+    for slot, m in ((0, A), (1, B)):
+        server.finished_match_reply(cfg, finished(8, [(A, 1, 130000, 0), (B, 1, 140000, 0)], slot=slot),
+                                    T1 + 200 + slot, store=store, member=m)
+    prec = store.records[-1]
+    prec["private"] = True              # as settle() marks an invite group's race
+    folder = os.path.join(d, "replays-private")
+    with contextlib.redirect_stdout(io.StringIO()):
+        rep = mp.Replays(folder)
+        srv = mp.Server("game", replays=rep)
+        pub = mp.Room(3, 1001, 1)
+        priv = mp.Room(3, 0, 1)
+        priv.private = True
+        sel = mp.Room(3, 4, 1)                                      # a Race Selector event: detached
+        assert sel.detached and not priv.detached
+        assert srv.replayable(pub) and srv.replayable(priv) and not srv.replayable(sel)
+        rid_pub = rep.start(pub, [("Ann", 483, A), ("Bob", 484, B)], now=100.0, unix=T0 + 30)
+        rep.record(pub, 0xFF, mp.REPLAY_LAUNCH, b"\x01" + struct.pack("<Q", launch), now=110.0)
+        rep.close(pub, "test")
+        rid_priv = rep.start(priv, [("Ann", 483, A), ("Bob", 484, B)], now=200.0, unix=T1 + 30)
+        rep.record(priv, 0xFF, mp.REPLAY_LAUNCH, b"\x01" + struct.pack("<Q", (T1 + 40) * 1000), now=210.0)
+        rep.record(priv, 0, 12, pos(100, 200, 0, (T1 + 40) * 1000 + 208), now=210.2)
+        rep.close(priv, "test")
+    with gzip.open(os.path.join(folder, os.listdir(folder)[0], rid_priv + ".rpl.gz")) as f:
+        head = json.loads(f.readline())
+    assert head["private"] is True and head["format"] == 1, head
+    with gzip.open(os.path.join(folder, os.listdir(folder)[0], rid_pub + ".rpl.gz")) as f:
+        assert "private" not in json.loads(f.readline())       # a public race's header is as before
+    cache = os.path.join(d, "replays-private.json")
+    log = []
+    idx = server.ReplayIndex(folder, log.append, cache_path=cache)
+    server.REPLAYS[0] = idx
+
+    def get(path, query=None):
+        return server.web_answer("GET", path, query or {}, {}, b"", "9.9.9.9", times, friends, T1 + 300,
+                                 store=store, track_names=names, car_names={483: "Car A"})
+
+    # not listed, not counted in the paging
+    data = get("/prr/api/replays")[2]
+    assert [x["id"] for x in data["replays"]] == [rid_pub] and data["next"] is None, data
+    assert get("/prr/api/replays", {"limit": ["1"]})[2]["next"] is None
+    # fetched by id; its match head links it
+    st, _h, r, _i = get(f"/prr/api/replay/{rid_priv}")
+    assert st == 200 and r["private"] is True and r["match"] == prec["id"] and r["slots"]["0"]["x"] == [4], r
+    assert get(f"/prr/api/replay/{rid_pub}")[2]["private"] is False
+    st, _h, m, _i = get(f"/prr/api/match/{prec['id']}")
+    assert st == 200 and m["private"] is True and m["replay"] == rid_priv, m
+    # the cache keeps the flag; a restart from it still leaves the race out
+    with contextlib.redirect_stdout(io.StringIO()):
+        idx.save_cache(force=True)
+        with open(cache) as f:
+            c = json.load(f)
+        assert c["format"] == server.REPLAY_CACHE_FORMAT == 2
+        assert sorted(e["private"] for _m, _s, e in c["files"].values()) == [False, True], c
+        again = server.ReplayIndex(folder, log.append, cache_path=cache)
+        again.background = True                     # nothing read: entries only from the cache
+        assert again.entries[rid_priv]["private"] is True and again.page({})[0] == [again.entries[rid_pub]]
+        # a format 1 cache (CC v7.05-v7.22, no flag) is ignored: every file is read again
+        c["format"] = 1
+        with open(cache, "w") as f:
+            json.dump(c, f)
+        assert server.ReplayIndex(folder, log.append, cache_path=cache).entries == {}
+        assert "is format 1, not 2" in log[-1], log[-1]
+
+
+def check_custom_room(d, cfg, names, store, times, friends):
+    """MP v0.64 (#1565, Tom 2026-12-10): a player's custom room is recorded
+    as a private race and linked from its match head."""
+    T2 = T0 + 9000
+    server.start_match_reply(cfg, start(9, [(A, 201), (B, 202)]), T2, store=store, member=A)
+    for slot, m in ((0, A), (1, B)):
+        server.finished_match_reply(cfg, finished(9, [(A, 1, 130000, 0), (B, 1, 140000, 0)], slot=slot),
+                                    T2 + 200 + slot, store=store, member=m)
+    crec = store.records[-1]
+    crec.update(private=True, room="u-77", room_name="Ann's room", room_private=False)    # as settle() tags it
+    folder = os.path.join(d, "replays-custom")
+    with contextlib.redirect_stdout(io.StringIO()):
+        rep = mp.Replays(folder)
+        srv = mp.Server("game", replays=rep)
+        room = mp.Room(mp.CUSTOM_KIND, 0, 1)                    # as custom_new_room() makes it
+        room.private, room.custom = True, "u-77"
+        assert srv.replayable(room)
+        run = mp.Room(mp.CUSTOM_KIND, 0, 1)
+        run.private, run.custom = True, "s-1"
+        for phase in mp.RUN_KINDS:                              # a session's runs: never
+            run.session_phase = phase
+            assert not srv.replayable(run), phase
+        assert not srv.replayable(mp.Room(3, 4, 1))             # a Race Selector room: never
+        rid = rep.start(room, [("Ann", 483, A), ("Bob", 484, B)], now=300.0, unix=T2 + 30)
+        rep.record(room, 0xFF, mp.REPLAY_LAUNCH, b"\x01" + struct.pack("<Q", (T2 + 40) * 1000), now=310.0)
+        rep.close(room, "test")
+        club = mp.Room(mp.CUSTOM_KIND, 0, 1)                    # a club round, as MP v0.59+ writes it
+        club.private, club.custom = True, "c-1-2-3"
+        rid_club = rep.start(club, [("Ann", 483, A), ("Bob", 484, B)], now=400.0, unix=T2 + 600,
+                             round_id="c-1-2-3")
+        rep.close(club, "test")
+    day = os.path.join(folder, os.listdir(folder)[0])
+    with gzip.open(os.path.join(day, rid + ".rpl.gz")) as f:
+        head = json.loads(f.readline())
+    assert head["private"] is True and "round" not in head, head
+    with gzip.open(os.path.join(day, rid_club + ".rpl.gz")) as f:
+        head = json.loads(f.readline())
+    assert head["private"] is True and head["round"] == "c-1-2-3", head
+    server.REPLAYS[0] = server.ReplayIndex(folder, lambda *_: None)
+
+    def get(path, query=None):
+        return server.web_answer("GET", path, query or {}, {}, b"", "9.9.9.9", times, friends, T2 + 900,
+                                 store=store, track_names=names, car_names={483: "Car A"})
+
+    assert get("/prr/api/replays")[2]["replays"] == []          # neither is listed
+    st, _h, r, _i = get(f"/prr/api/replay/{rid}")
+    assert st == 200 and r["private"] is True and r["match"] == crec["id"], r
+    assert get(f"/prr/api/replay/{rid_club}")[0] == 200
+    st, _h, m, _i = get(f"/prr/api/match/{crec['id']}")
+    assert st == 200 and m["replay"] == rid and m["room"] == "Ann's room", m
+    print("ok: a player's custom room's replay is private: not listed, served by id, linked from its match "
+          "(MP v0.64, #1565)")
+
+
+def check_round_retention(d, names, store, times, friends):
+    """MP v0.60 (#1565): a club round's file outlives --replay-days and CC
+    still serves it."""
+    folder = os.path.join(d, "replays-rounds")
+    now = T0 + 200 * 86400
+    with contextlib.redirect_stdout(io.StringIO()):
+        rep = mp.Replays(folder)
+        rids = {}
+        for key, age, rnd in (("round30", 30, "club-r1"), ("race30", 30, None), ("round100", 100, "club-r0"),
+                              ("race1", 1, None)):
+            room = mp.Room(3, 1001, 1)
+            rids[key] = rep.start(room, [("Ann", 483, A), ("Bob", 484, B)], now=100.0,
+                                  unix=now - age * 86400, round_id=rnd)
+            rep.close(room, "test")
+        assert rep.prune(unix=now) == 2                 # the public race and the round of 100 days ago
+    left = {n[:-len(".rpl.gz")] for day in os.listdir(folder) for n in os.listdir(os.path.join(folder, day))}
+    assert left == {rids["round30"], rids["race1"]}, (left, rids)
+    idx = server.ReplayIndex(folder, lambda *_: None)
+    server.REPLAYS[0] = idx
+
+    def get(path, query=None):
+        return server.web_answer("GET", path, query or {}, {}, b"", "9.9.9.9", times, friends, now,
+                                 store=store, track_names=names, car_names={483: "Car A"})
+
+    listed = [x["id"] for x in get("/prr/api/replays")[2]["replays"]]
+    assert listed == [rids["race1"], rids["round30"]], listed
+    st, _h, r, _i = get(f"/prr/api/replay/{rids['round30']}")
+    assert st == 200 and r["id"] == rids["round30"], (st, r)
+    assert get(f"/prr/api/replay/{rids['race30']}")[0] == 404
+    print("ok: a club round's replay of 30 days ago is kept and served; that day's public race is gone "
+          "(MP v0.60, #1565)")
 
 
 def main():
@@ -131,6 +305,18 @@ def main():
     assert r["left"] == [{"slot": 1, "t": r["left"][0]["t"]}], r["left"]
     assert len(r["outline"]) == 11 and r["outline"][0] == [0, 20], r["outline"]   # the full lap 2: nodes 0..9, 0
     assert str(A) not in json.dumps(r)
+
+    # v7.22: a car that rolls back over the line (9 -> 0 -> 9 -> 0) makes no 2-sample "lap"
+    def car(nodes, step=1000):
+        return {"t": [i * step for i in range(len(nodes))], "n": nodes,
+                "x": list(range(len(nodes))), "y": [0] * len(nodes)}
+    lap = list(range(10))
+    wobble = car(lap + [0, 9, 0] + lap[1:] + [0])                     # its 0, 9, 0 took 2 s
+    steady = car(lap + lap + [0], step=900)                           # laps of 9 s
+    out = server.ReplayIndex.outline({"0": wobble, "1": steady})
+    assert len(out) == 11 and out[0] == [10, 0], out                  # steady's lap 2, not wobble's 0, 9, 0
+    out = server.ReplayIndex.outline({"0": wobble})
+    assert len(out) == 11 and out[0] == [12, 0], out                  # wobble's own full lap after the roll-back
 
     # race heads carry the replay id
     st, _h, m, _i = get(f"/prr/api/match/{rec['id']}")
@@ -227,6 +413,10 @@ def main():
     assert server.ReplayIndex(folder, log.append, cache_path=cache).entries == {}
     assert any("not read" in x for x in log), log[-3:]
     assert threading.active_count() >= 2
+
+    check_private(d, cfg, names, store, times, friends, launch)
+    check_round_retention(d, names, store, times, friends)
+    check_custom_room(d, cfg, names, store, times, friends)
 
     # --replays off
     server.REPLAYS[0] = server.ReplayIndex(None)

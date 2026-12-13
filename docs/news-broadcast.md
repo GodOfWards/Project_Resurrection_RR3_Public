@@ -155,6 +155,13 @@ than `--news-poll-hold-s` (120 s) ago keeps its id instead of popping up
 again. Older builds keep the old order. Details:
 [details/custom-rooms-details.md](details/custom-rooms-details.md) §4.
 
+**Since v7.27 (#1585)**, `--news-poll-ios-build N` does the same for
+iPhones: an iPhone on `PRR iNN` with NN at or above N (the iOS port,
+`ios/tools/rr3_ios_news_poll.py`) gets the news-poll order and kept ids,
+and the site's room Join tells it to close the browser. 0 (the default) =
+none: iPhones keep the old order. Set it to the first iOS build that
+carries `news-poll@v1`.
+
 v6.32–v6.51, for the record: an invited friend's "X invited you to race" popup carries the invite's
 `rr3://MultiplayerInvite/…` link as its `url`. On a build with
 `rrtv-link@v1`, VIEW CONTENT hands it to Android, which gives it straight

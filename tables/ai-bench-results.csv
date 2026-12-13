@@ -1,0 +1,164 @@
+group,car_id,car,stock_pr,track,laps,ai_cars,mean_best_lap_ms,sd_ms,min_ms,max_ms,bench,build,date,file
+PRR_GT3_2018_19,319,Lamborghini Huracán GT3,65.22,Daytona Road Course,3,42,95999,19,95958,96042,ai-bench@v4,b64-alpha d6f291e2,2026-12-05,ai_bench_PRR_GT3_2018_19.csv
+PRR_GT3_2018_19,320,Acura NSX GT3,65.20,Daytona Road Course,3,42,96734,20,96683,96762,ai-bench@v4,b64-alpha d6f291e2,2026-12-05,ai_bench_2026-12-05_488-v3_nsx-v4.csv
+PRR_GT3_2018_19,321,Ferrari 488 GT3,65.20,Daytona Road Course,3,42,96430,17,96390,96476,ai-bench@v4,b64-alpha d6f291e2,2026-12-05,ai_bench_PRR_GT3_2018_19.csv
+PRR_GT3_2018_19,322,BMW M6 GT3,65.21,Daytona Road Course,3,42,96836,18,96794,96892,ai-bench@v4,b64-alpha d6f291e2,2026-12-05,ai_bench_PRR_GT3_2018_19.csv
+PRR_GT3_2018_19,376,Porsche 911 GT3 R,65.30,Daytona Road Course,3,42,96089,17,96051,96122,ai-bench@v4,b64-alpha d6f291e2,2026-12-05,ai_bench_PRR_GT3_2018_19.csv
+PRR_GT3_2018_19,377,McLaren 720S GT3,65.40,Daytona Road Course,3,42,95592,19,95550,95622,ai-bench@v4,b64-alpha d6f291e2,2026-12-05,ai_bench_PRR_GT3_2018_19.csv
+PRR_GT3_2018_19,414,Bentley Continental GT3,65.40,Daytona Road Course,3,42,95365,20,95307,95405,ai-bench@v4,b64-alpha d6f291e2,2026-12-05,ai_bench_PRR_GT3_2018_19.csv
+PRR_GT3_2018_19 (outside: M4),483,BMW M4 GT3,66.85,Daytona Road Course,3,42,95953,16,95921,95978,ai-bench@v4,b64-alpha d6f291e2,2026-12-05,ai_bench_PRR_GT3_2018_19_M4.csv
+PRR_GT3_2018_19,319,Lamborghini Huracán GT3,65.22,Laguna Seca,3,21,73807,20,73764,73846,ai-bench@v4,b64-alpha d6f291e2,2026-12-05,ai_bench_PRR_GT3_2018_19_LagunaSeca.csv
+PRR_GT3_2018_19,320,Acura NSX GT3,65.20,Laguna Seca,3,21,73850,28,73792,73895,ai-bench@v4,b64-alpha d6f291e2,2026-12-05,ai_bench_PRR_GT3_2018_19_LagunaSeca.csv
+PRR_GT3_2018_19,321,Ferrari 488 GT3,65.20,Laguna Seca,3,21,73829,24,73781,73866,ai-bench@v4,b64-alpha d6f291e2,2026-12-05,ai_bench_PRR_GT3_2018_19_LagunaSeca.csv
+PRR_GT3_2018_19,322,BMW M6 GT3,65.21,Laguna Seca,3,21,73823,14,73803,73855,ai-bench@v4,b64-alpha d6f291e2,2026-12-05,ai_bench_PRR_GT3_2018_19_LagunaSeca.csv
+PRR_GT3_2018_19,376,Porsche 911 GT3 R,65.30,Laguna Seca,3,21,73498,13,73472,73523,ai-bench@v4,b64-alpha d6f291e2,2026-12-05,ai_bench_PRR_GT3_2018_19_LagunaSeca.csv
+PRR_GT3_2018_19,377,McLaren 720S GT3,65.40,Laguna Seca,3,21,73735,20,73698,73774,ai-bench@v4,b64-alpha d6f291e2,2026-12-05,ai_bench_PRR_GT3_2018_19_LagunaSeca.csv
+PRR_GT3_2018_19,414,Bentley Continental GT3,65.40,Laguna Seca,3,21,73131,22,73092,73178,ai-bench@v4,b64-alpha d6f291e2,2026-12-05,ai_bench_PRR_GT3_2018_19_LagunaSeca.csv
+PRR_GT3_2018_19 (outside: M4),483,BMW M4 GT3,66.85,Laguna Seca,3,21,73238,21,73177,73265,ai-bench@v4,b64-alpha d6f291e2,2026-12-05,ai_bench_PRR_GT3_2018_19_LagunaSeca.csv
+PRR_GT3_2018_19,319,Lamborghini Huracán GT3,65.22,Silverstone GP,3,21,104608,21,104560,104654,ai-bench@v4,b64-alpha d6f291e2,2026-12-06,ai_bench_PRR_GT3_2018_19_SilverstoneGP.csv
+PRR_GT3_2018_19,320,Acura NSX GT3,65.20,Silverstone GP,3,21,104833,25,104785,104883,ai-bench@v4,b64-alpha d6f291e2,2026-12-06,ai_bench_PRR_GT3_2018_19_SilverstoneGP.csv
+PRR_GT3_2018_19,321,Ferrari 488 GT3,65.20,Silverstone GP,3,21,104709,18,104679,104736,ai-bench@v4,b64-alpha d6f291e2,2026-12-06,ai_bench_PRR_GT3_2018_19_SilverstoneGP.csv
+PRR_GT3_2018_19,322,BMW M6 GT3,65.21,Silverstone GP,3,21,104877,15,104846,104905,ai-bench@v4,b64-alpha d6f291e2,2026-12-06,ai_bench_PRR_GT3_2018_19_SilverstoneGP.csv
+PRR_GT3_2018_19,376,Porsche 911 GT3 R,65.30,Silverstone GP,3,21,104150,20,104108,104188,ai-bench@v4,b64-alpha d6f291e2,2026-12-06,ai_bench_PRR_GT3_2018_19_SilverstoneGP.csv
+PRR_GT3_2018_19,377,McLaren 720S GT3,65.40,Silverstone GP,3,21,104312,17,104284,104348,ai-bench@v4,b64-alpha d6f291e2,2026-12-06,ai_bench_PRR_GT3_2018_19_SilverstoneGP.csv
+PRR_GT3_2018_19,414,Bentley Continental GT3,65.40,Silverstone GP,3,21,103513,22,103484,103553,ai-bench@v4,b64-alpha d6f291e2,2026-12-06,ai_bench_PRR_GT3_2018_19_SilverstoneGP.csv
+PRR_GT3_2018_19 (outside: M4),483,BMW M4 GT3,66.85,Silverstone GP,3,21,103802,18,103759,103833,ai-bench@v4,b64-alpha d6f291e2,2026-12-06,ai_bench_PRR_GT3_2018_19_SilverstoneGP.csv
+PRR_GT3_2018_22,319,Lamborghini Huracán GT3,65.22,Daytona Road Course,3,42,95984,25,95944,96035,ai-bench@v5 pool,b64-alpha d2b60e0a,2026-12-06,ai_bench_PRR_GT3_2018_22_Daytona_run2.csv
+PRR_GT3_2018_22,321,Ferrari 488 GT3,65.20,Daytona Road Course,3,42,96422,22,96384,96456,ai-bench@v5 pool,b64-alpha d2b60e0a,2026-12-06,ai_bench_PRR_GT3_2018_22_Daytona_run2.csv
+PRR_GT3_2018_22,376,Porsche 911 GT3 R,65.30,Daytona Road Course,3,42,96104,23,96059,96131,ai-bench@v5 pool,b64-alpha d2b60e0a,2026-12-06,ai_bench_PRR_GT3_2018_22_Daytona_run2.csv
+PRR_GT3_2018_22,377,McLaren 720S GT3,65.40,Daytona Road Course,3,42,95583,30,95533,95629,ai-bench@v5 pool,b64-alpha d2b60e0a,2026-12-06,ai_bench_PRR_GT3_2018_22_Daytona_run2.csv
+PRR_GT3_2018_22,483,BMW M4 GT3,66.85,Daytona Road Course,3,42,95946,25,95912,95985,ai-bench@v5 pool,b64-alpha d2b60e0a,2026-12-06,ai_bench_PRR_GT3_2018_22_Daytona_run2.csv
+PRR_GT3_2018_22,319,Lamborghini Huracán GT3,65.22,Interlagos,3,27,81949,20,81927,81976,ai-bench@v5 pool,b64-alpha d2b60e0a,2026-12-06,ai_bench_PRR_GT3_2018_22_Interlagos_run2.csv
+PRR_GT3_2018_22 (outside: NSX),320,Acura NSX GT3,65.20,Interlagos,3,27,82115,15,82096,82132,ai-bench@v5 pool,b64-alpha d2b60e0a,2026-12-06,ai_bench_PRR_GT3_2018_22_Interlagos_run2.csv
+PRR_GT3_2018_22,321,Ferrari 488 GT3,65.20,Interlagos,3,27,82121,18,82096,82146,ai-bench@v5 pool,b64-alpha d2b60e0a,2026-12-06,ai_bench_PRR_GT3_2018_22_Interlagos_run2.csv
+PRR_GT3_2018_22,376,Porsche 911 GT3 R,65.30,Interlagos,3,27,81748,10,81741,81765,ai-bench@v5 pool,b64-alpha d2b60e0a,2026-12-06,ai_bench_PRR_GT3_2018_22_Interlagos_run2.csv
+PRR_GT3_2018_22,377,McLaren 720S GT3,65.40,Interlagos,3,27,81772,8,81768,81785,ai-bench@v5 pool,b64-alpha d2b60e0a,2026-12-06,ai_bench_PRR_GT3_2018_22_Interlagos_run2.csv
+PRR_GT3_2018_22,483,BMW M4 GT3,66.85,Interlagos,3,27,81504,57,81457,81577,ai-bench@v5 pool,b64-alpha d2b60e0a,2026-12-06,ai_bench_PRR_GT3_2018_22_Interlagos_run2.csv
+PRR_GT3_2018_22,319,Lamborghini Huracán GT3,65.22,Interlagos,3,27,81956,8,81950,81968,ai-bench@v5 pool,b64-alpha d2b60e0a,2026-12-06,ai_bench_PRR_GT3_2018_22_Interlagos_run3.csv
+PRR_GT3_2018_22 (outside: NSX),320,Acura NSX GT3,65.20,Interlagos,3,27,82108,14,82092,82126,ai-bench@v5 pool,b64-alpha d2b60e0a,2026-12-06,ai_bench_PRR_GT3_2018_22_Interlagos_run3.csv
+PRR_GT3_2018_22,321,Ferrari 488 GT3,65.20,Interlagos,3,27,82109,25,82083,82144,ai-bench@v5 pool,b64-alpha d2b60e0a,2026-12-06,ai_bench_PRR_GT3_2018_22_Interlagos_run3.csv
+PRR_GT3_2018_22,376,Porsche 911 GT3 R,65.30,Interlagos,3,27,81733,22,81705,81754,ai-bench@v5 pool,b64-alpha d2b60e0a,2026-12-06,ai_bench_PRR_GT3_2018_22_Interlagos_run3.csv
+PRR_GT3_2018_22,377,McLaren 720S GT3,65.40,Interlagos,3,27,81799,7,81793,81808,ai-bench@v5 pool,b64-alpha d2b60e0a,2026-12-06,ai_bench_PRR_GT3_2018_22_Interlagos_run3.csv
+PRR_GT3_2018_22,483,BMW M4 GT3,66.85,Interlagos,3,27,81494,4,81491,81499,ai-bench@v5 pool,b64-alpha d2b60e0a,2026-12-06,ai_bench_PRR_GT3_2018_22_Interlagos_run3.csv
+PRR_GT3_2018_22,319,Lamborghini Huracán GT3,65.22,Bathurst,3,21,109430,17,109409,109451,ai-bench@v5 pool,b64-alpha d2b60e0a,2026-12-06,ai_bench_PRR_GT3_2018_22_Bathurst.csv
+PRR_GT3_2018_22 (outside: NSX),320,Acura NSX GT3,65.20,Bathurst,3,21,109937,38,109895,109969,ai-bench@v5 pool,b64-alpha d2b60e0a,2026-12-06,ai_bench_PRR_GT3_2018_22_Bathurst.csv
+PRR_GT3_2018_22,321,Ferrari 488 GT3,65.20,Bathurst,3,21,109739,10,109730,109753,ai-bench@v5 pool,b64-alpha d2b60e0a,2026-12-06,ai_bench_PRR_GT3_2018_22_Bathurst.csv
+PRR_GT3_2018_22,376,Porsche 911 GT3 R,65.30,Bathurst,3,21,109377,31,109341,109413,ai-bench@v5 pool,b64-alpha d2b60e0a,2026-12-06,ai_bench_PRR_GT3_2018_22_Bathurst.csv
+PRR_GT3_2018_22,377,McLaren 720S GT3,65.40,Bathurst,3,21,109110,19,109094,109131,ai-bench@v5 pool,b64-alpha d2b60e0a,2026-12-06,ai_bench_PRR_GT3_2018_22_Bathurst.csv
+PRR_GT3_2018_22,483,BMW M4 GT3,66.85,Bathurst,3,21,109202,38,109162,109238,ai-bench@v5 pool,b64-alpha d2b60e0a,2026-12-06,ai_bench_PRR_GT3_2018_22_Bathurst.csv
+PRR_GT4_2018_19,333,Porsche 718 Cayman GT4 Clubsport,48.41,Bathurst,3,21,116603,6,116596,116608,ai-bench@v5 pool,b64-alpha d2b60e0a,2026-12-06,ai_bench_PRR_GT4_2018_19_Bathurst.csv
+PRR_GT4_2018_19,334,Aston Martin Vantage GT4,48.55,Bathurst,3,21,116277,17,116257,116290,ai-bench@v5 pool,b64-alpha d2b60e0a,2026-12-06,ai_bench_PRR_GT4_2018_19_Bathurst.csv
+PRR_GT4_2018_19,335,Chevrolet Camaro GT4R,48.70,Bathurst,3,21,116577,7,116572,116585,ai-bench@v5 pool,b64-alpha d2b60e0a,2026-12-06,ai_bench_PRR_GT4_2018_19_Bathurst.csv
+PRR_GT4_2018_19,336,Mercedes AMG GT4,48.32,Bathurst,3,21,116631,21,116612,116653,ai-bench@v5 pool,b64-alpha d2b60e0a,2026-12-06,ai_bench_PRR_GT4_2018_19_Bathurst.csv
+PRR_GT4_2018_19,337,Audi R8 LMS GT4,48.55,Bathurst,3,21,116628,17,116614,116647,ai-bench@v5 pool,b64-alpha d2b60e0a,2026-12-06,ai_bench_PRR_GT4_2018_19_Bathurst.csv
+PRR_GT4_2018_19,369,BMW M4 GT4,48.67,Bathurst,3,21,115819,18,115806,115839,ai-bench@v5 pool,b64-alpha d2b60e0a,2026-12-06,ai_bench_PRR_GT4_2018_19_Bathurst.csv
+PRR_GT4_2018_19 (outside: Z GT4),591,Nissan Z GT4,49.47,Bathurst,3,21,113047,23,113028,113072,ai-bench@v5 pool,b64-alpha d2b60e0a,2026-12-06,ai_bench_PRR_GT4_2018_19_Bathurst.csv
+PRR_GT4_2018_19,333,Porsche 718 Cayman GT4 Clubsport,48.41,Interlagos,3,27,86335,27,86306,86360,ai-bench@v5 pool,b64-alpha d2b60e0a,2026-12-06,ai_bench_PRR_GT4_2018_19_Interlagos.csv
+PRR_GT4_2018_19,334,Aston Martin Vantage GT4,48.55,Interlagos,3,27,86197,19,86181,86223,ai-bench@v5 pool,b64-alpha d2b60e0a,2026-12-06,ai_bench_PRR_GT4_2018_19_Interlagos.csv
+PRR_GT4_2018_19,335,Chevrolet Camaro GT4R,48.70,Interlagos,3,27,86152,45,86092,86192,ai-bench@v5 pool,b64-alpha d2b60e0a,2026-12-06,ai_bench_PRR_GT4_2018_19_Interlagos.csv
+PRR_GT4_2018_19,336,Mercedes AMG GT4,48.32,Interlagos,3,27,86439,43,86394,86488,ai-bench@v5 pool,b64-alpha d2b60e0a,2026-12-06,ai_bench_PRR_GT4_2018_19_Interlagos.csv
+PRR_GT4_2018_19,337,Audi R8 LMS GT4,48.55,Interlagos,3,27,86252,35,86215,86299,ai-bench@v5 pool,b64-alpha d2b60e0a,2026-12-06,ai_bench_PRR_GT4_2018_19_Interlagos.csv
+PRR_GT4_2018_19,369,BMW M4 GT4,48.67,Interlagos,3,27,85871,19,85857,85898,ai-bench@v5 pool,b64-alpha d2b60e0a,2026-12-06,ai_bench_PRR_GT4_2018_19_Interlagos.csv
+PRR_GT4_2018_19 (outside: Z GT4),591,Nissan Z GT4,49.47,Interlagos,3,27,84481,34,84442,84502,ai-bench@v5 pool,b64-alpha d2b60e0a,2026-12-06,ai_bench_PRR_GT4_2018_19_Interlagos.csv
+PRR_GT4_2018_19,333,Porsche 718 Cayman GT4 Clubsport,48.41,Laguna Seca,3,21,77805,35,77767,77837,ai-bench@v5 pool,b64-alpha d2b60e0a,2026-12-06,ai_bench_PRR_GT4_2018_19_LagunaSeca.csv
+PRR_GT4_2018_19,334,Aston Martin Vantage GT4,48.55,Laguna Seca,3,21,77530,12,77516,77537,ai-bench@v5 pool,b64-alpha d2b60e0a,2026-12-06,ai_bench_PRR_GT4_2018_19_LagunaSeca.csv
+PRR_GT4_2018_19,335,Chevrolet Camaro GT4R,48.70,Laguna Seca,3,21,77413,14,77397,77423,ai-bench@v5 pool,b64-alpha d2b60e0a,2026-12-06,ai_bench_PRR_GT4_2018_19_LagunaSeca.csv
+PRR_GT4_2018_19,336,Mercedes AMG GT4,48.32,Laguna Seca,3,21,78005,27,77977,78030,ai-bench@v5 pool,b64-alpha d2b60e0a,2026-12-06,ai_bench_PRR_GT4_2018_19_LagunaSeca.csv
+PRR_GT4_2018_19,337,Audi R8 LMS GT4,48.55,Laguna Seca,3,21,77541,21,77521,77563,ai-bench@v5 pool,b64-alpha d2b60e0a,2026-12-06,ai_bench_PRR_GT4_2018_19_LagunaSeca.csv
+PRR_GT4_2018_19,369,BMW M4 GT4,48.67,Laguna Seca,3,21,77391,26,77361,77407,ai-bench@v5 pool,b64-alpha d2b60e0a,2026-12-06,ai_bench_PRR_GT4_2018_19_LagunaSeca.csv
+PRR_GT4_2018_19 (outside: Z GT4),591,Nissan Z GT4,49.47,Laguna Seca,3,21,77150,39,77124,77195,ai-bench@v5 pool,b64-alpha d2b60e0a,2026-12-06,ai_bench_PRR_GT4_2018_19_LagunaSeca.csv
+PRR_GT4_2018_19,333,Porsche 718 Cayman GT4 Clubsport,48.41,Silverstone GP,3,21,110678,9,110670,110687,ai-bench@v5 pool,b64-alpha d2b60e0a,2026-12-06,ai_bench_PRR_GT4_2018_19_SilverstoneGP.csv
+PRR_GT4_2018_19,334,Aston Martin Vantage GT4,48.55,Silverstone GP,3,21,110472,20,110451,110490,ai-bench@v5 pool,b64-alpha d2b60e0a,2026-12-06,ai_bench_PRR_GT4_2018_19_SilverstoneGP.csv
+PRR_GT4_2018_19,335,Chevrolet Camaro GT4R,48.70,Silverstone GP,3,21,110470,22,110445,110485,ai-bench@v5 pool,b64-alpha d2b60e0a,2026-12-06,ai_bench_PRR_GT4_2018_19_SilverstoneGP.csv
+PRR_GT4_2018_19,336,Mercedes AMG GT4,48.32,Silverstone GP,3,21,110967,29,110942,110999,ai-bench@v5 pool,b64-alpha d2b60e0a,2026-12-06,ai_bench_PRR_GT4_2018_19_SilverstoneGP.csv
+PRR_GT4_2018_19,337,Audi R8 LMS GT4,48.55,Silverstone GP,3,21,110510,24,110483,110530,ai-bench@v5 pool,b64-alpha d2b60e0a,2026-12-06,ai_bench_PRR_GT4_2018_19_SilverstoneGP.csv
+PRR_GT4_2018_19,369,BMW M4 GT4,48.67,Silverstone GP,3,21,110089,18,110071,110106,ai-bench@v5 pool,b64-alpha d2b60e0a,2026-12-06,ai_bench_PRR_GT4_2018_19_SilverstoneGP.csv
+PRR_GT4_2018_19 (outside: Z GT4),591,Nissan Z GT4,49.47,Silverstone GP,3,21,108741,32,108708,108771,ai-bench@v5 pool,b64-alpha d2b60e0a,2026-12-06,ai_bench_PRR_GT4_2018_19_SilverstoneGP.csv
+PRR_GTE_2016_18,214,Ford GT Le Mans,77.91,Silverstone GP,3,21,97846,37,97809,97895,ai-bench@v5 pool,b64-alpha d2b60e0a,2026-12-06,ai_bench_PRR_GTE_2016_18_SilverstoneGP.csv
+PRR_GTE_2016_18,215,Ferrari 488 GTE,77.96,Silverstone GP,3,21,97552,21,97521,97566,ai-bench@v5 pool,b64-alpha d2b60e0a,2026-12-06,ai_bench_PRR_GTE_2016_18_SilverstoneGP.csv
+PRR_GTE_2016_18,251,Porsche 911 RSR,78.17,Silverstone GP,3,21,96672,26,96641,96712,ai-bench@v5 pool,b64-alpha d2b60e0a,2026-12-06,ai_bench_PRR_GTE_2016_18_SilverstoneGP.csv
+PRR_GTE_2016_18,265,Aston Martin Vantage GTE,78.17,Silverstone GP,3,21,97092,20,97061,97103,ai-bench@v5 pool,b64-alpha d2b60e0a,2026-12-06,ai_bench_PRR_GTE_2016_18_SilverstoneGP.csv
+PRR_GTE_2016_18,299,BMW M8 GTE,78.25,Silverstone GP,3,21,97860,16,97835,97869,ai-bench@v5 pool,b64-alpha d2b60e0a,2026-12-06,ai_bench_PRR_GTE_2016_18_SilverstoneGP.csv
+PRR_GTE_2016_18,214,Ford GT Le Mans,77.91,Bathurst,3,42,101385,28,101331,101428,ai-bench@v5 pool,b64-alpha d2b60e0a,2026-12-06,ai_bench_PRR_GTE_2016_18_Bathurst.csv
+PRR_GTE_2016_18,215,Ferrari 488 GTE,77.96,Bathurst,3,42,101057,39,100985,101100,ai-bench@v5 pool,b64-alpha d2b60e0a,2026-12-06,ai_bench_PRR_GTE_2016_18_Bathurst.csv
+PRR_GTE_2016_18,251,Porsche 911 RSR,78.17,Bathurst,3,42,100602,39,100516,100667,ai-bench@v5 pool,b64-alpha d2b60e0a,2026-12-06,ai_bench_PRR_GTE_2016_18_Bathurst.csv
+PRR_GTE_2016_18,265,Aston Martin Vantage GTE,78.17,Bathurst,3,42,101178,11,101165,101194,ai-bench@v5 pool,b64-alpha d2b60e0a,2026-12-06,ai_bench_PRR_GTE_2016_18_Bathurst.csv
+PRR_GTE_2016_18,299,BMW M8 GTE,78.25,Bathurst,3,42,102032,32,101983,102070,ai-bench@v5 pool,b64-alpha d2b60e0a,2026-12-06,ai_bench_PRR_GTE_2016_18_Bathurst.csv
+PRR_GTE_2016_18,214,Ford GT Le Mans,77.91,Daytona Road Course,3,42,88334,11,88319,88355,ai-bench@v5 pool,b64-alpha d2b60e0a,2026-12-06,ai_bench_PRR_GTE_2016_18_Daytona.csv
+PRR_GTE_2016_18,215,Ferrari 488 GTE,77.96,Daytona Road Course,3,42,87841,19,87816,87866,ai-bench@v5 pool,b64-alpha d2b60e0a,2026-12-06,ai_bench_PRR_GTE_2016_18_Daytona.csv
+PRR_GTE_2016_18,251,Porsche 911 RSR,78.17,Daytona Road Course,3,42,87831,6,87821,87840,ai-bench@v5 pool,b64-alpha d2b60e0a,2026-12-06,ai_bench_PRR_GTE_2016_18_Daytona.csv
+PRR_GTE_2016_18,265,Aston Martin Vantage GTE,78.17,Daytona Road Course,3,42,88429,25,88394,88451,ai-bench@v5 pool,b64-alpha d2b60e0a,2026-12-06,ai_bench_PRR_GTE_2016_18_Daytona.csv
+PRR_GTE_2016_18,299,BMW M8 GTE,78.25,Daytona Road Course,3,42,89663,15,89643,89683,ai-bench@v5 pool,b64-alpha d2b60e0a,2026-12-06,ai_bench_PRR_GTE_2016_18_Daytona.csv
+PRR_MC_GT4_LMP3,333,Porsche 718 Cayman GT4 Clubsport,48.41,Daytona Road Course,8,42,101726,29,101681,101760,ai-bench@v5 pool,b64-alpha d2b60e0a,2026-12-06,ai_bench_PRR_MC_GT4_LMP3_Daytona.csv
+PRR_MC_GT4_LMP3,334,Aston Martin Vantage GT4,48.55,Daytona Road Course,8,42,101676,29,101636,101712,ai-bench@v5 pool,b64-alpha d2b60e0a,2026-12-06,ai_bench_PRR_MC_GT4_LMP3_Daytona.csv
+PRR_MC_GT4_LMP3,335,Chevrolet Camaro GT4R,48.70,Daytona Road Course,8,42,102116,8,102105,102127,ai-bench@v5 pool,b64-alpha d2b60e0a,2026-12-06,ai_bench_PRR_MC_GT4_LMP3_Daytona.csv
+PRR_MC_GT4_LMP3,336,Mercedes AMG GT4,48.32,Daytona Road Course,8,42,101758,25,101725,101793,ai-bench@v5 pool,b64-alpha d2b60e0a,2026-12-06,ai_bench_PRR_MC_GT4_LMP3_Daytona.csv
+PRR_MC_GT4_LMP3,337,Audi R8 LMS GT4,48.55,Daytona Road Course,8,42,101999,22,101961,102012,ai-bench@v5 pool,b64-alpha d2b60e0a,2026-12-06,ai_bench_PRR_MC_GT4_LMP3_Daytona.csv
+PRR_MC_GT4_LMP3,369,BMW M4 GT4,48.67,Daytona Road Course,8,42,101047,9,101034,101057,ai-bench@v5 pool,b64-alpha d2b60e0a,2026-12-06,ai_bench_PRR_MC_GT4_LMP3_Daytona.csv
+PRR_MC_GT4_LMP3,598,Duqueine D08 LMP3,78.46,Daytona Road Course,8,42,94458,16,94438,94478,ai-bench@v5 pool,b64-alpha d2b60e0a,2026-12-06,ai_bench_PRR_MC_GT4_LMP3_Daytona.csv
+PRR_MC_GT4_LMP3,603,Ligier JS P320,78.83,Daytona Road Course,8,42,94654,13,94638,94669,ai-bench@v5 pool,b64-alpha d2b60e0a,2026-12-06,ai_bench_PRR_MC_GT4_LMP3_Daytona.csv
+PRR_MC_GT4_LMP3,598,Duqueine D08 LMP3,78.46,Interlagos,3,42,80391,12,80374,80407,ai-bench@v5 pool,b64-alpha d2b60e0a,2026-12-07,ai_bench_2026-12-07_dec8-week.csv
+PRR_MC_GT4_LMP3,603,Ligier JS P320,78.83,Interlagos,3,42,80607,19,80580,80633,ai-bench@v5 pool,b64-alpha d2b60e0a,2026-12-07,ai_bench_2026-12-07_dec8-week.csv
+PRR_MC_GT4_LMP3,369,BMW M4 GT4,48.67,Interlagos,3,42,85832,6,85827,85840,ai-bench@v5 pool,b64-alpha d2b60e0a,2026-12-07,ai_bench_2026-12-07_dec8-week.csv
+PRR_MC_GT4_LMP3,334,Aston Martin Vantage GT4,48.55,Interlagos,3,42,86148,33,86107,86189,ai-bench@v5 pool,b64-alpha d2b60e0a,2026-12-07,ai_bench_2026-12-07_dec8-week.csv
+PRR_MC_GT4_LMP3,335,Chevrolet Camaro GT4R,48.70,Interlagos,3,42,86161,11,86151,86176,ai-bench@v5 pool,b64-alpha d2b60e0a,2026-12-07,ai_bench_2026-12-07_dec8-week.csv
+PRR_MC_GT4_LMP3,337,Audi R8 LMS GT4,48.55,Interlagos,3,42,86254,20,86232,86281,ai-bench@v5 pool,b64-alpha d2b60e0a,2026-12-07,ai_bench_2026-12-07_dec8-week.csv
+PRR_MC_GT4_LMP3,333,Porsche 718 Cayman GT4 Clubsport,48.41,Interlagos,3,42,86325,28,86289,86364,ai-bench@v5 pool,b64-alpha d2b60e0a,2026-12-07,ai_bench_2026-12-07_dec8-week.csv
+PRR_MC_GT4_LMP3,336,Mercedes AMG GT4,48.32,Interlagos,3,42,86422,38,86370,86463,ai-bench@v5 pool,b64-alpha d2b60e0a,2026-12-07,ai_bench_2026-12-07_dec8-week.csv
+PRR_MC_GT4_LMP3,598,Duqueine D08 LMP3,78.46,Nurburgring GP (dawn),3,21,101581,9,101568,101590,ai-bench@v5 pool,b64-alpha d2b60e0a,2026-12-07,ai_bench_2026-12-07_dec8-week.csv
+PRR_MC_GT4_LMP3,603,Ligier JS P320,78.83,Nurburgring GP (dawn),3,21,101800,39,101750,101845,ai-bench@v5 pool,b64-alpha d2b60e0a,2026-12-07,ai_bench_2026-12-07_dec8-week.csv
+PRR_MC_GT4_LMP3,369,BMW M4 GT4,48.67,Nurburgring GP (dawn),3,21,108477,17,108460,108494,ai-bench@v5 pool,b64-alpha d2b60e0a,2026-12-07,ai_bench_2026-12-07_dec8-week.csv
+PRR_MC_GT4_LMP3,335,Chevrolet Camaro GT4R,48.70,Nurburgring GP (dawn),3,21,108732,12,108720,108743,ai-bench@v5 pool,b64-alpha d2b60e0a,2026-12-07,ai_bench_2026-12-07_dec8-week.csv
+PRR_MC_GT4_LMP3,334,Aston Martin Vantage GT4,48.55,Nurburgring GP (dawn),3,21,108770,7,108760,108777,ai-bench@v5 pool,b64-alpha d2b60e0a,2026-12-07,ai_bench_2026-12-07_dec8-week.csv
+PRR_MC_GT4_LMP3,337,Audi R8 LMS GT4,48.55,Nurburgring GP (dawn),3,21,108913,7,108906,108920,ai-bench@v5 pool,b64-alpha d2b60e0a,2026-12-07,ai_bench_2026-12-07_dec8-week.csv
+PRR_MC_GT4_LMP3,333,Porsche 718 Cayman GT4 Clubsport,48.41,Nurburgring GP (dawn),3,21,109113,10,109100,109125,ai-bench@v5 pool,b64-alpha d2b60e0a,2026-12-07,ai_bench_2026-12-07_dec8-week.csv
+PRR_MC_GT4_LMP3,336,Mercedes AMG GT4,48.32,Nurburgring GP (dawn),3,21,109309,8,109301,109319,ai-bench@v5 pool,b64-alpha d2b60e0a,2026-12-07,ai_bench_2026-12-07_dec8-week.csv
+PRR_MC_GT4_LMP3,598,Duqueine D08 LMP3,78.46,Daytona Road Course (night),3,42,94475,21,94457,94520,ai-bench@v5 pool,b64-alpha d2b60e0a,2026-12-07,ai_bench_2026-12-07_dec8-week.csv
+PRR_MC_GT4_LMP3,603,Ligier JS P320,78.83,Daytona Road Course (night),3,42,94656,23,94612,94683,ai-bench@v5 pool,b64-alpha d2b60e0a,2026-12-07,ai_bench_2026-12-07_dec8-week.csv
+PRR_MC_GT4_LMP3,369,BMW M4 GT4,48.67,Daytona Road Course (night),3,42,101048,13,101027,101062,ai-bench@v5 pool,b64-alpha d2b60e0a,2026-12-07,ai_bench_2026-12-07_dec8-week.csv
+PRR_MC_GT4_LMP3,334,Aston Martin Vantage GT4,48.55,Daytona Road Course (night),3,42,101710,16,101680,101724,ai-bench@v5 pool,b64-alpha d2b60e0a,2026-12-07,ai_bench_2026-12-07_dec8-week.csv
+PRR_MC_GT4_LMP3,333,Porsche 718 Cayman GT4 Clubsport,48.41,Daytona Road Course (night),3,42,101745,28,101713,101782,ai-bench@v5 pool,b64-alpha d2b60e0a,2026-12-07,ai_bench_2026-12-07_dec8-week.csv
+PRR_MC_GT4_LMP3,336,Mercedes AMG GT4,48.32,Daytona Road Course (night),3,42,101777,21,101753,101811,ai-bench@v5 pool,b64-alpha d2b60e0a,2026-12-07,ai_bench_2026-12-07_dec8-week.csv
+PRR_MC_GT4_LMP3,337,Audi R8 LMS GT4,48.55,Daytona Road Course (night),3,42,102035,23,102014,102077,ai-bench@v5 pool,b64-alpha d2b60e0a,2026-12-07,ai_bench_2026-12-07_dec8-week.csv
+PRR_MC_GT4_LMP3,335,Chevrolet Camaro GT4R,48.70,Daytona Road Course (night),3,42,102107,25,102087,102156,ai-bench@v5 pool,b64-alpha d2b60e0a,2026-12-07,ai_bench_2026-12-07_dec8-week.csv
+PRR_LMDH,567,Acura ARX-06,84.53,COTA GP,3,21,102303,45,102217,102373,ai-bench@v5 pool,b64-alpha d2b60e0a,2026-12-07,ai_bench_2026-12-07_dec8-week.csv
+PRR_LMDH,559,Porsche 963 LMDh,85.42,COTA GP,3,21,102565,42,102506,102627,ai-bench@v5 pool,b64-alpha d2b60e0a,2026-12-07,ai_bench_2026-12-07_dec8-week.csv
+PRR_LMDH,563,BMW M Hybrid V8,84.24,COTA GP,3,21,103137,29,103095,103177,ai-bench@v5 pool,b64-alpha d2b60e0a,2026-12-07,ai_bench_2026-12-07_dec8-week.csv
+PRR_LMDH,567,Acura ARX-06,84.53,Sebring,3,27,94756,30,94710,94810,ai-bench@v5 pool,b64-alpha d2b60e0a,2026-12-07,ai_bench_2026-12-07_dec8-week.csv
+PRR_LMDH,559,Porsche 963 LMDh,85.42,Sebring,3,27,95325,21,95301,95360,ai-bench@v5 pool,b64-alpha d2b60e0a,2026-12-07,ai_bench_2026-12-07_dec8-week.csv
+PRR_LMDH,563,BMW M Hybrid V8,84.24,Sebring,3,27,95802,22,95766,95831,ai-bench@v5 pool,b64-alpha d2b60e0a,2026-12-07,ai_bench_2026-12-07_dec8-week.csv
+PRR_LMDH,567,Acura ARX-06,84.53,Indianapolis Road Course,3,22,66992,13,66975,67010,ai-bench@v5 pool,b64-alpha d2b60e0a,2026-12-07,ai_bench_2026-12-07_dec8-week.csv
+PRR_LMDH,559,Porsche 963 LMDh,85.42,Indianapolis Road Course,3,22,67237,23,67200,67280,ai-bench@v5 pool,b64-alpha d2b60e0a,2026-12-07,ai_bench_2026-12-07_dec8-week.csv
+PRR_LMDH,563,BMW M Hybrid V8,84.24,Indianapolis Road Course,3,22,67501,26,67465,67539,ai-bench@v5 pool,b64-alpha d2b60e0a,2026-12-07,ai_bench_2026-12-07_dec8-week.csv
+PRR_L3_HYPERCAR,559,Porsche 963 LMDH,85.42,Daytona Road Course,3,42,85262,15,85238,85283,ai-bench@v5 pool,b64-alpha d2b60e0a,2026-12-06,ai_bench_PRR_L3_HYPERCAR_Daytona.csv
+PRR_L3_HYPERCAR,563,BMW M Hybrid V8,84.24,Daytona Road Course,3,42,85761,14,85736,85786,ai-bench@v5 pool,b64-alpha d2b60e0a,2026-12-06,ai_bench_PRR_L3_HYPERCAR_Daytona.csv
+PRR_L3_HYPERCAR,567,Acura ARX-06,84.53,Daytona Road Course,3,42,84721,17,84690,84750,ai-bench@v5 pool,b64-alpha d2b60e0a,2026-12-06,ai_bench_PRR_L3_HYPERCAR_Daytona.csv
+PRR_L3_HYPERCAR (outside: 499P),570,Ferrari 499P,90.93,Daytona Road Course,3,42,83825,14,83810,83852,ai-bench@v5 pool,b64-alpha d2b60e0a,2026-12-06,ai_bench_PRR_L3_HYPERCAR_Daytona.csv
+PRR_L3_HYPERCAR,605,Peugeot 9X8 Hypercar,87.32,Daytona Road Course,3,42,85329,5,85324,85339,ai-bench@v5 pool,b64-alpha d2b60e0a,2026-12-06,ai_bench_PRR_L3_HYPERCAR_Daytona.csv
+PRR_L3_HYPERCAR,559,Porsche 963 LMDH,85.42,Bathurst,3,42,98003,37,97916,98054,ai-bench@v5 pool,b64-alpha d2b60e0a,2026-12-06,ai_bench_PRR_L3_HYPERCAR_Bathurst.csv
+PRR_L3_HYPERCAR,563,BMW M Hybrid V8,84.24,Bathurst,3,42,98567,33,98521,98618,ai-bench@v5 pool,b64-alpha d2b60e0a,2026-12-06,ai_bench_PRR_L3_HYPERCAR_Bathurst.csv
+PRR_L3_HYPERCAR,567,Acura ARX-06,84.53,Bathurst,3,42,97519,20,97495,97550,ai-bench@v5 pool,b64-alpha d2b60e0a,2026-12-06,ai_bench_PRR_L3_HYPERCAR_Bathurst.csv
+PRR_L3_HYPERCAR (outside: 499P),570,Ferrari 499P,90.93,Bathurst,3,42,96345,18,96311,96363,ai-bench@v5 pool,b64-alpha d2b60e0a,2026-12-06,ai_bench_PRR_L3_HYPERCAR_Bathurst.csv
+PRR_L3_HYPERCAR,605,Peugeot 9X8 Hypercar,87.32,Bathurst,3,42,98078,23,98045,98106,ai-bench@v5 pool,b64-alpha d2b60e0a,2026-12-06,ai_bench_PRR_L3_HYPERCAR_Bathurst.csv
+PRR_L3_HYPERCAR,559,Porsche 963 LMDH,85.42,Interlagos,4,27,74706,10,74692,74721,ai-bench@v5 pool,b64-alpha d2b60e0a,2026-12-07,ai_bench_PRR_L3_HYPERCAR_Interlagos.csv
+PRR_L3_HYPERCAR,563,BMW M Hybrid V8,84.24,Interlagos,4,27,75087,26,75050,75118,ai-bench@v5 pool,b64-alpha d2b60e0a,2026-12-07,ai_bench_PRR_L3_HYPERCAR_Interlagos.csv
+PRR_L3_HYPERCAR,567,Acura ARX-06,84.53,Interlagos,4,27,74531,26,74503,74563,ai-bench@v5 pool,b64-alpha d2b60e0a,2026-12-07,ai_bench_PRR_L3_HYPERCAR_Interlagos.csv
+PRR_L3_HYPERCAR (outside: 499P),570,Ferrari 499P,90.93,Interlagos,4,27,73230,16,73208,73245,ai-bench@v5 pool,b64-alpha d2b60e0a,2026-12-07,ai_bench_PRR_L3_HYPERCAR_Interlagos.csv
+PRR_L3_HYPERCAR,605,Peugeot 9X8 Hypercar,87.32,Interlagos,4,27,74424,13,74405,74438,ai-bench@v5 pool,b64-alpha d2b60e0a,2026-12-07,ai_bench_PRR_L3_HYPERCAR_Interlagos.csv
+(one car, no group),237,Mercedes AMG GT3,60.23,Daytona Road Course,3,42,92713,14,92689,92747,ai-bench@v5 pool,b64-alpha d2b60e0a,2026-12-08,ai_bench_237_Daytona_run2.csv
+(one car, no group),237,Mercedes AMG GT3,60.23,Interlagos,3,27,80992,26,80950,81035,ai-bench@v5 pool,b64-alpha d2b60e0a,2026-12-08,ai_bench_237_Interlagos.csv
+(one car, no group),237,Mercedes AMG GT3,60.23,Laguna Seca,3,21,74522,15,74498,74556,ai-bench@v5 pool,b64-alpha d2b60e0a,2026-12-08,ai_bench_237_LagunaSeca.csv
+(one car; in PRR_GT3_2018_19),320,Acura NSX GT3,65.20,Interlagos,3,27,82127,26,82075,82172,ai-bench@v5 pool,b64-alpha d2b60e0a,2026-12-08,ai_bench_320_Interlagos.csv
+(one car; in PRR_GT3_2018_19) AI baseline #1549 Hard (A15 run 1),320,Acura NSX GT3,65.20,Silverstone GP,3,21,104842,23,104800,104878,ai-bench@v5 pool,b64-alpha d2b60e0a,2026-12-09,ai_bench_baseline_A15.csv
+(one car; in PRR_GT3_2018_19) AI baseline #1549 Hard (A15 run 2),320,Acura NSX GT3,65.20,Silverstone GP,3,21,104836,19,104790,104864,ai-bench@v5 pool,b64-alpha d2b60e0a,2026-12-09,ai_bench_baseline_A15.csv
+(one car, no group) AI baseline #1549 Hard (A15 run 3),430,Chevrolet Corvette C8,45.86,Silverstone GP,3,21,113870,23,113827,113919,ai-bench@v5 pool,b64-alpha d2b60e0a,2026-12-09,ai_bench_baseline_A15.csv
+(one car, no group) AI baseline #1549 Hard (A15 run 4),430,Chevrolet Corvette C8,45.86,Laguna Seca,3,21,80388,29,80327,80446,ai-bench@v5 pool,b64-alpha d2b60e0a,2026-12-09,ai_bench_baseline_A15.csv
+(one car; in PRR_NASCAR_NEXTGEN_2023) AI baseline #1549 Hard (A15 run 5),557,Toyota Camry NASCAR 2023,46.70,Laguna Seca,3,21,79868,25,79819,79916,ai-bench@v5 pool,b64-alpha d2b60e0a,2026-12-09,ai_bench_baseline_A15.csv
+(one car; in PRR_NASCAR_NEXTGEN_2023) AI baseline #1549 Hard (A15 run 6),557,Toyota Camry NASCAR 2023,46.70,Silverstone GP,3,21,112420,33,112352,112466,ai-bench@v5 pool,b64-alpha d2b60e0a,2026-12-09,ai_bench_baseline_A15.csv
+(one car; in PRR_GT3_2018_19) AI baseline #1549 Hard (A35 run 1),320,Acura NSX GT3,65.20,Silverstone GP,3,21,104827,29,104777,104890,ai-bench@v5 pool,b64-alpha d2b60e0a,2026-12-09,ai_bench_baseline_A35.csv
+(one car; in PRR_GT3_2018_19) AI baseline #1549 Easy (A35 run 2),320,Acura NSX GT3,65.20,Silverstone GP,3,21,150727,28,150663,150762,ai-bench@v5 pool,b64-alpha d2b60e0a,2026-12-09,ai_bench_baseline_A35.csv
+(one car; in PRR_GT3_2018_19) AI baseline #1549 Easy (A35 run 3),320,Acura NSX GT3,65.20,Laguna Seca,3,21,106399,23,106342,106440,ai-bench@v5 pool,b64-alpha d2b60e0a,2026-12-09,ai_bench_baseline_A35.csv
+(one car, no group) AI baseline #1549 Easy (A35 run 4),430,Chevrolet Corvette C8,45.86,Laguna Seca,3,21,123224,24,123173,123258,ai-bench@v5 pool,b64-alpha d2b60e0a,2026-12-09,ai_bench_baseline_A35.csv
+(one car, no group) AI baseline #1549 Easy (A35 run 5),430,Chevrolet Corvette C8,45.86,Silverstone GP,3,21,177783,36,177733,177851,ai-bench@v5 pool,b64-alpha d2b60e0a,2026-12-09,ai_bench_baseline_A35.csv
+(one car; in PRR_NASCAR_NEXTGEN_2023) AI baseline #1549 Easy (A35 run 6),557,Toyota Camry NASCAR 2023,46.70,Silverstone GP,3,21,171535,47,171441,171603,ai-bench@v5 pool,b64-alpha d2b60e0a,2026-12-09,ai_bench_baseline_A35.csv
+(one car; in PRR_NASCAR_NEXTGEN_2023) AI baseline #1549 Easy (A35 run 7),557,Toyota Camry NASCAR 2023,46.70,Laguna Seca,3,21,119749,41,119688,119837,ai-bench@v5 pool,b64-alpha d2b60e0a,2026-12-09,ai_bench_baseline_A35.csv

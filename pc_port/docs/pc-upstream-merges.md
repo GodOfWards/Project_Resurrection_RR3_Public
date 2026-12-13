@@ -9,11 +9,12 @@ losing ours. Issue #1223.
 
 ## How a merge is done
 
-1. Read-only clone of the fork; never push there (`../README.md`).
-2. Three-way merge per file, `git merge-file`: **base** = the fork commit
-   `pc_port/` last followed, **ours** = `main`'s `pc_port/port/` and
-   `pc_port/fork-root/`, **theirs** = the new fork commit. Files only
-   upstream changed are taken as they are; files only we changed stay.
+1. Read-only fetch of upstream (or the fork); never push there, never
+   press the fork's "Sync fork" (`../README.md`).
+2. Three-way merge per file, `git merge-file` (or `git merge` in a
+   scratch repo): **base** and **theirs** as below, **ours** = `main`'s
+   `pc_port/port/` and `pc_port/fork-root/`. Files only upstream changed
+   are taken as they are; files only we changed stay.
 3. Conflicts resolved by hand, each one listed in the details.
 4. Each PRR change checked against the new code, not only the merged
    lines: upstream may add a new path (a new update call, a new request,
@@ -24,10 +25,20 @@ losing ours. Issue #1223.
    by side. Not built with MSVC, not run.
 6. `../README.md` records the new base commit.
 
-**Base after a fork sync:** once our work is copied to the fork (below),
-the fork's new commit is the base for the next merge, not the upstream
-commit before it. Its `port/` equals ours, so only upstream's new
-changes show up as "theirs".
+**Which base:** the base must be a commit on the same line as
+"theirs", the last one whose changes are already in `pc_port/`.
+- **Theirs is upstream** (PythonnXD's commits, fetched directly, the
+  usual case): base = the **upstream** commit we merged last (for the
+  2026-12-04 merge `cc69c45`). The fork's own commits (our changes copied
+  there, e.g. `bce8ecd`) are **not** a base here: upstream doesn't have
+  them, so with that base every PRR line would look removed by "theirs".
+- **Theirs is the fork after Tom synced it with upstream** (the fork's
+  `main` holds our copied work plus upstream's new commits): base = the
+  fork commit that holds our last copy (e.g. `bce8ecd`). Its `port/`
+  equals ours, so only upstream's new changes show up as "theirs".
+- Check either way: `git diff <base> <ours>` touches only PRR lines and
+  our own files; if it shows upstream code being removed, the base is
+  wrong.
 
 ## Copying our work to the fork
 
@@ -60,16 +71,51 @@ that file, then commit and push.
 | Date | Fork before → after | `main` copied | Notes |
 |---|---|---|---|
 | 2026-12-03 | `cc69c45` → `b7e77f9`, `a01c6f0` | `5772635` | First sync: every PRR change so far. `a01c6f0` restores `port/assets/pcport.png`, dropped by `git add -A` without `-f`. Checked identical afterwards |
+| 2026-12-04 | `bce8ecd` → `77274bb` | `8b3d76c` | Upstream `5b2326b` merge (#1448): `port/` and `README.md` in one commit. `git rm -rq port` didn't run (typo), so the tar went over the old `port/`; harmless here (the merge deleted no file), and checked identical afterwards (`diff -rq` of both archives, README md5 `b8ca736d…`) |
 | 2026-12-03 | `a01c6f0` → `bce8ecd` | `96b2594` | `README.md` only: our "Project Resurrection changes" section (`fork-root/README.md`, #1420). Checked identical afterwards (md5 `7d0ce762…`) |
 
 ## Merges
 
 | Date | Base → new | Upstream | Conflicts | Details |
 |---|---|---|---|---|
+| 2026-12-04 | `cc69c45` → `5b2326b` | 9 commits after v1.4.0: pause key, keyboard, mouse steering, wheel scrolling, controller rework with deadzone, sensitivity and FMOD-driven rumble, gamepad cursor hidden without a pad (run-time code patch), Winter theme (snow, embedded music) | none textual; 1 clean merge that wrote into the lib's code unchecked; the music file kept out (Tom) | [details](details/pc-upstream-merges-details.md) |
 | 2026-12-03 | `4de1e25` → `cc69c45` | v1.4.0 "32-bit Supports": ARMv7 guest (Dynarmic A32+A64, ELF32, 32-bit shims, JNI, audio, GL), Extract takes either ABI and deletes the other ABI's folder | 7 textual (`bionic_libc.cpp` ×4, `dist_tools.cpp` ×2, `test_bionic_vfs.cpp`), 5 that merged cleanly but skipped S4, S6 or V4 on the 32-bit paths | [details](details/pc-upstream-merges-details.md) |
 | 2026-12-03 | `072a2b1` → `4de1e25` | New version (create an empty version folder by name), Extract fills the active empty or custom folder, the legacy profile gets its own `profile.ini`, launcher texts rewritten | 16 textual (`dist_tools.h` ×3, `dist_tools.cpp` ×7, `configurator.cpp` ×6), 3 that merged cleanly but undid S1 or S4 or skipped V4 | [details](details/pc-upstream-merges-details.md) |
 | 2026-12-02 | `294e0ba` → `072a2b1` | v1.3.1: version folders (`versions/<id>`, `profile.ini`), Delete version (Clear data removed), second key bindings, About tab (GitHub, donate), updater helper fixes | 6 textual (`config.h`, `dist_tools.cpp`, `configurator.cpp` ×4), 5 that merged cleanly but undid S1 or V4 or skipped checks | [details](details/pc-upstream-merges-details.md) |
 | 2026-12-01 | `2ca4670` → `294e0ba` | v1.3.0: Discord Rich Presence, launcher themes, "Clear data", stale-cache clearing, Project Resurrection APK detection, v7.6.0 support | 2 textual (`configurator.cpp`), 3 that merged cleanly but undid S1 | [details](details/pc-upstream-merges-details.md) |
+
+**`5b2326b` (input rework, Winter theme) in one line each, for our changes:**
+- **Updater off, TLS, S3, V3, V5, X5, X7/X8:** still hold; upstream
+  didn't touch `updater.cpp`, `java_offline_stubs.cpp`, `discord_rpc.cpp`,
+  `dist_tools.*`, `vfs.*` or our own files. No new request, link or
+  download.
+- **S1, online mode by choice:** no new place sets it; the launcher's new
+  controls page and Winter switch open no links.
+- **S4, file access:** the new audio-path recording (for rumble) runs in
+  `fopen`/`open` only after our VFS check let the file open; it stores
+  the game's own path string and opens nothing.
+- **Guest pointers (S6, X1):** the FMOD hooks read guest pointers and
+  strings as the other shims do; `ReadGuestPtr` reads 4 bytes on 32-bit.
+  No new `_chk` or printf path.
+- **Writes into the game's code (V8):** the gamepad-cursor hook writes
+  `ret` (64-bit) or `bx lr` (32-bit ARM/Thumb) at two function starts.
+  Fixed: each site must lie in an executable segment of
+  `libRealRacing3.so`, else no hook. On our develified lib (stripped, so
+  found by upstream's byte scan) the sites are `0xdf830c`/`0xdf97b4`,
+  clear of every PRR patch site and code cave.
+- **V4, X2, deletes:** no new delete of the player's folders; the only
+  new one is the launcher's own temp music file.
+- **Settings:** 7 new input keys, all in `rr3_pc.ini` (not writable by
+  the game) and clamped; nothing new in `profile.ini`.
+- **Winter music:** `winter_bgm.mp3` (3 MB, source and licence not
+  stated) is **not imported**; the `.rc` line is commented out, so the
+  theme plays no music. Kept out (Tom, 2026-12-04) until PythonnXD
+  states its source and licence (V10). The temp file handling
+  (`%TEMP%\rr3_winter_bgm_<pid>.mp3`, deleted on Play and on close) is
+  fine for when it comes back.
+
+**Compile check for `5b2326b`: not run** (zig refused in this session);
+portable tests run on Linux. See details.
 
 **`cc69c45` (v1.4.0, 32-bit) in one line each, for our changes:**
 - **Updater off, TLS, S3, V3, V5:** still hold. The one request path is

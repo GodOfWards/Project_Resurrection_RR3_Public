@@ -86,6 +86,13 @@ game, no network but one local HTTP round trip):
   StartMatch sends n rows (value, stored rating or 1000, 0) in on, none
   in shadow.
 
+- v7.40 (#1672): a Live racing card keeps only the players still racing
+  in it: a starter who reported (finished or left) is off it, a guest
+  stays until their own report, a member on two open matches' rosters
+  shows only on the newer card, a card with nobody left is not shown
+  (the match stays open), "racing" and racing_by_league count each player
+  once; settling still waits for every starter.
+
 Usage: python3 tools/tests/rr3_cc_results_test.py
 """
 import hashlib
@@ -211,6 +218,39 @@ def live_checks(times, friends, cfg, A, B, C, D):
     assert server.PUBLIC_RE.fullmatch("live") and not server.PUBLIC_RE.fullmatch("live/x")
     server.LIVE_SEEN[0] = server.LiveSeen()
     return store
+
+
+def card_roster_checks(cfg, A, B, C, D):
+    """v7.40 (#1672): racing cards hold only the players still racing."""
+    store = server.OmpStore(None, None, b"k" * 32, log=LOG.append)
+    live = server.LiveSeen()
+    G = server.GUEST_VALUE + 1
+    names = server.track_names(cfg)
+
+    def cards(now):
+        data = server.live_answer(store, names, live, now)[0]
+        assert data["racing"] == sum(server.racing_by_league(store).values()), data
+        return data["racing"], [r["players"] for r in data["rooms"]]
+
+    roster = [A, B, C, G]
+    rows = lambda me, st: [(v, st if v == me else 0, 70000 if v == me and st == 1 else 0, 0) for v in roster]
+    store.started(7, [(A, 201), (B, 202), (C, 203), (G, 204)], 11, 24, 3, T0)
+    assert cards(T0 + 10) == (4, [4])
+    store.report(7, rows(A, 1), 11, 24, 3, T0 + 200, sender=A)            # A finished: off the card
+    assert cards(T0 + 201) == (3, [3])
+    # B quits without a report and starts a newer race with D: B only on the newer card
+    store.started(7, [(B, 201), (D, 202)], 12, 26, 3, T0 + 220)
+    assert cards(T0 + 221) == (4, [2, 2])
+    store.report(7, rows(C, 2), 11, 24, 3, T0 + 230, sender=C)            # C left: off the card
+    assert cards(T0 + 231) == (3, [1, 2])                                 # the guest stays
+    store.report(7, rows(G, 1), 11, 24, 3, T0 + 240, sender=G)
+    assert cards(T0 + 241) == (2, [2])                                    # nobody left: card not shown
+    k = store.key(7, roster)
+    assert k in store.open and len(store.open[k]["reports"]) == 3         # the match still waits for B
+    names_left = server.live_answer(store, names, live, T0 + 241)[0]["rooms"][0]
+    assert names_left["track"] == 26 and names_left["players"] == 2, names_left
+    store.settle_due(T0 + 200 + server.SETTLE_AFTER_S)                    # settled as before
+    assert k not in store.open
 
 
 def dashboard_checks(times, friends, cfg, names, d):
@@ -1102,6 +1142,9 @@ def main():
 
     # --- v5.68 (#522): live ----------------------------------------------------------
     live_checks(times, friends, cfg, A, B, C, D)
+
+    # --- v7.40 (#1672): racing cards hold only the players still racing ------------------
+    card_roster_checks(cfg, A, B, C, D)
 
     # --- v5.71 (#542, #374): lobby rooms, names, top, status --------------------------
     dashboard_checks(times, friends, cfg, names, d)

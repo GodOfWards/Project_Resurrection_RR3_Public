@@ -1,0 +1,541 @@
+car_id,name,class,drive,engine,table_spin_throttle,table_spin_brake,table_grip_throttle,file_spin_throttle,file_spin_brake,file_grip,spin_throttle,spin_brake,grip_throttle,grip_brake
+2,2009 Chevrolet Cobalt SS,Prod,FWD,F,0,1,0.95,-1,-1,-1,0,1,0.95,1
+6,2010 Ford Focus RS,Prod,FWD,F,0,1,0.95,-1,-1,-1,0,1,0.95,1
+7,2013 Chevrolet Camaro ZL1,Supercar,RWD,F,0.8,0.4,0.85,-1,-1,-1,0.8,0.4,0.85,1
+8,2009 NISSAN 370Z (Z34),Prod,RWD,F,0.8,0.4,0.85,-1,-1,-1,0.8,0.4,0.85,1
+9,2010 Ford Shelby GT500,Prod,RWD,F,0.8,0.4,0.85,-1,-1,-1,0.8,0.4,0.85,1
+10,2010 BMW M3 GTS,Prod,RWD,F,0.8,0.4,0.85,-1,-1,-1,0.8,0.4,0.85,1
+11,2010 BMW Z4 sDrive35is,Prod,RWD,F,0.8,0.4,0.85,-1,-1,-1,0.8,0.4,0.85,1
+14,2011 NISSAN JR Motorsports GT-R GT1,Race,RWD,F,0.8,0.4,0.85,-1,-1,-1,0.8,0.4,0.85,1
+16,2013 BMW M6 Coupe,Prod,RWD,F,0.8,0.4,0.85,-1,-1,-1,0.8,0.4,0.85,1
+17,2013 Chevrolet Corvette ZR1,Supercar,RWD,F,0.8,0.4,0.85,-1,-1,-1,0.8,0.4,0.85,1
+18,2005 Ford GT,Supercar,RWD,M,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+22,2010 BMW M3 GT2 ALMS,Race,RWD,F,0.8,0.4,0.85,-1,-1,-1,0.8,0.4,0.85,1
+28,2013 McLaren MP4-12C,Supercar,RWD,M,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+31,2011 Dodge Challenger SRT8,Prod,RWD,F,0.8,0.4,0.85,-1,-1,-1,0.8,0.4,0.85,1
+32,2013 Dodge Charger RT,Prod,AWD,F,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+33,2010 Dodge Viper SRT10 ACR-X,Race,RWD,F,0.8,0.4,0.85,-1,-1,-1,0.8,0.4,0.85,1
+34,2011 Dodge Challenger RT,Prod,RWD,F,0.8,0.4,0.85,-1,-1,-1,0.8,0.4,0.85,1
+35,2013 Dodge Charger SRT8,Prod,RWD,F,0.8,0.4,0.85,-1,-1,-1,0.8,0.4,0.85,1
+36,2010 Dodge Viper SRT10 Coupe,Supercar,RWD,F,0.8,0.4,0.85,-1,-1,-1,0.8,0.4,0.85,1
+38,2006 Bugatti Veyron 16.4,Supercar,AWD,M,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+40,2013 Koenigsegg Agera R,Supercar,RWD,M,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+41,2006 Koenigsegg CCXR,Supercar,RWD,M,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+44,2012 Audi R8 LMS ultra,Race,RWD,M,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+45,2013 Audi R8 V10 Coupe,Supercar,AWD,M,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+47,2006 Porsche Carrera GT,Supercar,RWD,M,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+48,2010 Porsche 918 RSR Concept,Race,RWD,M,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+49,2010 Porsche 911 GT3 RS,Prod,RWD,R,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+50,2012 Porsche 911 GT3 RS 4.0,Supercar,RWD,R,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+51,2010 Porsche 911 GT3 Cup,Race,RWD,R,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+52,2012 Lamborghini Aventador LP 700-4,Supercar,AWD,M,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+54,2009 Lamborghini Gallardo LP560 GT3,Race,AWD,M,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+55,2010 Lamborghini Murcielago R-SV GT1,Race,AWD,M,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+57,1995 McLaren F1,Supercar,RWD,M,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+61,2012 BMW 1 Series M Coupe,Prod,RWD,F,0.8,0.4,0.85,-1,-1,-1,0.8,0.4,0.85,1
+63,2013 SRT Viper GTS,Supercar,RWD,F,0.8,0.4,0.85,-1,-1,-1,0.8,0.4,0.85,1
+69,2008 Lamborghini Gallardo LP560-4,Supercar,AWD,M,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+73,2012 Mercedes SLS GT3,Race,RWD,F,0.8,0.4,0.85,-1,-1,-1,0.8,0.4,0.85,1
+74,2011 Mercedes SL 65 AMG,Supercar,RWD,F,0.8,0.4,0.85,-1,-1,-1,0.8,0.4,0.85,1
+75,2010 Mercedes SLS,Supercar,RWD,F,0.8,0.4,0.85,-1,-1,-1,0.8,0.4,0.85,1
+76,2011 NISSAN GT-R Premium (R35),Supercar,AWD,F,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+85,2009 Honda S2000 GT,Prod,RWD,FM,0.4,0.8,0.95,0.83,0.77,-1,0.83,0.77,0.95,1
+86,2002 Honda NSX-R,Prod,RWD,M,0.4,0.8,0.95,-1,-1,0.85,0.4,0.8,0.8075,0.85
+87,2013 Lexus IS-F,Prod,RWD,F,0.8,0.4,0.85,-1,-1,-1,0.8,0.4,0.85,1
+88,2012 Lexus LFA,Supercar,RWD,F,0.8,0.4,0.85,-1,-1,-1,0.8,0.4,0.85,1
+101,2010 BMW Z4 GT3,Race,RWD,F,0.8,0.4,0.85,-1,-1,-1,0.8,0.4,0.85,1
+102,2012 Bentley Continental Supersports Coupe,Supercar,AWD,F,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+104,2013 Bentley Continental GT Speed,Supercar,AWD,F,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+105,2006 Ford GT FIA GT1,Race,RWD,M,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+106,2011 Pagani Huayra,Supercar,RWD,M,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+107,2005 Pagani Zonda F,Supercar,RWD,M,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+108,2009 Pagani Zonda R,Supercar,RWD,M,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+109,2010 BMW M3 Coupe,Prod,RWD,F,0.8,0.4,0.85,-1,-1,-1,0.8,0.4,0.85,1
+110,2010 Porsche 918 Spyder Concept,Supercar,AWD,M,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+112,2012 Audi TT RS Coupe,Prod,AWD,F,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+113,2006 NISSAN 350Z (Z33),Prod,RWD,F,0.8,0.4,0.85,-1,-1,-1,0.8,0.4,0.85,1
+114,2000 NISSAN SILVIA (S15),Prod,RWD,F,0.8,0.4,0.85,-1,-1,-1,0.8,0.4,0.85,1
+115,1999 NISSAN SKYLINE GT-R V-spec (R34),Prod,RWD,F,0.8,0.4,0.85,-1,-1,-1,0.8,0.4,0.85,1
+116,2008 BMW Z4 M Coupe,Prod,RWD,F,0.8,0.4,0.85,-1,-1,-1,0.8,0.4,0.85,1
+117,2013 Koenigsegg Agera,Supercar,RWD,M,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+118,2011 NISSAN Sumo Power GT GT-R GT1,Race,RWD,F,0.8,0.4,0.85,-1,-1,-1,0.8,0.4,0.85,1
+119,1967 Chevrolet Camaro SS,Prod,RWD,F,0.8,0.4,0.85,-1,-1,-1,0.8,0.4,0.85,1
+120,1969 Chevrolet Corvette Stingray 427,Race,RWD,F,0.8,0.4,0.85,-1,-1,-1,0.8,0.4,0.85,1
+121,1966 Shelby AC Cobra 427,Supercar,RWD,F,0.8,0.4,0.85,-1,-1,-1,0.8,0.4,0.85,1
+122,1967 Shelby Cobra GT500,Prod,RWD,F,0.8,0.4,0.85,-1,-1,-1,0.8,0.4,0.85,1
+123,1969 Dodge Charger RT,Prod,RWD,F,0.8,0.4,0.85,-1,-1,-1,0.8,0.4,0.85,1
+124,1971 Dodge Challenger RT,Prod,RWD,F,0.8,0.4,0.85,-1,-1,-1,0.8,0.4,0.85,1
+125,1972 Porsche 911 Carrera RS 2.7,Supercar,RWD,R,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+126,1974 Porsche 911 Targa,Prod,RWD,R,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+127,2005 Porsche 911 GT2,Supercar,RWD,R,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+128,1993 Porsche 911 Carrera 2 Speedster,Supercar,RWD,R,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+129,1995 Porsche 911 Carrera RS,Supercar,RWD,R,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+130,2012 Porsche 911 Turbo,Supercar,AWD,R,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+131,2013 Porsche 911 RSR,Race,RWD,R,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+132,2012 Ferrari FF,Supercar,AWD,R,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+133,2013 Ferrari F12 Berlinetta,Supercar,RWD,R,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+134,2013 Ferrari 458 Italia,Supercar,RWD,R,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+135,2014 Lexus IS F Sport,Prod,RWD,F,0.8,0.4,0.85,-1,-1,-1,0.8,0.4,0.85,1
+136,2002 Ferrari Enzo,Supercar,RWD,M,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+137,2010 Ferrari 599 GTO,Supercar,RWD,F,0.8,0.4,0.85,-1,-1,-1,0.8,0.4,0.85,1
+138,2013 Ferrari 458 Spider,Supercar,RWD,M,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+139,2013 Hyundai i20 WRC,Race,RLY,F,0.8,0.75,0.8,-1,-1,-1,0.8,0.75,0.8,1
+140,2013 Bugatti Veyron 16.4 Grand Sport Vitesse,Supercar,AWD,M,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+141,2013 Lamborghini Veneno,Supercar,AWD,M,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+142,2014 McLaren P1,Supercar,RWD,M,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+143,2013 Hyundai Veloster,Prod,FWD,F,0,1,0.95,-1,-1,-1,0,1,0.95,1
+144,2013 Aston Martin DB9,Prod,RWD,FM,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+145,2013 Aston Martin Vanquish,Prod,RWD,FM,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+146,2013 Aston Martin V12 Vantage S,Prod,RWD,FM,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+147,2013 McLaren 12C Spider,Supercar,RWD,M,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+148,2014 Audi R8 Spyder,Supercar,AWD,M,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+149,2013 Ariel Atom 3.5,Supercar,RWD,R,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+150,2013 KTM X Bow R,Supercar,RWD,R,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+151,2013 Caterham Seven 620R,Supercar,RWD,F,0.8,0.4,0.85,-1,-1,-1,0.8,0.4,0.85,1
+152,2010 Ariel Atom 500 V8,Supercar,RWD,R,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+153,2014 Porsche 911 RSR,Race,RWD,R,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+154,2014 Porsche 919 Hybrid,Race,AWD,M,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+155,2014 Audi R18 e-tron quattro,Race,AWD,M,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+156,2014 Toyota TS040,Race,AWD,M,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+157,1995 Ferrari F50,Supercar,RWD,M,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+158,1987 Ferrari F40,Supercar,RWD,M,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+159,2014 Ferrari LaFerrari,Supercar,RWD,M,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+160,2014 Aston Martin V8 Vantage N430,Prod,RWD,FM,0.4,0.8,0.95,0.64,0.75,-1,0.64,0.75,0.95,1
+161,2014 Aston Martin V12 Vantage GT3,Prod,RWD,FM,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+162,2012 Aston Martin V8 Vantage GTE,Prod,RWD,FM,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+163,2015 Ford Mustang GT Premium,Prod,RWD,F,0.8,0.4,0.85,-1,-1,-1,0.8,0.4,0.85,1
+164,1985 Lamborghini Countach,Supercar,RWD,M,0.4,0.8,0.95,0.68,0.68,0.7,0.68,0.68,0.665,0.7
+165,1971 Lamborghini Miura,Supercar,RWD,M,0.4,0.8,0.95,0.75,0.6,0.65,0.75,0.6,0.6175,0.65
+166,2014 Maserati GranTurismo MC Stradale,Supercar,RWD,M,0.4,0.8,0.95,-1,-1,1,0.4,0.8,0.95,1
+167,2014 Maserati GranTurismo R3,Supercar,RWD,M,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+168,1951 Ferrari F1 F375,Race,RWD,F,0.8,0.4,0.85,0.6,0.4,1,0.6,0.4,0.85,1
+169,1995 Ferrari F1 412T2,Race,RWD,M,0.4,0.8,0.95,-1,-1,0.7,0.4,0.8,0.665,0.7
+170,2014 Ferrari F1 F14T,Race,RWD,M,0.4,0.8,0.95,-1,-1,0.65,0.4,0.8,0.6175,0.65
+171,2014 Chevrolet Corvette Z51,Race,RWD,F,0.8,0.4,0.85,-1,-1,-1,0.8,0.4,0.85,1
+172,2015 Porsche Eagle,Prod,RWD,M,0.4,0.8,0.95,-1,-1,0.96,0.4,0.8,0.912,0.96
+173,2008 Spada Codatronca TS,Supercar,RWD,FM,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+174,2011 Spada Codatronca Barchetta,Supercar,RWD,FM,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+177,2014 Koenigsegg One1,Supercar,RWD,M,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+178,2010 Renault Dezir Concept,Supercar,RWD,M,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+179,2013 Renault Clio Cup,Supercar,FWD,F,0,1,0.95,-1,-1,-1,0,1,0.95,1
+180,2014 Renault Sport R.S. 01,Supercar,RWD,M,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+181,2015 Porsche 919 Hybrid,Race,RWD,M,0.4,0.8,0.95,0.85,0.9,0.69,0.85,0.9,0.6555,0.69
+182,2015 Audi R18 e-tron quattro,Race,RWD,M,0.4,0.8,0.95,0.8,0.85,0.68,0.8,0.85,0.646,0.68
+184,2015 NISSAN GT-R LM,Race,FWD,FM,0,0,1,0.7,0.8,0.85,0.7,0.8,0.85,0.85
+185,2015 Porsche 911 RSR,Race,RWD,R,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+186,2015 Porsche 918 Spyder Weissach Package,Supercar,RWD,M,0.4,0.8,0.95,0.65,0.7,0.95,0.65,0.7,0.9025,0.95
+187,2015 Porsche Boxster GTS,Prod,RWD,M,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+188,2015 Ford Fusion NASCAR,Race,RWD,F,0.8,0.4,0.85,-1,-1,-1,0.8,0.4,0.85,1
+189,2015 Chevrolet SS NASCAR,Race,RWD,F,0.8,0.4,0.85,-1,-1,-1,0.8,0.4,0.85,1
+190,2015 Toyota Camry NASCAR,Race,RWD,F,0.8,0.4,0.85,-1,-1,-1,0.8,0.4,0.85,1
+191,2015 Lamborghini Asterion LPI 910-4,Supercar,AWD,M,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+192,2015 Ford Fusion NASCAR Penske,Race,RWD,F,0.8,0.4,0.85,-1,-1,-1,0.8,0.4,0.85,1
+193,2015 Chevrolet SS NASCAR Stewart HAAS,Race,RWD,F,0.8,0.4,0.85,-1,-1,-1,0.8,0.4,0.85,1
+194,1995 McLaren F1 GTR,Race,RWD,M,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+195,2015 McLaren P1 GTR,Race,RWD,M,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+196,2015 McLaren 650S GT3,Race,RWD,M,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+197,2015 Lamborghini Huracan LP610-4,Supercar,AWD,M,0.4,0.8,0.95,0.1,0.3,1,0.1,0.3,0.95,1
+198,2016 Koenigsegg Regera,Supercar,RWD,M,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+199,2016 Aston Martin Vulcan,Supercar,RWD,FM,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+200,2016 Ford Shelby GT350R,Supercar,RWD,F,0.8,0.4,0.85,-1,-1,-1,0.8,0.4,0.85,1
+201,2010 Lamborghini Sesto Elemento,Supercar,AWD,M,0.4,0.8,0.95,-1,0.72,0.96,0.4,0.72,0.912,0.96
+202,2016 Chevrolet SS NASCAR Academy,Race,RWD,F,0.8,0.4,0.85,-1,-1,-1,0.8,0.4,0.85,1
+203,2016 Chevrolet SS NASCAR Harvick,Race,RWD,F,0.8,0.4,0.85,-1,-1,-1,0.8,0.4,0.85,1
+204,2016 Chevrolet SS NASCAR Elliot,Race,RWD,F,0.8,0.4,0.85,-1,-1,-1,0.8,0.4,0.85,1
+205,2016 Toyota Camry NASCAR Sprint,Race,RWD,F,0.8,0.4,0.85,-1,-1,-1,0.8,0.4,0.85,1
+206,2016 Toyota Camry NASCAR Kenseth,Race,RWD,F,0.8,0.4,0.85,-1,-1,-1,0.8,0.4,0.85,1
+207,2016 Ford Fusion NASCAR Logano,Race,RWD,F,0.8,0.4,0.85,-1,-1,-1,0.8,0.4,0.85,1
+208,2016 Ford Fusion NASCAR Petty,Race,RWD,F,0.8,0.4,0.85,-1,-1,-1,0.8,0.4,0.85,1
+209,2016 Porsche 718 Cayman S,Prod,RWD,M,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+210,1975 BMW 3.0 CSL,Race,RWD,F,0.8,0.4,0.85,-1,-1,-1,0.8,0.4,0.85,1
+211,2015 BMW 3.0 CSL Hommage R,Supercar,RWD,FM,0.4,0.8,0.95,0.82,0.6,0.92,0.82,0.6,0.874,0.92
+212,2015 Hennessey Venom GT,Supercar,RWD,M,0.4,0.8,0.95,-1,-1,0.7,0.4,0.8,0.665,0.7
+213,2013 Jaguar CX75,Supercar,AWD,M,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+214,2016 Ford GT Le Mans,Race,RWD,F,0.8,0.4,0.85,0.86,0.6,0.85,0.86,0.6,0.7225,0.85
+215,2016 Ferrari 488 GTE,Race,RWD,F,0.8,0.4,0.85,0.75,0.78,0.8,0.75,0.78,0.68,0.8
+216,2016 Porsche 911 RSR Dempsey,Race,RWD,R,0.4,0.8,0.95,0.82,0.6,0.82,0.82,0.6,0.779,0.82
+217,2016 Chevrolet Corvette C7.R,Race,RWD,F,0.8,0.4,0.85,0.9,0.6,0.9,0.9,0.6,0.765,0.9
+218,2011 Lotus Type 125,Race,RWD,M,0.4,0.8,0.95,-1,-1,0.74,0.4,0.8,0.703,0.74
+219,2015 Lotus Exige S 360 Cup,Race,RWD,M,0.4,0.8,0.95,0.46,0.46,1,0.46,0.46,0.95,1
+220,2015 Lotus 3-Eleven,Race,RWD,M,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+221,2015 Ferrari FXX-K,Race,RWD,M,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+222,1992 Jaguar XJ220,Supercar,RWD,M,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+223,2017 Jaguar F-Type SVR,Prod,AWD,F,0.4,0.8,0.95,0.8,0.85,0.9,0.8,0.85,0.855,0.9
+224,2015 Dodge Challenger SRT Hellcat,Prod,RWD,F,0.8,0.4,0.85,-1,-1,-1,0.8,0.4,0.85,1
+225,1963 Jaguar E-Type Lightweight,Race,RWD,F,0.8,0.4,0.85,0.7,0.8,-1,0.7,0.8,0.85,1
+226,2016 Porsche 911 Carrera S,Prod,RWD,R,0.4,0.8,0.95,0.72,0.8,-1,0.72,0.8,0.95,1
+227,2016 Ferrari F12tdf,Supercar,RWD,F,0.8,0.4,0.85,0.26,0.44,0.96,0.26,0.44,0.816,0.96
+228,2016 Holden Commodore VF,Race,RWD,F,0.8,0.4,0.85,-1,-1,-1,0.8,0.4,0.85,1
+229,2016 Ford Falcon FG X,Race,RWD,F,0.8,0.4,0.85,-1,-1,-1,0.8,0.4,0.85,1
+230,2016 NISSAN Altima,Race,RWD,F,0.8,0.4,0.85,-1,-1,-1,0.8,0.4,0.85,1
+231,2016 McLaren 570GT,Supercar,RWD,M,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+232,2016 McLaren 675LT,Supercar,RWD,M,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+233,2016 McLaren MP4-X,Race,RWD,M,0.4,0.8,0.95,-1,-1,0.65,0.4,0.8,0.6175,0.65
+234,2017 Formula_E Spark-ABT Schaeffler FE02,Race,RWD,M,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+235,2017 Formula_E Spark-NextEV TCR Formula 002,Race,RWD,M,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+236,2017 Formula_E Spark-Renault Z.E.16,Race,RWD,M,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+237,2016 Mercedes AMG GT3,Race,RWD,F,0.8,0.4,0.85,-1,-1,-1,0.8,0.4,0.85,1
+238,2015 Renault Megane Trophy R,Prod,FWD,F,0,1,0.95,-1,-1,-1,0,1,0.95,1
+239,2016 Mercedes AMG A45,Prod,AWD,F,0.4,0.8,0.95,0.1,0.3,1,0.1,0.3,0.95,1
+240,2017 Lamborghini Huracan LP610-4 R3,Race,AWD,M,0.4,0.8,0.95,0.15,0.17,0.97,0.15,0.17,0.9215,0.97
+241,2017 Ford Shelby GT350R R3,Race,RWD,F,0.8,0.4,0.85,0.75,0.7,0.85,0.75,0.7,0.7225,0.85
+242,2017 Lamborghini Centenario,Supercar,AWD,M,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+243,2017 Chevrolet SS NASCAR Johnson,Race,RWD,F,0.8,0.4,0.85,-1,-1,-1,0.8,0.4,0.85,1
+244,2017 Toyota Camry NASCAR Busch,Race,RWD,F,0.8,0.4,0.85,-1,-1,-1,0.8,0.4,0.85,1
+245,2017 Ford Fusion NASCAR Patrick,Race,RWD,F,0.8,0.4,0.85,-1,-1,-1,0.8,0.4,0.85,1
+246,1990 NISSAN Skyline GT-R Group A (R32),Race,AWD,F,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+247,1971 NISSAN Skyline Hard Top 2000 GT-R (KPGC10),Prod,RWD,F,0.8,0.4,0.85,-1,-1,-1,0.8,0.4,0.85,1
+248,1987 Porsche 962C,Race,RWD,M,0.4,0.8,0.95,-1,-1,0.85,0.4,0.8,0.8075,0.85
+249,1988 Jaguar XJR-9,Race,RWD,M,0.4,0.8,0.95,0.85,0.87,0.85,0.85,0.87,0.8075,0.85
+250,1991 Mazda 787B,Race,RWD,M,0.4,0.8,0.95,-1,-1,0.95,0.4,0.8,0.9025,0.95
+251,2017 Porsche 911 RSR,Race,RWD,M,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+252,2017 Jaguar CX75 R3,Race,AWD,M,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+253,2008 Mazda Furai,Supercar,RWD,M,0.4,0.8,0.95,0.2,0.22,-1,0.2,0.22,0.95,1
+254,2002 Mazda RX-7 Spirit R (FD),Prod,RWD,F,0.8,0.4,0.85,-1,-1,-1,0.8,0.4,0.85,1
+255,1972 Mazda RX-3,Prod,RWD,F,0.8,0.4,0.85,-1,-1,-1,0.8,0.4,0.85,1
+256,2017 Holden Commodore VF,Race,RWD,F,0.8,0.4,0.85,-1,-1,-1,0.8,0.4,0.85,1
+257,2017 Ford Falcon FG X,Race,RWD,F,0.8,0.4,0.85,-1,-1,-1,0.8,0.4,0.85,1
+258,2017 NISSAN Altima,Race,RWD,F,0.8,0.4,0.85,-1,-1,-1,0.8,0.4,0.85,1
+262,2018 McLaren 720S Coupe,Supercar,RWD,M,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+263,2017 Aston Martin Vantage AMR Pro,Race,RWD,FM,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+264,2009 Aston Martin One-77,Supercar,RWD,FM,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+265,2017 Aston Martin Vantage GTE,Race,RWD,FM,0.4,0.8,0.95,0.82,0.6,0.82,0.82,0.6,0.779,0.82
+266,2018 Jaguar XE SV Project 8,Prod,AWD,F,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+267,2018 Lamborghini Huracan Super Trofeo,Race,RWD,M,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+268,1988 McLaren MP4 4,Race,RWD,M,0.4,0.8,0.95,0.85,0.9,0.7,0.85,0.9,0.665,0.7
+269,2017 Bugatti Chiron,Supercar,AWD,M,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+270,2000 NISSAN SILVIA (S15) R3,Race,RWD,F,0.8,0.4,0.85,-1,-1,-1,0.8,0.4,0.85,1
+271,2018 Lamborghini Huracan Performante,Supercar,AWD,M,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+272,2017 Ford GT,Supercar,RWD,M,0.4,0.8,0.95,0.86,0.6,0.85,0.86,0.6,0.8075,0.85
+273,2017 Chevrolet Camaro SS,Prod,RWD,F,0.8,0.4,0.85,-1,-1,-1,0.8,0.4,0.85,1
+274,2018 Chevrolet Camaro ZL1 NASCAR,Race,RWD,F,0.8,0.4,0.85,-1,-1,-1,0.8,0.4,0.85,1
+275,2018 Ford Fusion NASCAR,Race,RWD,F,0.8,0.4,0.85,-1,-1,-1,0.8,0.4,0.85,1
+276,2018 Toyota Camry NASCAR,Race,RWD,F,0.8,0.4,0.85,-1,-1,-1,0.8,0.4,0.85,1
+277,2017 Ferrari 812 Superfast,Supercar,RWD,FM,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+278,1984 Ferrari Testarossa,Supercar,RWD,R,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+279,2004 Ferrari F430,Supercar,RWD,R,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+280,2017 Ferrari J50,Supercar,RWD,R,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+281,2017 Formula_E SRT_01E,Race,RWD,M,0.4,0.8,0.95,0.7,0.75,0.85,0.7,0.75,0.8075,0.85
+283,2018 Porsche 911 RSR,Race,RWD,M,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+284,1970 Porsche 917K,Race,RWD,M,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+285,1998 Porsche 911 GT1-98,Race,RWD,M,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+286,1998 NISSAN R390 GT1,Race,RWD,M,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+287,1990 Mercedes C11,Race,RWD,M,0.4,0.8,0.95,-1,-1,0.95,0.4,0.8,0.9025,0.95
+288,1998 Mercedes CLK-LM,Race,RWD,M,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+289,1990 Mercedes 190E 2.5-16 Evolution II,Prod,RWD,F,0.8,0.4,0.85,-1,-1,-1,0.8,0.4,0.85,1
+290,1986 Porsche 959 Sport,Prod,RWD,R,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+291,2018 Formula_E SRT05e,Race,RWD,M,0.4,0.8,0.95,0.7,0.75,0.85,0.7,0.75,0.8075,0.85
+292,2017 Pagani Huayra BC,Supercar,RWD,R,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+293,2018 Holden Commodore ZB,Race,RWD,F,0.8,0.4,0.85,-1,-1,-1,0.8,0.4,0.85,1
+294,2018 Ford Falcon FG X,Race,RWD,F,0.8,0.4,0.85,-1,-1,-1,0.8,0.4,0.85,1
+295,2018 NISSAN Altima,Race,RWD,F,0.8,0.4,0.85,-1,-1,-1,0.8,0.4,0.85,1
+296,1977 Porsche 936,Race,RWD,M,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+297,2019 McLaren 600LT,Supercar,RWD,M,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+298,2018 Porsche 911 GT2 RS,Supercar,RWD,R,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+299,2018 BMW M8 GTE,Race,RWD,F,0.8,0.4,0.85,-1,-1,-1,0.8,0.4,0.85,1
+300,1968 Porsche 909 Bergspyder,Race,RWD,M,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+301,1981 BMW M1,Supercar,RWD,R,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+302,2017 BMW M4 DTM,Race,RWD,F,0.8,0.4,0.85,-1,-1,-1,0.8,0.4,0.85,1
+303,2016 Mercedes AMG C63 DTM,Race,RWD,F,0.8,0.4,0.85,-1,-1,-1,0.8,0.4,0.85,1
+304,1959 Porsche 718 RSK,Race,RWD,M,0.4,0.8,0.95,0.7,0.8,-1,0.7,0.8,0.95,1
+305,1969 NISSAN 240Z (S30),Prod,RWD,F,0.8,0.4,0.85,-1,-1,-1,0.8,0.4,0.85,1
+306,2018 NISSAN GT-R NISMO (R35),Supercar,AWD,FM,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+307,1992 NISSAN 300ZX (Z32),Prod,RWD,F,0.8,0.4,0.85,-1,-1,-1,0.8,0.4,0.85,1
+308,2018 NISSAN 370Z NISMO (Z34),Prod,RWD,FM,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+309,1997 NISSAN Skyline GT-R V-spec (R33),Prod,AWD,F,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+310,2018 Ferrari FXX-K Evo,Race,RWD,M,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+311,2019 NISSAN GT-R (R35) R3,Race,AWD,FM,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+312,2019 NISSAN SKYLINE GT-R (R34) R3,Race,RWD,F,0.8,0.4,0.85,0.26,0.44,0.96,0.26,0.44,0.816,0.96
+313,2019 NISSAN 240Z (S30) R3,Race,RWD,F,0.8,0.4,0.85,-1,-1,-1,0.8,0.4,0.85,1
+314,2019 NISSAN 370Z (Z34) R3,Race,RWD,FM,0.4,0.8,0.95,0.26,0.44,0.96,0.26,0.44,0.912,0.96
+315,2019 Chevrolet Camaro ZL1 NASCAR,Race,RWD,F,0.8,0.4,0.85,-1,-1,-1,0.8,0.4,0.85,1
+316,2019 Ford Mustang NASCAR,Race,RWD,F,0.8,0.4,0.85,-1,-1,-1,0.8,0.4,0.85,1
+317,2019 Toyota Camry NASCAR,Race,RWD,F,0.8,0.4,0.85,-1,-1,-1,0.8,0.4,0.85,1
+319,2018 Lamborghini Huracan GT3,Race,RWD,M,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+320,2018 Acura NSX GT3,Race,RWD,M,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+321,2018 Ferrari 488 GT3,Race,RWD,M,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+322,2018 BMW M6 GT3,Race,RWD,F,0.8,0.4,0.85,-1,-1,-1,0.8,0.4,0.85,1
+323,2018 Acura ARX-05,Race,RWD,M,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+324,2018 Cadillac DPi-VR,Race,RWD,M,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+325,2018 Mazda RT24-P,Race,RWD,M,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+326,2018 Bugatti Chiron Sport,Supercar,AWD,M,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+327,1992 Bugatti EB 110 Super Sport,Supercar,AWD,M,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+328,2019 Audi TT RS Coupe,Prod,AWD,F,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+329,2018 Porsche 919 Hybrid Evo,Race,AWD,M,0.4,0.8,0.95,0.85,0.9,0.69,0.85,0.9,0.6555,0.69
+330,1984 Lancia LC2 Coupe,Race,RWD,M,0.4,0.8,0.95,-1,-1,0.85,0.4,0.8,0.8075,0.85
+331,2019 Aston Martin Vantage 59,Prod,RWD,F,0.8,0.4,0.85,-1,-1,-1,0.8,0.4,0.85,1
+332,2019 Porsche 911 RSR,Race,RWD,M,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+333,2019 Porsche 718 Cayman GT4 Clubsport,Race,RWD,M,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+334,2019 Aston Martin Vantage GT4,Race,RWD,F,0.8,0.4,0.85,-1,-1,-1,0.8,0.4,0.85,1
+335,2018 Chevrolet Camaro GT4R,Race,RWD,M,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+336,2018 Mercedes AMG GT4,Race,RWD,FM,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+337,2018 Audi R8 LMS GT4,Race,RWD,M,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+338,2018 Porsche 911 GT3 RS,Supercar,RWD,R,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+339,1979 Porsche 935,Race,RWD,R,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+340,2006 Mercedes SLR McLaren 722,Supercar,RWD,F,0.8,0.4,0.85,-1,-1,-1,0.8,0.4,0.85,1
+341,2019 Porsche 911 GT2 RS Clubsport,Race,RWD,R,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+342,1957 Ferrari 500 TRC,Race,RWD,F,0.8,0.4,0.85,0.72,0.78,0.9,0.72,0.78,0.765,0.9
+343,1962 Ferrari 250 GTO,Race,RWD,F,0.8,0.4,0.85,0.62,0.7,0.78,0.62,0.7,0.663,0.78
+344,1989 Ferrari F40 LM,Race,RWD,M,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+345,1999 Ferrari 360 Modena,Supercar,RWD,M,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+346,2019 Ferrari F8 Tributo,Supercar,RWD,M,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+347,1995 Lamborghini Diablo SV,Supercar,RWD,M,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+348,2019 Lamborghini Aventador SV Jota,Supercar,AWD,M,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+349,2018 Aston Martin Vantage GTE,Race,RWD,F,0.8,0.4,0.85,0.82,0.6,0.82,0.82,0.6,0.697,0.82
+350,2018 Ferrari 488 GTE Evo,Race,RWD,M,0.4,0.8,0.95,0.75,0.78,0.8,0.75,0.78,0.76,0.8
+351,2019 Ford GT Le Mans,Race,RWD,M,0.4,0.8,0.95,0.86,0.6,0.85,0.86,0.6,0.8075,0.85
+352,2019 Formula 1 Academy Car,Race,RWD,M,0.4,0.8,0.95,0.85,0.9,0.69,0.85,0.9,0.6555,0.69
+353,2019 Formula 1 R.S. 19,Race,RWD,M,0.4,0.8,0.95,0.85,0.9,0.69,0.85,0.9,0.6555,0.69
+354,2019 Formula 1 RB15,Race,RWD,M,0.4,0.8,0.95,0.85,0.9,0.69,0.85,0.9,0.6555,0.69
+355,2019 Formula 1 STR14,Race,RWD,M,0.4,0.8,0.95,0.85,0.9,0.69,0.85,0.9,0.6555,0.69
+356,2019 Formula 1 SF90,Race,RWD,M,0.4,0.8,0.95,0.85,0.9,0.69,0.85,0.9,0.6555,0.69
+357,2019 Formula 1 W10 EQ Power,Race,RWD,M,0.4,0.8,0.95,0.85,0.9,0.69,0.85,0.9,0.6555,0.69
+358,2019 Formula 1 VF-19,Race,RWD,M,0.4,0.8,0.95,0.85,0.9,0.69,0.85,0.9,0.6555,0.69
+359,2019 Formula 1 C38,Race,RWD,M,0.4,0.8,0.95,0.85,0.9,0.69,0.85,0.9,0.6555,0.69
+360,2019 Formula 1 MCL34,Race,RWD,M,0.4,0.8,0.95,0.85,0.9,0.69,0.85,0.9,0.6555,0.69
+361,2019 Formula 1 RP19,Race,RWD,M,0.4,0.8,0.95,0.85,0.9,0.69,0.85,0.9,0.6555,0.69
+362,2019 Formula 1 FW42,Race,RWD,M,0.4,0.8,0.95,0.85,0.9,0.69,0.85,0.9,0.6555,0.69
+363,2019 Formula 1 AMG GT-R Safety Car,Race,RWD,F,0.8,0.4,0.85,-1,-1,-1,0.8,0.4,0.85,1
+364,2016 Koenigsegg Agera RS,Supercar,RWD,M,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+365,1995 Honda Integra DC2 Type-R,Prod,FWD,F,0,1,0.95,-1,-1,-1,0,1,0.95,1
+366,2000 Honda Civic EK9 Type-R,Prod,FWD,F,0,1,0.95,-1,-1,-1,0,1,0.95,1
+367,2018 BMW M5,Prod,AWD,F,0.4,0.8,0.95,0.26,0.44,0.96,0.26,0.44,0.912,0.96
+368,2018 BMW M2 Competition,Prod,RWD,F,0.8,0.4,0.85,0.56,0.58,0.92,0.56,0.58,0.782,0.92
+369,2018 BMW M4 GT4,Race,RWD,F,0.8,0.4,0.85,-1,-1,-1,0.8,0.4,0.85,1
+371,2018 Alfa_Romeo 4C Competizione,Prod,RWD,M,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+372,2016 Alfa_Romeo Giulietta TCR,Race,FWD,F,0,1,0.95,0.3,0.44,0.96,0.3,0.44,0.912,0.96
+373,1993 Alfa_Romeo 155 V6 ti,Race,AWD,F,0.4,0.8,0.95,0.26,0.5,0.96,0.26,0.5,0.912,0.96
+374,2019 McLaren Senna,Supercar,RWD,M,0.4,0.8,0.95,0.3,0.44,0.96,0.3,0.44,0.912,0.96
+375,2020 McLaren Senna GTR,Supercar,RWD,M,0.4,0.8,0.95,0.26,0.44,0.96,0.26,0.44,0.912,0.96
+376,2019 Porsche 911 GT3 R,Race,RWD,R,0.4,0.8,0.95,0.72,0.78,0.9,0.72,0.78,0.855,0.9
+377,2019 McLaren 720S GT3,Race,RWD,M,0.4,0.8,0.95,0.56,0.58,0.92,0.56,0.58,0.874,0.92
+379,2019 Formula_E SRT05e,Race,RWD,M,0.4,0.8,0.95,0.62,0.7,0.84,0.62,0.7,0.798,0.84
+380,2019 Aston Martin Vantage GTE,Race,RWD,F,0.8,0.4,0.85,0.26,0.44,0.9,0.26,0.44,0.765,0.9
+381,2020 Chevrolet C8.R,Race,RWD,M,0.4,0.8,0.95,0.4,0.55,0.89,0.4,0.55,0.8455,0.89
+382,2020 Porsche 911 RSR,Race,RWD,M,0.4,0.8,0.95,0.45,0.6,0.88,0.45,0.6,0.836,0.88
+383,2019 Formula_E Envision Audi e-tron FE06,Race,RWD,M,0.4,0.8,0.95,0.62,0.7,0.84,0.62,0.7,0.798,0.84
+384,2019 Formula_E NIO FE-006,Race,RWD,M,0.4,0.8,0.95,0.62,0.7,0.84,0.62,0.7,0.798,0.84
+385,2019 Formula_E Mercedes Silver Arrow 01,Race,RWD,M,0.4,0.8,0.95,0.62,0.7,0.84,0.62,0.7,0.798,0.84
+386,2019 Formula_E PENSKE EV-4,Race,RWD,M,0.4,0.8,0.95,0.62,0.7,0.84,0.62,0.7,0.798,0.84
+387,2019 Formula_E Audi e-tron FE06,Race,RWD,M,0.4,0.8,0.95,0.62,0.7,0.84,0.62,0.7,0.798,0.84
+388,2019 Formula_E DS E-Tense FE.20,Race,RWD,M,0.4,0.8,0.95,0.62,0.7,0.84,0.62,0.7,0.798,0.84
+389,2019 Formula_E 99X Electric,Race,RWD,M,0.4,0.8,0.95,0.62,0.7,0.84,0.62,0.7,0.798,0.84
+390,2019 Formula_E Venturi Mercedes Silver Arrow 01,Race,RWD,M,0.4,0.8,0.95,0.62,0.7,0.84,0.62,0.7,0.798,0.84
+391,2019 Formula_E I-Type 4,Race,RWD,M,0.4,0.8,0.95,0.62,0.7,0.84,0.62,0.7,0.798,0.84
+392,2019 Formula_E IM02,Race,RWD,M,0.4,0.8,0.95,0.62,0.7,0.84,0.62,0.7,0.798,0.84
+393,2019 Formula_E iFE.20,Race,RWD,M,0.4,0.8,0.95,0.62,0.7,0.84,0.62,0.7,0.798,0.84
+394,2019 Formula_E M6Electro,Race,RWD,M,0.4,0.8,0.95,0.62,0.7,0.84,0.62,0.7,0.798,0.84
+395,2018 Brabham BT62,Race,RWD,M,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+396,2020 Formula 1 R.S. 20,Race,RWD,M,0.4,0.8,0.95,0.85,0.9,0.69,0.85,0.9,0.6555,0.69
+397,2020 Formula 1 RB16,Race,RWD,M,0.4,0.8,0.95,0.85,0.9,0.69,0.85,0.9,0.6555,0.69
+398,2020 Formula 1 AT-01,Race,RWD,M,0.4,0.8,0.95,0.85,0.9,0.69,0.85,0.9,0.6555,0.69
+399,2020 Formula 1 SF1000,Race,RWD,M,0.4,0.8,0.95,0.85,0.9,0.69,0.85,0.9,0.6555,0.69
+400,2020 Formula 1 W11 EQ Performance,Race,RWD,M,0.4,0.8,0.95,0.85,0.9,0.69,0.85,0.9,0.6555,0.69
+401,2020 Formula 1 VF-20,Race,RWD,M,0.4,0.8,0.95,0.85,0.9,0.69,0.85,0.9,0.6555,0.69
+402,2020 Formula 1 C39,Race,RWD,M,0.4,0.8,0.95,0.85,0.9,0.69,0.85,0.9,0.6555,0.69
+403,2020 Formula 1 MCL35,Race,RWD,M,0.4,0.8,0.95,0.85,0.9,0.69,0.85,0.9,0.6555,0.69
+404,2020 Formula 1 RP20,Race,RWD,M,0.4,0.8,0.95,0.85,0.9,0.69,0.85,0.9,0.6555,0.69
+405,2020 Formula 1 FW43,Race,RWD,M,0.4,0.8,0.95,0.85,0.9,0.69,0.85,0.9,0.6555,0.69
+406,2019 Porsche 935,Race,RWD,R,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+407,2020 Toyota Camry NASCAR Joe Gibbs Racing,Race,RWD,F,0.8,0.4,0.85,-1,-1,-1,0.8,0.4,0.85,1
+408,2020 Ford Mustang NASCAR Stewart Haas Racing,Race,RWD,F,0.8,0.4,0.85,-1,-1,-1,0.8,0.4,0.85,1
+409,2020 Ford Mustang NASCAR Penske,Race,RWD,F,0.8,0.4,0.85,-1,-1,-1,0.8,0.4,0.85,1
+410,2020 Chevrolet Camaro ZL1 NASCAR Hendrick Motorsports,Race,RWD,F,0.8,0.4,0.85,-1,-1,-1,0.8,0.4,0.85,1
+411,2020 Chevrolet Camaro ZL1 NASCAR Chip Ganassi Racing,Race,RWD,F,0.8,0.4,0.85,-1,-1,-1,0.8,0.4,0.85,1
+412,2020 Chevrolet Camaro ZL1 NASCAR Richard Childress Racing,Race,RWD,F,0.8,0.4,0.85,-1,-1,-1,0.8,0.4,0.85,1
+413,2020 Chevrolet Camaro ZL1 NASCAR Richard Petty Motorsports,Race,RWD,F,0.8,0.4,0.85,-1,-1,-1,0.8,0.4,0.85,1
+414,2018 Bentley Continental GT3,Race,RWD,R,0.4,0.8,0.95,0.6,0.6,0.9,0.6,0.6,0.855,0.9
+415,2020 Ford Shelby GT500,Supercar,RWD,F,0.8,0.4,0.85,-1,-1,-1,0.8,0.4,0.85,1
+416,2010 Chevrolet Corvette C6.R,Race,RWD,F,0.8,0.4,0.85,0.62,0.7,0.78,0.62,0.7,0.663,0.78
+417,2020 Aston Martin Valkyrie,Supercar,RWD,M,0.4,0.8,0.95,0.62,0.7,0.96,0.62,0.7,0.912,0.96
+418,2020 Lamborghini Essenza SCV12,Race,RWD,M,0.4,0.8,0.95,0.6,0.62,0.92,0.6,0.62,0.874,0.92
+419,2020 McLaren 765LT,Supercar,RWD,M,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+421,2019 Volkswagen ID.R,Race,AWD,M,0.4,0.8,0.95,0.84,0.89,0.72,0.84,0.89,0.684,0.72
+422,2020 Porsche Taycan Turbo S,Supercar,AWD,M,0.4,0.8,0.95,0.7,0.76,0.86,0.7,0.76,0.817,0.86
+423,2021 Audi e-Tron GT concept,Supercar,AWD,M,0.4,0.8,0.95,0.69,0.75,0.82,0.69,0.75,0.779,0.82
+424,2009 Audi R15 TDI,Race,RWD,M,0.4,0.8,0.95,0.85,0.87,0.85,0.85,0.87,0.8075,0.85
+425,2009 Aston Martin DBR 1-2,Race,RWD,M,0.4,0.8,0.95,0.85,0.87,0.85,0.85,0.87,0.8075,0.85
+426,2009 Porsche RSR Spyder Evo,Race,RWD,M,0.4,0.8,0.95,0.85,0.87,0.85,0.85,0.87,0.8075,0.85
+427,2021 Hennessey Venom F5,Supercar,RWD,M,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+428,2017 Acura NSX,Supercar,AWD,M,0.4,0.8,0.95,0.26,0.5,0.86,0.26,0.5,0.817,0.86
+429,2020 Bugatti Divo,Supercar,AWD,M,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+430,2020 Chevrolet Corvette C8,Supercar,RWD,M,0.4,0.8,0.95,0.26,0.5,0.86,0.26,0.5,0.817,0.86
+431,2021 Toyota Camry NASCAR Joe Gibbs Racing,Race,RWD,F,0.8,0.4,0.85,-1,-1,-1,0.8,0.4,0.85,1
+432,2021 Toyota Camry NASCAR 23XI,Race,RWD,F,0.8,0.4,0.85,-1,-1,-1,0.8,0.4,0.85,1
+433,2021 Ford Mustang NASCAR Stewart Haas Racing,Race,RWD,F,0.8,0.4,0.85,-1,-1,-1,0.8,0.4,0.85,1
+434,2021 Ford Mustang NASCAR Penske,Race,RWD,F,0.8,0.4,0.85,-1,-1,-1,0.8,0.4,0.85,1
+435,2021 Chevrolet Camaro ZL1 NASCAR Hendrick Motorsports,Race,RWD,F,0.8,0.4,0.85,-1,-1,-1,0.8,0.4,0.85,1
+436,2021 Chevrolet Camaro ZL1 NASCAR Chip Ganassi Racing,Race,RWD,F,0.8,0.4,0.85,-1,-1,-1,0.8,0.4,0.85,1
+437,2021 Chevrolet Camaro ZL1 NASCAR Richard Childress Racing,Race,RWD,F,0.8,0.4,0.85,-1,-1,-1,0.8,0.4,0.85,1
+438,2021 Chevrolet Camaro ZL1 NASCAR Richard Petty Motorsports,Race,RWD,F,0.8,0.4,0.85,-1,-1,-1,0.8,0.4,0.85,1
+439,2020 Lotus Evija,Supercar,AWD,M,0.4,0.8,0.95,0.78,0.83,0.82,0.78,0.83,0.779,0.82
+440,2020 Formula_E Envision Audi e-tron FE07,Race,RWD,M,0.4,0.8,0.95,0.62,0.7,0.84,0.62,0.7,0.798,0.84
+441,2020 Formula_E NIO 333 001,Race,RWD,M,0.4,0.8,0.95,0.62,0.7,0.84,0.62,0.7,0.798,0.84
+442,2020 Formula_E Mercedes Silver Arrow 02,Race,RWD,M,0.4,0.8,0.95,0.62,0.7,0.84,0.62,0.7,0.798,0.84
+443,2020 Formula_E PENSKE EV-5,Race,RWD,M,0.4,0.8,0.95,0.62,0.7,0.84,0.62,0.7,0.798,0.84
+444,2020 Formula_E Audi e-tron FE07,Race,RWD,M,0.4,0.8,0.95,0.62,0.7,0.84,0.62,0.7,0.798,0.84
+445,2020 Formula_E DS E-Tense FE20,Race,RWD,M,0.4,0.8,0.95,0.62,0.7,0.84,0.62,0.7,0.798,0.84
+446,2020 Formula_E Porsche 99X Electric,Race,RWD,M,0.4,0.8,0.95,0.62,0.7,0.84,0.62,0.7,0.798,0.84
+447,2020 Formula_E Venturi Mercedes Silver Arrow 02,Race,RWD,M,0.4,0.8,0.95,0.62,0.7,0.84,0.62,0.7,0.798,0.84
+448,2020 Formula_E Jaguar I-Type 5,Race,RWD,M,0.4,0.8,0.95,0.62,0.7,0.84,0.62,0.7,0.798,0.84
+449,2020 Formula_E NISSAN IM02,Race,RWD,M,0.4,0.8,0.95,0.62,0.7,0.84,0.62,0.7,0.798,0.84
+450,2020 Formula_E BMW iFE.21,Race,RWD,M,0.4,0.8,0.95,0.62,0.7,0.84,0.62,0.7,0.798,0.84
+451,2020 Formula_E Mahindra M7Electro,Race,RWD,M,0.4,0.8,0.95,0.62,0.7,0.84,0.62,0.7,0.798,0.84
+452,2021 Porsche 911 RSR,Race,RWD,M,0.4,0.8,0.95,0.45,0.6,0.88,0.45,0.6,0.836,0.88
+453,2020 Formula_E SRT05e,Race,RWD,M,0.4,0.8,0.95,0.62,0.7,0.84,0.62,0.7,0.798,0.84
+454,2020 Lamborghini Sian FKP 37,Supercar,AWD,M,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+455,2021 Formula 1 Esports Challenger,Race,RWD,M,0.4,0.8,0.95,0.85,0.9,0.69,0.85,0.9,0.6555,0.69
+456,2021 Formula 1 A521,Race,RWD,M,0.4,0.8,0.95,0.85,0.9,0.69,0.85,0.9,0.6555,0.69
+457,2021 Formula 1 RB16B,Race,RWD,M,0.4,0.8,0.95,0.85,0.9,0.69,0.85,0.9,0.6555,0.69
+458,2021 Formula 1 AT-02,Race,RWD,M,0.4,0.8,0.95,0.85,0.9,0.69,0.85,0.9,0.6555,0.69
+459,2021 Formula 1 SF21,Race,RWD,M,0.4,0.8,0.95,0.85,0.9,0.69,0.85,0.9,0.6555,0.69
+460,2021 Formula 1 W12 E Performance,Race,RWD,M,0.4,0.8,0.95,0.85,0.9,0.69,0.85,0.9,0.6555,0.69
+461,2021 Formula 1 VF-21,Race,RWD,M,0.4,0.8,0.95,0.85,0.9,0.69,0.85,0.9,0.6555,0.69
+462,2021 Formula 1 C41,Race,RWD,M,0.4,0.8,0.95,0.85,0.9,0.69,0.85,0.9,0.6555,0.69
+463,2021 Formula 1 MCL35M,Race,RWD,M,0.4,0.8,0.95,0.85,0.9,0.69,0.85,0.9,0.6555,0.69
+464,2021 Formula 1 AMR21,Race,RWD,M,0.4,0.8,0.95,0.85,0.9,0.69,0.85,0.9,0.6555,0.69
+465,2021 Formula 1 FW43B,Race,RWD,M,0.4,0.8,0.95,0.85,0.9,0.69,0.85,0.9,0.6555,0.69
+466,2020 Audi RS 5 Coupe,Prod,AWD,F,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+467,2020 Porsche 911 Turbo S,Supercar,AWD,R,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+468,1992 BMW M3 E30,Prod,RWD,F,0.8,0.4,0.85,-1,-1,-1,0.8,0.4,0.85,1
+469,1962 Chevrolet Grand Sport,Race,RWD,F,0.8,0.4,0.85,-1,-1,-1,0.8,0.4,0.85,1
+470,2021 Bentley Continental GT Speed,Supercar,AWD,F,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+471,1968 Chevrolet Camaro Z28 (Racing),Race,RWD,F,0.8,0.4,0.85,-1,-1,-1,0.8,0.4,0.85,1
+472,2021 Bugatti La Voiture Noire,Supercar,AWD,M,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+473,2021 Bugatti Bolide,Supercar,AWD,M,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+474,2021 Volkswagen Golf GTI,Prod,FWD,F,0,1,0.95,-1,-1,-1,0,1,0.95,1
+475,2009 Porsche 997 GT3-RSR,Race,RWD,F,0.8,0.4,0.85,0.62,0.7,0.78,0.62,0.7,0.663,0.78
+476,2009 Aston Martin V8 Vantage GT2,Race,RWD,F,0.8,0.4,0.85,0.62,0.7,0.78,0.62,0.7,0.663,0.78
+477,2020 Lamborghini Huracan STO,Supercar,RWD,M,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+478,2019 NISSAN LEAF NISMO RC,Race,AWD,M,0.4,0.8,0.95,0.7,0.76,0.86,0.7,0.76,0.817,0.86
+479,2015 Volkswagen Golf XL Sport,Race,AWD,M,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+480,2021 Porsche 911 GT3,Prod,RWD,R,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+481,2019 Apollo Intensa Emozione,Supercar,RWD,M,0.4,0.8,0.95,0.67,0.75,0.91,0.67,0.75,0.8645,0.91
+482,2021 BMW M4,Prod,RWD,F,0.8,0.4,0.85,0.26,0.44,0.96,0.26,0.44,0.816,0.96
+483,2022 BMW M4 GT3,Race,RWD,R,0.4,0.8,0.95,0.72,0.78,0.9,0.72,0.78,0.855,0.9
+484,2022 Cadillac CT5-V Blackwing,Prod,RWD,F,0.8,0.4,0.85,0.65,0.68,0.93,0.65,0.68,0.7905,0.93
+485,2019 Koenigsegg Jesko,Supercar,RWD,M,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+486,2020 Mercedes C63S,Race,RWD,F,0.8,0.4,0.85,0.67,0.75,0.91,0.67,0.75,0.7735,0.91
+487,2019 Chevrolet Corvette C7 ZR1 ,Supercar,RWD,F,0.8,0.4,0.85,0.26,0.44,0.96,0.26,0.44,0.816,0.96
+488,2021 Formula_E Envision Audi e-tron FE07,Race,RWD,M,0.4,0.8,0.95,0.62,0.7,0.84,0.62,0.7,0.798,0.84
+489,2021 Formula_E NIO 333 001,Race,RWD,M,0.4,0.8,0.95,0.62,0.7,0.84,0.62,0.7,0.798,0.84
+490,2021 Formula_E Mercedes Silver Arrow 02,Race,RWD,M,0.4,0.8,0.95,0.62,0.7,0.84,0.62,0.7,0.798,0.84
+491,2021 Formula_E PENSKE EV-5,Race,RWD,M,0.4,0.8,0.95,0.62,0.7,0.84,0.62,0.7,0.798,0.84
+493,2021 Formula_E DS E-Tense FE21,Race,RWD,M,0.4,0.8,0.95,0.62,0.7,0.84,0.62,0.7,0.798,0.84
+494,2021 Formula_E Porsche 99X Electric,Race,RWD,M,0.4,0.8,0.95,0.62,0.7,0.84,0.62,0.7,0.798,0.84
+495,2021 Formula_E Venturi Mercedes Silver Arrow 02,Race,RWD,M,0.4,0.8,0.95,0.62,0.7,0.84,0.62,0.7,0.798,0.84
+496,2021 Formula_E Jaguar I-Type 5,Race,RWD,M,0.4,0.8,0.95,0.62,0.7,0.84,0.62,0.7,0.798,0.84
+497,2021 Formula_E NISSAN IM03,Race,RWD,M,0.4,0.8,0.95,0.62,0.7,0.84,0.62,0.7,0.798,0.84
+498,2021 Formula_E BMW iFE.21,Race,RWD,M,0.4,0.8,0.95,0.62,0.7,0.84,0.62,0.7,0.798,0.84
+499,2021 Formula_E Mahindra M7Electro,Race,RWD,M,0.4,0.8,0.95,0.62,0.7,0.84,0.62,0.7,0.798,0.84
+500,2021 Audi RS 3,Prod,AWD,F,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+501,2021 Lamborghini Countach LPI 800-4,Supercar,AWD,M,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+502,2022 Porsche 718 Cayman GT4 RS,Race,RWD,M,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+503,2022 Aston Martin Valhalla,Supercar,RWD,M,0.4,0.8,0.95,0.68,0.75,0.91,0.68,0.75,0.8645,0.91
+504,2022 Chevrolet C8 Z06,Supercar,RWD,M,0.4,0.8,0.95,0.5,0.53,0.93,0.5,0.53,0.8835,0.93
+505,2018 Chevrolet Camaro ZL1 1LE,Supercar,RWD,F,0.8,0.4,0.85,0.35,0.46,0.94,0.35,0.46,0.799,0.94
+506,2020 Mercedes AMG GT Black Series,Supercar,RWD,F,0.8,0.4,0.85,-1,-1,-1,0.8,0.4,0.85,1
+507,2021 Audi R8,Prod,AWD,M,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+508,1980 Audi quattro B2,Race,AWD,F,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+509,2020 Porsche 911 GT2 RS Clubsport Manthey 25,Race,RWD,R,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+510,2022 Ferrari SF90 Stradale,Supercar,AWD,M,0.4,0.8,0.95,0.4,0.45,0.93,0.4,0.45,0.8835,0.93
+511,2022 Formula 1 A522,Race,RWD,M,0.4,0.8,0.95,0.85,0.9,0.69,0.85,0.9,0.6555,0.69
+512,2022 Formula 1 RB18,Race,RWD,M,0.4,0.8,0.95,0.85,0.9,0.69,0.85,0.9,0.6555,0.69
+513,2022 Formula 1 AT03,Race,RWD,M,0.4,0.8,0.95,0.85,0.9,0.69,0.85,0.9,0.6555,0.69
+514,2022 Formula 1 F1-75,Race,RWD,M,0.4,0.8,0.95,0.85,0.9,0.69,0.85,0.9,0.6555,0.69
+515,2022 Formula 1 F1 W13,Race,RWD,M,0.4,0.8,0.95,0.85,0.9,0.69,0.85,0.9,0.6555,0.69
+516,2022 Formula 1 VF-22,Race,RWD,M,0.4,0.8,0.95,0.85,0.9,0.69,0.85,0.9,0.6555,0.69
+517,2022 Formula 1 C42,Race,RWD,M,0.4,0.8,0.95,0.85,0.9,0.69,0.85,0.9,0.6555,0.69
+518,2022 Formula 1 MCL36,Race,RWD,M,0.4,0.8,0.95,0.85,0.9,0.69,0.85,0.9,0.6555,0.69
+519,2022 Formula 1 AMR22,Race,RWD,M,0.4,0.8,0.95,0.85,0.9,0.69,0.85,0.9,0.6555,0.69
+520,2022 Formula 1 FW44,Race,RWD,M,0.4,0.8,0.95,0.85,0.9,0.69,0.85,0.9,0.6555,0.69
+521,1999 Mitsubishi Lancer Evolution VI,Prod,AWD,F,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+522,1998 Subaru Impreza 22B STI,Prod,AWD,F,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+523,2023 NISSAN Z,Prod,RWD,FM,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+524,2022 Ford Mustang NASCAR,Race,RWD,F,0.8,0.4,0.85,-1,-1,-1,0.8,0.4,0.85,1
+525,2022 Toyota Camry NASCAR,Race,RWD,F,0.8,0.4,0.85,-1,-1,-1,0.8,0.4,0.85,1
+526,2022 Chevrolet Camaro ZL1 NASCAR,Race,RWD,F,0.8,0.4,0.85,-1,-1,-1,0.8,0.4,0.85,1
+527,1998 Mercedes CLK GTR StraBenversion,Supercar,RWD,M,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+528,1996 Porsche 911 GT1 StraBenbersion,Supercar,RWD,M,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+529,2023 Ferrari Daytona SP3,Supercar,RWD,M,0.4,0.8,0.95,0.4,0.45,0.93,0.4,0.45,0.8835,0.93
+530,2007 Lamborghini Reventon,Supercar,AWD,M,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+531,1995 NISSAN GT-R LM (R33),Prod,RWD,F,0.8,0.4,0.85,-1,-1,-1,0.8,0.4,0.85,1
+532,1989 Mazda MX-5,Prod,RWD,F,0.8,0.4,0.85,0.75,0.8,0.9,0.75,0.8,0.765,0.9
+533,2020 Mazda MX-5,Prod,RWD,F,0.8,0.4,0.85,-1,-1,0.85,0.8,0.4,0.7225,0.85
+534,2022 Aston Martin V12 Vantage,Supercar,RWD,F,0.8,0.4,0.85,-1,-1,-1,0.8,0.4,0.85,1
+535,2021 Pagani Huayra R,Supercar,RWD,M,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+536,2021 Aston Martin V12 Speedster,Prod,RWD,F,0.8,0.4,0.85,-1,-1,-1,0.8,0.4,0.85,1
+537,2022 Formula_E Gen3 Show Car,Race,RWD,M,0.4,0.8,0.95,0.62,0.7,0.84,0.62,0.7,0.798,0.84
+538,2001 BMW M3 GTR STREET,Prod,RWD,F,0.8,0.4,0.85,-1,-1,-1,0.8,0.4,0.85,1
+539,2021 Ferrari 296 GTB,Supercar,RWD,M,0.4,0.8,0.95,0.4,0.45,0.93,0.4,0.45,0.8835,0.93
+540,2021 Ferrari Monza SP1,Supercar,RWD,F,0.8,0.4,0.85,-1,-1,-1,0.8,0.4,0.85,1
+541,2022 Radical SR10 XXR,Race,RWD,M,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+542,2022 Formula_E Gen3 Championship car,Race,RWD,M,0.4,0.8,0.95,0.62,0.7,0.84,0.62,0.7,0.798,0.84
+543,2021 Lotus Emira,Prod,RWD,M,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+544,2021 Porsche Mission R,Race,AWD,M,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+545,2019 Morgan Plus Six,Prod,RWD,F,0.8,0.4,0.85,-1,-1,-1,0.8,0.4,0.85,1
+546,2023 Formula 1 A523,Race,RWD,M,0.4,0.8,0.95,0.85,0.9,0.69,0.85,0.9,0.6555,0.69
+547,2023 Formula 1 RB19,Race,RWD,M,0.4,0.8,0.95,0.85,0.9,0.69,0.85,0.9,0.6555,0.69
+548,2023 Formula 1 AT04,Race,RWD,M,0.4,0.8,0.95,0.85,0.9,0.69,0.85,0.9,0.6555,0.69
+549,2023 Formula 1 SF-23,Race,RWD,M,0.4,0.8,0.95,0.85,0.9,0.69,0.85,0.9,0.6555,0.69
+550,2023 Formula 1 F1 W14,Race,RWD,M,0.4,0.8,0.95,0.85,0.9,0.69,0.85,0.9,0.6555,0.69
+551,2023 Formula 1 VF-23,Race,RWD,M,0.4,0.8,0.95,0.85,0.9,0.69,0.85,0.9,0.6555,0.69
+552,2023 Formula 1 C43,Race,RWD,M,0.4,0.8,0.95,0.85,0.9,0.69,0.85,0.9,0.6555,0.69
+553,2023 Formula 1 MCL60,Race,RWD,M,0.4,0.8,0.95,0.85,0.9,0.69,0.85,0.9,0.6555,0.69
+554,2023 Formula 1 AMR23,Race,RWD,M,0.4,0.8,0.95,0.85,0.9,0.69,0.85,0.9,0.6555,0.69
+555,2023 Formula 1 FW45,Race,RWD,M,0.4,0.8,0.95,0.85,0.9,0.69,0.85,0.9,0.6555,0.69
+556,2023 Ford Mustang NASCAR,Race,RWD,F,0.8,0.4,0.85,-1,-1,-1,0.8,0.4,0.85,1
+557,2023 Toyota Camry NASCAR,Race,RWD,F,0.8,0.4,0.85,-1,-1,-1,0.8,0.4,0.85,1
+558,2023 Chevrolet Camaro ZL1 NASCAR,Race,RWD,F,0.8,0.4,0.85,-1,-1,-1,0.8,0.4,0.85,1
+559,2023 Porsche 963 LMDh,Race,RWD,R,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+560,2023 Pagani Utopia,Supercar,RWD,M,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+561,2022 McLaren Artura,Supercar,RWD,R,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+562,2022 Koenigsegg Jesko Absolut,Supercar,RWD,M,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+563,2023 BMW M HYBRID V8,Race,RWD,R,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+564,2022 Acura NSX Type S,Supercar,AWD,M,0.4,0.8,0.95,0.245,0.5,0.875,0.245,0.5,0.8312,0.875
+565,2019 BMW Z4 M40i,Prod,RWD,F,0.8,0.4,0.85,-1,-1,-1,0.8,0.4,0.85,1
+566,2023 KTM X Bow GT XR,Supercar,RWD,M,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+567,2023 Acura ARX-06,Race,RWD,M,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+568,2023 Rimac Nevera,Supercar,AWD,M,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+569,2017 Oreca 07 LMP2,Race,RWD,M,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+570,2023 Ferrari 499P,Race,AWD,M,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+571,2022 Koenigsegg Gemera,Supercar,AWD,M,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+572,2024 Toyota Yaris WRC,Race,RLY,F,0.8,0.75,0.8,0.72,0.78,0.8,0.72,0.78,0.64,0.8
+573,2024 Ford Mustang Dark Horse,Race,RWD,F,0.8,0.4,0.85,-1,-1,-1,0.8,0.4,0.85,1
+574,2022 Koenigsegg CC850,Supercar,RWD,M,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+575,2017 Aston Martin Vulcan AMR Pro,Supercar,RWD,FM,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+576,2024 Formula 1 A524,Race,RWD,M,0.4,0.8,0.95,0.855,0.905,0.68,0.855,0.905,0.646,0.68
+577,2024 Formula 1 RB20,Race,RWD,M,0.4,0.8,0.95,0.85,0.9,0.69,0.85,0.9,0.6555,0.69
+578,2024 Formula 1 VCARB01,Race,RWD,M,0.4,0.8,0.95,0.85,0.9,0.69,0.85,0.9,0.6555,0.69
+579,2024 Formula 1 SF-24,Race,RWD,M,0.4,0.8,0.95,0.85,0.9,0.69,0.85,0.9,0.6555,0.69
+580,2024 Formula 1 F1 W15,Race,RWD,M,0.4,0.8,0.95,0.85,0.8,0.69,0.85,0.8,0.6555,0.69
+581,2024 Formula 1 VF-24,Race,RWD,M,0.4,0.8,0.95,0.85,0.9,0.69,0.85,0.9,0.6555,0.69
+582,2024 Formula 1 C44,Race,RWD,M,0.4,0.8,0.95,0.83,0.88,0.72,0.83,0.88,0.684,0.72
+583,2024 Formula 1 MCL38,Race,RWD,M,0.4,0.8,0.95,0.85,0.9,0.69,0.85,0.9,0.6555,0.69
+584,2024 Formula 1 AMR24,Race,RWD,M,0.4,0.8,0.95,0.85,0.9,0.69,0.85,0.9,0.6555,0.69
+585,2024 Formula 1 FW46,Race,RWD,M,0.4,0.8,0.95,0.85,0.9,0.69,0.85,0.9,0.6555,0.69
+586,2024 Formula 1 Valente,Race,RWD,M,0.4,0.8,0.95,0.85,0.9,0.69,0.85,0.9,0.6555,0.69
+587,2024 Ford Puma Rally1 WRC,Race,RLY,F,0.8,0.75,0.8,0.8,0.78,0.78,0.8,0.78,0.624,0.78
+588,2024 Ferrari SF90 XX Stradale,Supercar,AWD,M,0.4,0.8,0.95,0.4,0.45,0.93,0.4,0.45,0.8835,0.93
+589,2024 Hyundai i20 N Rally1 HYBRID,Race,AWD,F,0.4,0.8,0.95,0.9,0.82,0.82,0.9,0.82,0.779,0.82
+590,2020 McLaren Speedtail 2020,Supercar,RWD,M,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+591,2022 NISSAN Z GT4,Race,RWD,FM,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+592,2022 Bugatti Centodieci,Supercar,AWD,M,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+593,2023 Ford Focus ST,Prod,FWD,F,0,1,0.95,-1,-1,-1,0,1,0.95,1
+594,2023 Aston Martin Valour,Supercar,RWD,F,0.8,0.4,0.85,-1,-1,-1,0.8,0.4,0.85,1
+595,2026 Zenvo Aurora Tur,Supercar,AWD,M,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+596,2008 Mitsubishi Lancer Evolution X,Prod,AWD,F,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+597,2025 Porsche Taycan Turbo GT,Supercar,AWD,M,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+598,2020 Duqueine D08 LMP3,Race,RWD,M,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+599,2024 Lotus Evija X,Supercar,AWD,M,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+600,2023 Honda Civic Type R,Prod,FWD,F,0,1,0.95,0.5,0.5,0.75,0.5,0.5,0.7125,0.75
+601,2022 Automobili Pininfarina Battista with Furiosa,Supercar,AWD,M,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+602,2023 Automobili Pininfarina Battista Edizione Nino Farina,Supercar,AWD,M,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+603,2020 Ligier JS P320,Race,RWD,M,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+604,2022 McLaren Artura GT4,Race,RWD,M,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+605,2024 Peugeot 9X8 Hypercar,Race,AWD,M,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+606,2012 Audi A5 DTM,Race,RWD,F,0.8,0.4,0.85,-1,-1,-1,0.8,0.4,0.85,1
+607,2022 Lotus Emira GT4,Race,RWD,M,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1
+608,2023 McLaren Solus GT,Supercar,RWD,R,0.4,0.8,0.95,0.3,0.5,0.7,0.3,0.5,0.665,0.7
+609,2021 Audi S1 e-tron quattro,Prod,AWD,FM,0.4,0.8,0.95,0.69,0.75,0.82,0.69,0.75,0.779,0.82
+610,2024 Radical RXC,Supercar,RWD,R,0.4,0.8,0.95,-1,-1,-1,0.4,0.8,0.95,1

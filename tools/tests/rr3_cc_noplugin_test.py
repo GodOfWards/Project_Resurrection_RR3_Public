@@ -45,7 +45,7 @@ import time
 HERE = os.path.dirname(os.path.abspath(__file__))
 TOOLS = os.path.join(HERE, "..")
 COPY = ("rr3_cc_server.py", "rr3_cc_blob.py", "rr3_build_policy.py", "rr3_custom_rooms.py", "rr3_clubs.py",
-        "rr3_member_move.py")
+        "rr3_sessions.py", "rr3_member_move.py")     # rr3_sessions: CC v7.29 (#1524)
 PLUGIN_FLAGS = ("--no-attest", "--attest-enforce", "--attest-ios-exempt", "--asset-gate-enforce",
                 "--asset-gate-grace", "--att-token-key", "--attest-state", "--attest-status",
                 "--update-rules", "--update-testers", "--update-signer")

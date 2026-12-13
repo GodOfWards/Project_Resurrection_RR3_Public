@@ -33,7 +33,9 @@ menu works: [debug-menu.md](debug-menu.md); summary for players:
 - Order: categories in the order they first appear in the label table, then
   run-time-only categories. The game sorts or groups as it adds them; the
   on-screen order was not checked.
-- Labels ending in `: ` get a value appended by the refresh (`0xe32728`).
+- Labels ending in `: ` get a value appended by the refresh (`0xe32728`),
+  when the refresh has a case for them: 59 and 61 (Car) have none and
+  show a bare `: ` (analysis/debug-menu.md, "Button text size").
 
 Totals: 317 static entries under 47 top-level labels (`Debug Race
 Selector: ` and `Be Rich` are top-level buttons, not categories), plus 98

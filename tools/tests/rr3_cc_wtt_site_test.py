@@ -150,6 +150,7 @@ def main():
 
     # cache: a new time shows after 300 s (v6.42), not before
     times.data[str(LIVE)][keys[11]] = entry(50000, T0 + 10)
+    times.save([LIVE])      # CC v7.41 (#1413 F11): a stored time drops the event's cached board (add_history does)
     assert get("wtt", now=T0 + 290)[2]["live"]["top"][0]["time_ms"] == 60000
     first = get("wtt", now=T0 + 301)[2]["live"]["top"][0]
     assert first["time_ms"] == 50000 and first["name"] == "Driver12", first

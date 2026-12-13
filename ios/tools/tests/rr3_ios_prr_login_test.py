@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Test for ios/tools/rr3_ios_prr_login.py (v1.2: prr-login v1, v3 and v4)
-on a synthetic Mach-O (no game file):
-- round trip of v4 (default), v3 and v1, switching between them, `check`
-  names (`prr-login`, `prr-login@v3`, `prr-login@v4`), unknown bytes
+"""Test for ios/tools/rr3_ios_prr_login.py (v1.3: prr-login v1, v3, v4 and
+v5) on a synthetic Mach-O (no game file):
+- round trip of v5 (default), v4, v3 and v1, switching between them, `check`
+  names (`prr-login`, `prr-login@v3`, `@v4`, `@v5`), unknown bytes
   refused, a v1-only file with a stray v3 site refused;
 - v4's code = v1's with only the title ("Project Resurrection", same 26
   bytes) and its length (`mov x9, #20`) changed, as Android v4;
@@ -29,6 +29,15 @@ on a synthetic Mach-O (no game file):
   cc::LaunchInternalBrowser) with the longest member id: the URL it opens
   is BASE/prr/login?v=1&m=..&c=.. (127 characters at the limit) and the
   title "Project Resurrection".
+- v5 (#1584): v4's code with only login +0x128 (`adr x2, url_fmt`) ->
+  `bl pick_fmt`; the tail is what ios/tools/asm/rr3_ios_prr_login_v5.s
+  builds (when llvm-mc, ld.lld and llvm-objcopy are installed); the
+  default bytes pinned; unicorn runs of the URL block: x21 anything but
+  the marker opens BASE/prr/login?.. as v4, the marker opens the same URL
+  + "&next=rooms" (127 characters with a 54-character base and the longest
+  member id); --url-base at most 54 characters under v5 (55 refused, v4
+  still takes 65); login_rooms calls login with x21 = "PRRM" and gives the
+  caller's x21 and sp back.
 The cross-check of `login` against Android's code and the server's login
 check needs both game files: rr3_ios_prr_login_crosscheck.py.
 
@@ -72,11 +81,20 @@ def versions():
     d = c.fake([tool])
     orig = bytes(d)
     for v, name in ((3, "prr-login@v3"), (1, "prr-login"), (4, "prr-login@v4"), (3, "prr-login@v3"),
-                    (4, "prr-login@v4"), (1, "prr-login")):
+                    (5, "prr-login@v5"), (4, "prr-login@v4"), (5, "prr-login@v5"), (1, "prr-login"),
+                    (5, "prr-login@v5"), (3, "prr-login@v3")):
         c.patch(tool, d, ["prr-login"], u.args(login_version=v))
         assert c.contents(tool, d) == name, (v, c.contents(tool, d))
     c.patch(tool, d, ["prr-login"], u.args(login_version=4), restore=True)
     assert bytes(d) == orig, "restore"
+    # v5 file with v4's login word back: unknown
+    c.patch(tool, d, ["prr-login"], u.args(login_version=5))
+    c.put(d, tool.CAVE + tool.FMT_ADR, tool.CODE_V4[tool.FMT_ADR:tool.FMT_ADR + 4])
+    assert c.contents(tool, d) is None, "v5 with v4's adr"
+    u.refuses(lambda: c.patch(tool, d, ["prr-login"], u.args(login_version=5)), "v5 half written")
+    c.put(d, tool.CAVE + tool.FMT_ADR, tool.v5_bytes(tool.URL_BASE)[0][tool.FMT_ADR:tool.FMT_ADR + 4])
+    c.patch(tool, d, ["prr-login"], u.args(login_version=5), restore=True)
+    assert bytes(d) == orig, "v5 restore"
     # v1 file with a stray v3 site: unknown
     c.patch(tool, d, ["prr-login"], u.args(login_version=1))
     c.put(d, tool.SETTINGS_SETUP, tool.V3_SITES[1][2])
@@ -112,6 +130,23 @@ def sites():
     assert tool.CODE_V4[mov:mov + 4] == bytes.fromhex("890280d2")         # mov x9, #20
     assert b"%s/prr_secret.dat" in tool.CODE
     assert getattr(android, "SET_TEXT", tool.SET_TEXT) == tool.SET_TEXT
+    # v5: one word of v4's code, the tail
+    code5, tail5 = tool.v5_bytes(tool.URL_BASE)
+    diff = [i for i in range(len(code5)) if code5[i] != tool.CODE_V4[i]]
+    assert diff and set(diff) <= set(range(tool.FMT_ADR, tool.FMT_ADR + 4)), diff
+    w = word(code5, tool.FMT_ADR)
+    assert w >> 26 == 0x25 and target(w, tool.CAVE + tool.FMT_ADR) == tool.PICK_FMT, "bl pick_fmt"
+    assert tool.CODE_V4[tool.FMT_ADR:tool.FMT_ADR + 4] == struct.pack(
+        "<I", android.U.adr_x(2, tool.CAVE + tool.FMT_ADR, tool.CAVE + tool.FMT_IN_CODE)), "v4's adr x2, url_fmt"
+    assert len(tail5) == tool.FMT_SIZE and tail5[:tool.FMT_SIZE_V5] == bytes(tool.FMT_SIZE_V5)
+    rooms = (android.URL_ROOMS.format(member="%u", code="%s")).encode()
+    assert tail5[-tool.ROOMS_FMT_SIZE:] == rooms.ljust(tool.ROOMS_FMT_SIZE, b"\0")
+    assert tool.ROOMS_NEXT == android.ROOMS_NEXT and tool.FMT_AT + tool.FMT_SIZE == tool.SLOT_END
+    built = build_v5()
+    if built is not None:
+        assert built == tail5[tool.FMT_SIZE_V5:], "asm build differs"
+    else:
+        print("  (llvm-mc / ld.lld / llvm-objcopy not installed: v5's asm build not compared)")
 
 
 class Gui:
@@ -229,14 +264,34 @@ def run_click():
     assert mu.reg_read(R.UC_ARM64_REG_PC) == tool.SETTINGS_EXIT
 
 
-DEFAULT_SHA256 = {4: "f1bb7b41cefa4b59e08684930a53242ee15fdf090546a7c1a5d97c5d8e60d21f",   # v1.2's bytes
-                  3: "d585e54b810a1457560c454f7847d5f0a7bd8b9d92c42e3ad7de520c262309b5",
-                  1: "848707d31b204cacb072c8479d9e10904b3b6f5227a87aa55165fd5d51516aab"}
+def build_v5():
+    """ios/tools/asm/rr3_ios_prr_login_v5.s built as its build line says (bytes),
+    or None without the LLVM tools."""
+    import shutil
+    import subprocess
+    import tempfile
+    if not all(shutil.which(t) for t in ("llvm-mc", "ld.lld", "llvm-objcopy")):
+        return None
+    src = os.path.join(HERE, "..", "asm", "rr3_ios_prr_login_v5.s")
+    with tempfile.TemporaryDirectory() as t:
+        o, e, b = (os.path.join(t, n) for n in ("l5.o", "l5.elf", "l5.bin"))
+        subprocess.run(["llvm-mc", "-triple=aarch64", "-filetype=obj", src, "-o", o], check=True)
+        subprocess.run(["ld.lld", f"-Ttext={tool.LOGIN_ROOMS:#x}", f"--defsym=LOGIN={tool.CAVE:#x}",
+                        f"--defsym=URL_FMT={tool.CAVE + tool.FMT_IN_CODE:#x}", "-e", "login_rooms",
+                        "-o", e, o], check=True)
+        subprocess.run(["llvm-objcopy", "-O", "binary", "--only-section=.text", e, b], check=True)
+        return open(b, "rb").read()
+
+
+DEFAULT_SHA256 = {5: "8df77429890fefbc23b09fb2e0e20bfb605fec7a871b0f0343223c4810667c80",   # v1.3
+                  4: "274e7ff9a3edda2325fc5ecd13d1e9c8a54ad75bfe831412ebbbacfa9b256804",   # v1.2's bytes
+                  3: "61855dbcf7be31001d5523d5db03fe747caa7abb82f635ecfe0019cba334b2a1",
+                  1: "2d72e608c4c40bba2887028ee559b88cd6bc0b0393a441b06a3c645f8b6e3793"}
 BASE = "https://rr3.example.org/" + "a" * 41           # 65 characters: the limit
 SNPRINTF, OPEN_URL = 0x102272EAC, 0x10170A980          # (asm build line)
 
 
-def url_run(base, v=4, member=4294967295):
+def url_run(base, v=4, member=4294967295, x21=0):
     """Run the login's URL block on version v's code for base: (url, title) it opens."""
     mu = Uc(UC_ARCH_ARM64, UC_MODE_ARM)
     for page in sorted({tool.CAVE & ~0xFFF, SNPRINTF & ~0xFFF, OPEN_URL & ~0xFFF}):
@@ -250,6 +305,7 @@ def url_run(base, v=4, member=4294967295):
     mu.mem_write(sp + 0xC0, hexcode + b"\0")
     mu.reg_write(R.UC_ARM64_REG_SP, sp)
     mu.reg_write(X(19), member)
+    mu.reg_write(X(21), x21)
     got = {}
 
     def hook(mu, pc, size, _):
@@ -299,12 +355,51 @@ def url_base():
         assert url == f"{base}/prr/login?v=1&m=4294967295&c={hexcode}", url
         assert title == ("Project Resurrection" if v >= 4 else "Project Real Resurrection"), title
     assert len(url_run(BASE)[0]) == 127
-    print(f"  --url-base: default bytes pinned (v1, v3, v4); {BASE} (65, the limit) round trip; the code opens "
-          "BASE/prr/login?... (127 characters at the limit); 66 and bad bases refused")
+    # v5: the rooms format by x21, the 54-character limit
+    assert u.default_sha256(tool, u.args(login_version=5)) == DEFAULT_SHA256[5]
+    base5 = BASE[:tool.BASE_MAX_V5]
+    for base in (tool.URL_BASE, base5, "http://x.io"):
+        assert url_run(base, 5)[0] == f"{base}/prr/login?v=1&m=4294967295&c={hexcode}"
+        assert url_run(base, 5, x21=0x4D525250 + 1)[0] == url_run(base, 5)[0]
+        url, title = url_run(base, 5, x21=0x4D525250)
+        assert url == f"{base}/prr/login?v=1&m=4294967295&c={hexcode}&next=rooms", url
+        assert title == "Project Resurrection"
+    assert len(url_run(base5, 5, x21=0x4D525250)[0]) == 127
+    d = u.round_trip(tool, u.args(login_version=5, url_base=base5), f"prr-login@v5 url={base5}")
+    c.patch(tool, d, ["prr-login"], u.args(login_version=5, url_base=base5))
+    assert tool.base_of_v5(d) == base5 and tool.URL_BASE.encode() not in c.get(d, tool.CAVE, 0x400)
+    u.refuses(lambda: c.patch(tool, d, ["prr-login"], u.args(login_version=5, url_base=base5 + "a")), "v5: 55")
+    assert c.contents(tool, d) == f"prr-login@v5 url={base5}", "written on a refusal"
+    c.patch(tool, d, ["prr-login"], u.args(login_version=4, url_base=base5 + "a"))   # v4 takes 55
+    assert c.contents(tool, d) == f"prr-login@v4 url={base5}a"
+    login_rooms_run()
+    print(f"  --url-base: default bytes pinned (v1, v3, v4, v5); {BASE} (65, the limit) round trip; the code opens "
+          "BASE/prr/login?... (127 characters at the limit); 66 and bad bases refused; v5: &next=rooms by x21, at most 54")
+
+
+def login_rooms_run():
+    """login_rooms: login with x21 = "PRRM", then x21, x30 and sp back."""
+    mu = Uc(UC_ARCH_ARM64, UC_MODE_ARM)
+    mu.mem_map(tool.CAVE & ~0xFFF, 0x2000)
+    mu.mem_map(STK - 0x10000, 0x10000)
+    for a, _, n in tool.sites(5):
+        if tool.CAVE <= a < tool.SLOT_END:
+            mu.mem_write(a, n)
+    mu.mem_write(tool.CAVE, struct.pack("<I", 0xD65F03C0))        # login -> ret (stub)
+    seen = []
+    mu.hook_add(UC_HOOK_CODE, lambda mu, pc, size, _: seen.append(mu.reg_read(X(21))) if pc == tool.CAVE else None)
+    mu.reg_write(R.UC_ARM64_REG_SP, STK - 0x200)
+    mu.reg_write(X(21), 0x1234)
+    mu.reg_write(X(30), 0x4000)
+    mu.emu_start(tool.LOGIN_ROOMS, 0x4000, count=20)
+    assert seen == [0x4D525250], seen
+    assert mu.reg_read(X(21)) == 0x1234 and mu.reg_read(R.UC_ARM64_REG_SP) == STK - 0x200
+    assert mu.reg_read(R.UC_ARM64_REG_PC) == 0x4000
 
 
 def main():
-    u.round_trip(tool, u.args(), "prr-login@v4")
+    u.round_trip(tool, u.args(), "prr-login@v5")
+    u.round_trip(tool, u.args(login_version=4), "prr-login@v4")
     u.round_trip(tool, u.args(login_version=3), "prr-login@v3")
     u.round_trip(tool, u.args(login_version=1), "prr-login")
     u.foreign(tool)

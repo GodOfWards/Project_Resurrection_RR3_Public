@@ -103,6 +103,11 @@ step 2) with made-up data (no game, no network):
   (capped 0..255) next to the lock bits; races_left = OMP_UNLOCK_AT minus
   finished races, capped, 0 when open or forced; in a request, a member
   with 3 races gets B 7, A 17, with 12 races B 0, A 8.
+- v7.26 (#1302): track_names() falls back to tables/track-names.csv
+  (TRACK_TABLE, load_track_table: "Red Bull Ring GP (morning)") for ids
+  the schedule doesn't name, a race without "name" included; the
+  schedule's own name still wins; unnamed_tracks() lists the schedule's
+  tracks left without a name; an empty table changes nothing.
 
 Usage: python3 tools/tests/rr3_cc_omp_test.py
 """
@@ -1058,6 +1063,29 @@ def league_card_ios(d, groups):
          S.OMP_LEAGUES[0], S.OMP_STORE[0]) = old
 
 
+def track_table_checks():
+    """v7.26 (#1302): names from tables/track-names.csv for tracks the
+    schedule doesn't name."""
+    table = server.load_track_table(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..",
+                                                 "tables", "track-names.csv"))
+    assert table[113] == "Red Bull Ring GP (morning)" and table[190].startswith("Lime Rock"), (table[113], table[190])
+    cfg = {"races": [{"name": "Bathurst (bathurst-24)", "track": 24}, {"track": 190}, {"track": 99999}]}
+    old = server.TRACK_TABLE[0]
+    try:
+        server.TRACK_TABLE[0] = {}
+        assert server.track_names(cfg) == {24: "Bathurst"} and server.unnamed_tracks(cfg) == [190, 99999]
+        server.TRACK_TABLE[0] = table
+        names = server.track_names(cfg)
+        assert names[24] == "Bathurst", "the schedule's name wins"
+        assert names[190] == table[190] and names[113] == "Red Bull Ring GP (morning)", "the table fills the rest"
+        assert server.unnamed_tracks(cfg) == [99999], server.unnamed_tracks(cfg)
+        assert server.track_names(None)[113] == "Red Bull Ring GP (morning)", "no schedule: the table alone"
+        assert server.unnamed_tracks(None) == [] and server.unnamed_tracks({}) == [], "v7.28 (#1607): no schedule"
+    finally:
+        server.TRACK_TABLE[0] = old
+    assert server.load_track_table("/nonexistent/track-names.csv") == {}
+
+
 if __name__ == "__main__":
     floor, server.MIN_LAP_MS = server.MIN_LAP_MS, 0     # v5.82: main()'s cases use short made-up times
     try:
@@ -1080,3 +1108,5 @@ if __name__ == "__main__":
         omp_groups_ios(d, server.omp_groups(write(d, "o.dat", onlinemp(
             dict(GROUPS, PRR_L2_GT3=[530], PRR_L3_HYPERCAR=[559, 563])))))
     print("omp groups ios passed")
+    track_table_checks()
+    print("track name table passed (v7.26, #1302)")

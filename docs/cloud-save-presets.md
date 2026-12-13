@@ -97,3 +97,8 @@ and has a backup of their old `character.2.dat`. Details:
    Device** right away (not Backup To Cloud first: the box keeps 3
    versions).
 6. Delete `restore-<ID>.dat` from the box.
+
+Achievements don't come back with the restore: the game keeps the list of
+unlocked achievements in its own file, not in `character.2.dat`. They
+should unlock again as the player plays (not tested yet). Tell the player
+before the restore. Details: [details](details/cloud-save-presets-details.md#achievements-are-not-restored), #1618.

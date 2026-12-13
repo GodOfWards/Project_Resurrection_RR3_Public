@@ -1,11 +1,20 @@
-# Asset download check: when a new car group may be used (summary)
+# Asset download check: who has loaded an asset update (summary)
 
 A phone that doesn't have a car group the OMP schedule names crashes on
 the OMP card (#383 test 3). A new group therefore reaches phones in an
 asset update first, and a schedule names it only later. Until 2026-11-23
-"later" meant 7 days. From CC v6.41 the server measures it instead: it
+"later" meant 7 days. From CC v6.41 the server measured it instead: it
 records who downloaded the new list and started the game again, and a
 report says when everyone who races OMP has it (Tom, 2026-11-23, #822).
+
+**Since 2026-12-07 the report is information only** (Tom, #1269, #1212;
+CC v7.18, `rr3_clubs.py` v1.5): a new asset list can't be declined, and
+the game holds every phone on the asset download screen until it has
+the files, so a shipped group is on every phone that can reach online.
+Neither the OMP rotation nor clubs wait for `READY: yes` any more. The
+procedure is to ship the list at least a day before a group is first
+raced, for a phone that stayed in game since before the list shipped
+(it may only be held at its next start; untested, #259).
 
 > **Project Resurrection.** Part of Project Resurrection's work on Real
 > Racing 3. Not affiliated with, endorsed or supported by Electronic Arts.
@@ -52,14 +61,14 @@ downloaded.
 **Car groups** (CC v6.93): after the READY line the report prints one
 line per `PRR_` group in `tables/omp-group-shipped.csv` (or
 `--clubs-groups-shipped`): "yes" when every recent racer who was offered
-a list made since the group shipped has loaded one. Clubs use this per
-group (a group stays ready once it passes), so a later asset update
-doesn't hold back groups phones already have. When an asset update adds
-a group, add its row (group, ship time) to that table.
+a list made since the group shipped has loaded one (a group stays "yes"
+once it passes; staff see it in the clubs admin view). Information only
+since clubs v1.5. When an asset update adds a group, add its row (group,
+ship time) to that table: clubs need the ship date to use the group.
 
-**Before a schedule uses a new group:** ship it in the asset set, run the
-report, and switch only on `READY: yes`. The testers' set is a separate
-list: check that it carries the group too.
+**Before a schedule uses a new group:** ship it in the asset set at least
+a day before the week that first names it. The report is optional. The
+testers' set is a separate list: check that it carries the group too.
 
 Not tested on the box yet. Details:
 [details/asset-uptake-details.md](details/asset-uptake-details.md).

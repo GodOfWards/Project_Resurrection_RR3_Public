@@ -41,6 +41,14 @@ rr3_cc_server.py) ignores them, so ``_members`` stays the plain member
 rules. describe() and the reload line count them: "…, N mp-only rule(s)".
 Policy v1.4 and older skip an ``mp`` line ("not understood") and keep the
 other rules.
+v1.6 (#1653): AdmitFile.add encodes the file with json.dumps (the C
+encoder) and writes it once; json.dump took the pure-Python encoder. Same
+bytes on disk.
+v1.7 (#1663): AdmitFile.add keeps what it wrote: the stamp is the written
+file's (mtime, size), taken from the temp file before the rename, so the
+next add() or get() doesn't read and parse the file it just wrote (4.5% of
+CC's GIL time at peak). A change by anyone else is still read. Same file
+bytes and get() answers.
 """
 import ipaddress
 import json
@@ -49,7 +57,7 @@ import re
 import threading
 import time
 
-VERSION = "1.5"
+VERSION = "1.7"
 
 BUILD_TAG_RE = re.compile(r"PRR [bi][0-9]{2,}-(?:alpha|beta|stable)\Z")
 BUILD_TAG_TEXT_RE = re.compile(r"\[(PRR [bi][0-9]{2,}-(?:alpha|beta|stable))\]")
@@ -475,13 +483,20 @@ class AdmitFile:
             keys[key] = (label, now)
             tmp = f"{self.path}.{os.getpid()}.tmp"
             try:
+                # v1.6 (#1653): dumps + one write, the same bytes: json.dump always
+                # takes the pure-Python encoder (2.8% of CC's CPU at 660 online)
+                text = json.dumps({"version": 1, "keys": {k: list(v) for k, v in keys.items()}})
                 with open(tmp, "w", encoding="utf-8") as f:
-                    json.dump({"version": 1, "keys": {k: list(v) for k, v in keys.items()}}, f)
+                    f.write(text)
+                    f.flush()
+                    st = os.fstat(f.fileno())   # v1.7 (#1663): the rename keeps mtime and size
                 os.replace(tmp, self.path)
             except OSError as e:
                 self.log(f"admit file {self.path}: {e}; not written")
                 return
-            self._keys, self._stamp = keys, None
+            # v1.7 (#1663): what _load() would read back from this file: no re-read
+            keys[key] = (str(label), float(now))
+            self._keys, self._stamp, self._error = keys, (st.st_mtime_ns, st.st_size), None
 
     def get(self, key):
         """key's label if admitted within ttl_s, else None."""

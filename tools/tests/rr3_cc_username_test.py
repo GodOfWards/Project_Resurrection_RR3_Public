@@ -12,6 +12,13 @@ with made-up requests (no game, no network):
   cleared name frees it; --names values are reserved; a member move keeps
   the claim; the claims are built from --usernames when missing (lowest
   member id first) and kept across restarts; name_taken() for the site.
+- v7.14 (#1495): username history. A change of the shown name appends one
+  line to --username-history (by member id; "chosen" when shown with a
+  suffix; "" = cleared); the same name again writes nothing; the sync log
+  line says "renamed A -> B"; a missing file is seeded from --usernames
+  and the claims' "since"; a linked phone's rename goes to the group's
+  data member; GET admin/names?member= / ?name= (admins only) and
+  --username-history-report.
 
 Usage: python3 tools/tests/rr3_cc_username_test.py
 """
@@ -142,13 +149,13 @@ t4 = server.Times(os.path.join(d, "t3.json"), None, "PRR", False, server_key=key
                   usernames_path=users3, claims_path=claims)    # kept across restarts
 t4.members.update(t.members)
 t4.by_member.update(t.by_member)
-assert t4.set_username(kc, "boss") == "name boss taken"
+assert t4.set_username(kc, "boss") == "name boss taken, renamed TOM_99 -> boss (3)"
 assert t4.usernames[kc] == "boss (3)"                            # B is already "boss (2)"
 
 m = t4.members.pop(kx)                                          # a member move of the holder: new key, same id
 knew = server.private_player_key(key, "a", "4444444444444444")
 t4.members[knew], t4.by_member[m] = m, knew
-assert t4.set_username(knew, "Boss") == ""
+assert "taken" not in t4.set_username(knew, "Boss")             # v7.14: "renamed (none) -> Boss" (bare key swap)
 assert t4.usernames[knew] == "Boss"
 
 # built from --usernames when the claims file is missing: lowest member id keeps it
@@ -162,4 +169,108 @@ assert json.load(open(users5)) == t5.usernames
 c5 = json.load(open(os.path.join(d, "claims5.json")))
 assert {n: c["member"] for n, c in c5["claims"].items()} == {"dup": 1000, "solo": 2002}
 assert c5["taken"] == {"1001": "DUP", "2001": "Dup"}
+
+# v7.14 (#1495): username history
+hist = os.path.join(d, "hist", "history.jsonl")
+users6 = os.path.join(d, "users6.json")
+json.dump({}, open(names, "w"))
+t6 = server.Times(os.path.join(d, "t6.json"), None, "PRR", False, names_path=names, server_key=key,
+                  usernames_path=users6, claims_path=os.path.join(d, "claims6.json"), history_path=hist)
+assert os.path.exists(hist) and open(hist).read() == ""         # nothing to seed, but created
+
+
+def lines(path=hist):
+    return [json.loads(x) for x in open(path)]
+
+
+def send6(name, aid):
+    _, info = server.answer_for(request(name, android_id=aid), t6)
+    return info
+
+
+assert "renamed (none) -> Alpha" in send6("Alpha", B)
+mb = t6.members[kb]
+assert [(r["member"], r["from"], r["to"]) for r in lines()] == [(mb, "", "Alpha")]
+assert "chosen" not in lines()[0] and lines()[0]["date"].endswith("Z")
+assert "renamed" not in send6("Alpha", B)                       # same name: nothing written
+assert len(lines()) == 1
+assert "name alpha taken, renamed (none) -> alpha (2)" in send6("alpha", C)
+mc = t6.members[kc]
+assert lines()[-1] == dict(lines()[-1], member=mc, to="alpha (2)", chosen="alpha")
+send6("Beta", B)
+send6(None, B)                                                  # cleared
+assert lines()[-1]["to"] == "" and lines()[-1]["from"] == "Beta"
+send6("Alpha", B)
+assert [r["to"] for r in lines() if r["member"] == mb] == ["Alpha", "Beta", "", "Alpha"]
+assert all("player" not in json.dumps(r) and kb not in json.dumps(r) for r in lines())    # no keys
+
+ps = server.username_periods(t6.history[mb])
+assert [p["name"] for p in ps] == ["Alpha", "Beta", "Alpha"] and ps[-1]["until"] is None
+assert ps[1]["until"] is not None                               # Beta ended when it was cleared
+found = server.username_lookup(t6.history, "ALPHA")             # case ignored; chosen counts too
+assert [x["member"] for x in found] == [mb, mc], found
+assert server.username_lookup(t6.history, "beta")[0]["member"] == mb
+assert server.username_lookup(t6.history, "nobody") == []
+
+t7 = server.Times(os.path.join(d, "t6.json"), None, "PRR", False, server_key=key, usernames_path=users6,
+                  claims_path=os.path.join(d, "claims6.json"), history_path=hist)
+assert t7.history == t6.history                                 # read back, not seeded again
+
+# seeded from --usernames when missing: the claim's "since", null with a suffix
+t5h = server.Times(os.path.join(d, "t5.json"), None, "PRR", False, server_key=key, usernames_path=users5,
+                   members_path=members5, claims_path=os.path.join(d, "claims5.json"),
+                   history_path=os.path.join(d, "seed.jsonl"))
+seed = lines(os.path.join(d, "seed.jsonl"))
+assert [(r["member"], r["to"]) for r in seed] == [(1000, "dup"), (1001, "DUP (2)"), (2001, "Dup (3)"),
+                                                  (2002, "Solo")], seed
+assert all(r["seed"] is True and r["from"] is None for r in seed)
+assert seed[0]["date"] == c5["claims"]["dup"]["since"] and seed[1]["date"] is None
+
+# a linked phone (#1098): recorded against the group's data member
+t6.links = server.MemberLinks(os.path.join(d, "links6.json"))
+t6.links.add(mc, mb)
+dm = t6.data_member(mc)
+n = len(lines())
+assert "renamed" in send6("Gamma", C)
+assert lines()[n:] == [dict(lines()[n], member=dm, **{"from": "Alpha", "to": "Gamma"})], lines()[n:]
+assert dm == mb != mc                                           # not the phone's own member
+
+# admin API (staff only)
+friends = server.Friends(os.path.join(d, "secrets6.json"), os.path.join(d, "friends6.json"))
+tok_b, tok_x = friends.new_session(kb, 1), friends.new_session(kc, 1)
+
+
+def web(path, tok):
+    u = path.split("?")
+    q = {k: [v] for k, v in (kv.split("=", 1) for kv in u[1].split("&"))} if len(u) > 1 else {}
+    h = {"Cookie": f"prr_session={tok}", "X-PRR": "1"}
+    st, _, data, _ = server.web_answer("GET", u[0], q, h, b"", "9.9.9.9", t6, friends, 60)
+    return st, data
+
+
+t6.admins = frozenset({mb})
+assert web(f"/prr/api/admin/names?member={mb}", tok_x)[0] == 403         # not an admin
+st, data = web(f"/prr/api/admin/names?member={mc}", tok_b)
+assert st == 200 and data["member"] == mc and data["data_member"] == dm, data
+assert [r["to"] for r in data["history"]] == ["Alpha", "Beta", "", "Alpha", "Gamma"], data
+assert [p["name"] for p in data["names"]] == ["Alpha", "Beta", "Alpha", "Gamma"]
+st, data = web("/prr/api/admin/names?name=alpha", tok_b)
+assert st == 200 and [x["member"] for x in data["members"]] == [mb, mc] and data["members"][0]["name"], data
+assert web("/prr/api/admin/names?member=99999", tok_b)[0] == 404
+assert web("/prr/api/admin/names?member=x", tok_b)[0] == 400
+assert web("/prr/api/admin/names", tok_b)[0] == 400
+t6.links = None
+
+def report(*args):
+    return server.username_history_report(hist, *args, members_path=None, usernames_path=users6)
+
+
+r = report("")
+assert "with more than one name" in r and f"member {mb} " in r and "Alpha -> Beta -> Alpha -> Gamma" in r, r
+assert f"member {mc}" not in r                                  # one name only
+r = report(str(mb))
+assert "5 line(s)" in r and "Beta -> (none)" in r, r
+r = report("alpha")
+assert "2 member(s)" in r and "typed alpha" in r, r
+assert "1 line(s)" not in report("99999") and "0 line(s)" in report("99999")
 print("all checks passed")

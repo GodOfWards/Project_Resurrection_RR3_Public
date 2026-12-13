@@ -38,6 +38,8 @@ to rr3_cc_server.py): the venv cryptography check and the
 /prr/attest/challenge probe run only when rr3_attest.py is in the folder.
 v1.5 (#1376): the linger check asks loginctl about the user running the
 report (getpass.getuser()); it no longer falls back to a fixed name.
+v1.6 (#1638): joined log lines are also split at a "[----]" with a date
+("[----] 2026-12-11 18:41:04.505", MP v0.71's stamp).
 
 docs/server.md is the index of what the box runs; docs/server-box.md the
 deploy record.
@@ -58,7 +60,7 @@ import time
 import urllib.error
 import urllib.request
 
-VERSION = "1.5"
+VERSION = "1.6"
 
 # What the box is expected to run (docs/server.md, docs/server-box.md).
 CC_UNIT, MP_UNIT = "rr3-cc", "rr3-mp"
@@ -599,7 +601,8 @@ def mp_section(root):
 # CC prints from many threads; print() writes the text and its newline
 # separately, so two log lines can end up on one (seen on the box,
 # 2026-12-01). Split them again at the next "[NNNN] HH:MM:SS" / "[----]".
-JOINED = re.compile(r"(?<=\S)(?=\[(?:\d{4}|----)\] (?:\d\d:\d\d:\d\d|[a-z]))")
+# v1.6: "[----] YYYY-MM-DD HH:MM:SS" too (MP v0.71).
+JOINED = re.compile(r"(?<=\S)(?=\[(?:\d{4}|----)\] (?:(?:\d{4}-\d\d-\d\d )?\d\d:\d\d:\d\d|[a-z]))")
 
 
 def tail_lines(path, mb):

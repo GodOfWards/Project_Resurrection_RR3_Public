@@ -153,3 +153,60 @@ Until F6 and F5: admin moves and links at quiet hours.
   go; the deploy coordinator applies it).
 - Whether GC pauses add to the holds: not measured (a small diagnostic
   could log collections ≥ 100 ms).
+
+## 11. Sync holds of ~1 s on v7.39: the in-game boards (2026-12-12)
+
+Data: the deploy coordinator's `slots:` lines (16:28–16:30 UTC, 814
+online: `lock held max` 756–1058 ms in `POST /CC_Sync.php`, `lock wait
+max` 0.9–1.9 s), and read-only commands Tom ran on the box. Comments on
+#1413: 7655950938, 7655997992.
+
+- **The log can't name the cause by itself.**
+  - `lock held` is a request's total; a sync holds the lock once, around
+    `answer_for`, for all its subsyncs.
+  - The lock watch logs stacks only from 10 s.
+  - A `slow:` line can't be matched to its request line: the request line's
+    time is taken after the body is read, and `took` runs from the request
+    line to the end of the reply.
+- 16:00–16:51 UTC: 46 sync `slow:` lines with a hold ≥ 500 ms (most
+  0.8–1.3 s, the longest 3.1 s), often with almost no wait first.
+- **GC:** a full collection on Python 3.14 pauses ~700 ms per ~4.5 M
+  tracked objects (measured off the box; 3.14 still collects in one go).
+  The profile below shows no sign of it being the main cost.
+- **py-spy `--gil`, 300 s, v7.39 at ~800 online:**
+  - 34 % of CC's GIL time is in `answer_for` (under the lock);
+  - `Times.rows` alone is 17.9 % (`group_answer` 10484 9.8 %,
+    `leaderboard_rows` 10477 8.7 %, `omp_board_rows` 2.1 %);
+  - JSON encoding is 15.7 %, about half of it the data writer's encode of
+    the whole times file and ghost index, under the server lock (F12).
+- **Board requests, 16:00–17:00 UTC** (request lines):
+
+  | event | requests | rows |
+  |---|---|---|
+  | 33695 | 12,748 × 10477 + 12,417 × 10484 | 3,146 |
+  | 61264 | 466 | 12,289 |
+  | 2967–2970 | 106–814 each | ~9,030 |
+
+  Every request rebuilt the whole board under the lock (entry check,
+  hide/ban/held check, name, a new row dict, then a sort): ~100 M rows
+  an hour, three quarters of them for 33695.
+- **Why ~0.2 s of work becomes ~1 s held:** at ~70 % CPU with ~300
+  threads, the lock holder also waits for the GIL behind threads that
+  run outside the lock.
+
+**Fix F11, CC v7.41** (Tom 2026-12-12: "go ahead with F11 and F12, 5 s is fine"):
+- Each event's public board is built once and kept up to
+  `BOARD_CACHE_S` (5 s).
+- The board is dropped at once when:
+  - a new best is stored on its event (`Times.save(events)`), or any
+    other `Times.save()` (which drops every board);
+  - the ban, tester, blocklist, shadow, link or member lists change
+    (`static_kinds`);
+  - the `--names` file changes, or a player is renamed.
+- A held flag changed without `save()` reaches other players' boards
+  within 5 s.
+- The asking player's own row always comes from their live entry, placed
+  where the stable sort puts it.
+- Friends' and admin views are built as before.
+- Off the box, a 12,000-row board: ~65 ms built, ~0.05–1 ms from the
+  cache. Test: `tools/tests/rr3_cc_board_cache_test.py`.

@@ -64,9 +64,24 @@ crash or stutter.
 
 ## iPhone
 
-Not ported. An iOS port needs the same three pieces found in the iOS
-binary: `MainMenuManager::Update` (hook site, the `owner` register), the
-news manager's `RequestNews` and its `+0xd4`, and the browser manager's
-"open" byte, plus a free cave and a runtime byte. iPhones have no ROOMS
-tab today (no game-data updates), so the only gain there would be popups
-after other browser closes.
+`ios/tools/rr3_ios_news_poll.py` v1.0 (`news-poll@v1`, issue #1585) does
+the same on iOS: the same hook word in iOS's `MainMenuManager::Update`
+(0x1007bdb88), the same cave logic (128 bytes at 0x102341f00), the
+browser's "open" byte at `+0xa9` (Android `+0x101`), `RequestNews`
+0x1005d2d18, and a runtime byte at 0x10332fb00. On iOS the browser's own
+close button also goes through the game's `Close` (`CloseClicked`), and
+the game thread is the app's main thread, so nothing runs on another
+thread. Every byte: [details/news-poll-details.md](details/news-poll-details.md#iphone).
+
+```
+python3 ios/tools/rr3_ios_news_poll.py check EXE
+python3 ios/tools/rr3_ios_news_poll.py patch IN OUT [--restore]
+```
+
+Test: `ios/tools/tests/rr3_ios_news_poll_test.py` (unicorn). Not in any
+iOS build; **not tested on an iPhone.** An iPhone has a ROOMS tab only
+with `omp-leaguecard@v7` (no build yet); without it the gain is popups
+after other browser closes. **CC side:** `--news-poll-build` is Android
+only; CC has no iOS equivalent yet, so an iPhone build with this patch
+gets the start-only popup order and no `"close": true` from the site's
+Join until CC gets one (e.g. `--news-poll-ios-build N`, #1585).

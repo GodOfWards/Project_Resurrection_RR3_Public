@@ -2,16 +2,19 @@
 """Emulator check for the iOS port of rr3_prr_login.py (unicorn).
 
 Runs, for the same member id, time and secret:
-  - iOS: the game's i00 executable with the new cave code (l.bin at
-    0x102b50c00) and `b login` at 0x100311070, entered through the
+  - iOS: the game's i00 executable with prr-login v4's login code
+    (rr3_ios_prr_login.py CODE_V4 at 0x102b50c00) and `b login` at 0x100311070, entered through the
     std::function vtable slot 0x102b977e8; the game's own hmac_sha256
     0x1012b6c80 runs; libSystem stubs, the Documents getter, the Cloudcell
     member chain and cc::LaunchInternalBrowser are emulated in Python.
-  - Android: the develified lib with rr3_prr_login.py v1's CODE at 0x1583904
-    and its hook word at 0xe548c0; its own hmac 0x163651c runs; plt calls
+  - Android: the develified lib with rr3_prr_login.py v4's slice at 0x1583904
+    and its hook word at 0xe548c0 (v4's other sites written too, not run); its own hmac 0x163651c runs; plt calls
     emulated (names from .rela.plt).
 and compares the URL each passes to its browser call with the tool's `url`
-and the server's verifier (rr3_cc_server.py login_code / check_login).
+and the server's verifier (rr3_cc_server.py login_code / check_login), and
+the browser titles with v4's "Project Resurrection". (Until 2026-12-09 it
+ran v1's code on both and so failed the title check, which expects v4's
+title.)
 
 Not run by the test loop (it needs both game files and llvm-objdump).
 
@@ -280,7 +283,7 @@ def ios_stub_names(data):
 
 IOS_DATA = open(IOS, "rb").read()
 IOS_STUB_NAMES = ios_stub_names(IOS_DATA)
-LCODE = T.CODE
+LCODE = T.CODE_V4                      # v4: the title both v4s and tool.TITLE share
 
 
 def run_ios(docdir, member, now):
@@ -371,10 +374,10 @@ def run_and(docdir, member, now):
     uc = Uc(UC_ARCH_ARM64, UC_MODE_ARM)
     segs = elf_load(uc, AND_DATA)
     names, rng = and_plt_names(AND_DATA, segs)
-    # the patch, as rr3_prr_login.py v1 writes it
+    # the patch, as rr3_prr_login.py v4 writes it
     for addr, dev, by in tool.PARTS:
         assert AND_DATA[addr:addr + len(dev)] == dev, hex(addr)
-        uc.mem_write(addr, by.get(1, dev))     # v1: the sites only later versions write stay develified
+        uc.mem_write(addr, by.get(4, dev))     # v4 (the Community sites stay develified)
     for a in list(AND_CALLS) + list(names):
         uc.mem_write(a, struct.pack("<I", RET))
     tls = FAKE + 0x8000

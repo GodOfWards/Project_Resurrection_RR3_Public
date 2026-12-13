@@ -3027,19 +3027,27 @@ value. Once a build with `omp-contact@v2` exists, set it to that build's
 NN. Leave it unset (0) while the newest iOS build is i13, because i13's v1
 gives no contact.
 
-**Not known / untested:** in game (no iPhone test). The same open points
-as Android v2 (`analysis/omp-contact.md` step 4): a snapped opponent goes
-to mode 5 for a moment and is solid again on the next tick, and the
-Android 0xb1c3f0 reader (mode 0 + `[game+0x10ba9]`) was not looked up on
-iOS.
+**Not known / untested:** in game (no iPhone test). Step 4's two open
+points were checked on i00's code (`analysis/omp-contact.md` step 5,
+2026-12-09, static):
+- the twin of Android's 0xb1c3f0 reader is 0x10009e018 (flag
+  `[game+0xfe89]`, then `bl 0x10094dcf8`). It only draws the view's own
+  car, so it is harmless for contact;
+- the snap is as on Android. The sample path 0x10094f380 calls
+  `SetPosition` 0x10094ee50 with `w5` = 1 (0x10094f448), and a mode-0 car
+  goes to mode 5 with `+0x850` = 1500 (0x10094eeec..0x10094ef44). The
+  tick stores mode 0 again on its next call, so the car is solid at once.
+  Whether that push feels bad is for the game test. A possible v3 (keep
+  mode 5 while the timer runs) costs two words in `cave_mode` (28 of the
+  slot's 32).
 
 ## 53. `mods/rr3_ios_vip_always.py` v1.0 (= Android `tools/mods/rr3_vip_always.py` v1, 2026-11-19)
 
 The VIP offer pops up after **every paid car purchase**, so the player can
 take VIP and get the car without the delivery wait (Android:
 `docs/vip-always.md`). Based on PhilouFox's mod (lib v15j, Discord,
-2026-11-19); re-made by Project Resurrection. **PhilouFox's permission is
-not yet recorded (#931): this tool doesn't ship until it is.** A new
+2026-11-19); re-made by Project Resurrection. PhilouFox's permission is
+recorded in #931 (relayed by Tom, 2026-12-09). A new
 folder, `ios/tools/mods/`, as Android's `tools/mods/`.
 
 **How the twin was found.** The Android handler 0xd65758 uses the
@@ -5299,3 +5307,295 @@ one-step `rr3_ios_repoint.py`. Every byte, the limits (27, 47, 65, 207,
 login 0x102b50f04..0x102b51000; zero with the default URL):
 `docs/details/repoint-details.md` section 8. The default output of every
 tool is unchanged (pinned sha256 in the tests). Not tested on an iPhone.
+
+## 78. `prr-login@v5` and `omp-leaguecard@v8`: the ROOMS tab logged in (= Android `rr3_prr_login.py` v5 and `rr3_omp_leaguecard.py` v8, issues #1109 and #1584, 2026-12-09)
+
+In v7 (section 73), the ROOMS tab opens the fixed
+`https://site.example.org/rooms`. That page is a 404 on the live site
+(Tom, iPhone, 2026-12-09). The Rooms card is at `/dashboard/#rooms`.
+
+As on Android b64, v8 opens the login URL with `&next=rooms` added. CC
+then sends the player on to the Rooms card, logged in. Two tools change:
+
+- **`rr3_ios_prr_login.py` v1.3, `prr-login@v5`**: adds `login_rooms`.
+- **`rr3_ios_omp_leaguecard.py` v1.2, `omp-leaguecard@v8`**: calls
+  `login_rooms` and falls back to v7's public page.
+
+`omp-leaguecard` v8 needs `prr-login@v5`; its `patch` refuses a file
+without it. `--login-version 4` and `--version 7` write the older
+versions, and `check` knows every version.
+
+Android: `docs/details/prr-login-details.md` and
+`docs/details/omp-league-card-lib-details.md` ("v8").
+
+**Not tested on an iPhone.**
+
+### prr-login v5
+
+**The change in `login`:** v4's `login` (0x102b50c00, section 25)
+changes by one word. At +0x128 (**0x102b50d28**), `adr x2, url_fmt`
+(`42040050` `adr x2, 0x102b50db2`) becomes `91000094` `bl pick_fmt`. The
+rest of v4's 516 bytes, v3's `set_hook`, the debug entry and the Settings
+button are unchanged.
+
+**The marker:** `pick_fmt` picks the rooms format when x21 holds the
+marker `0x4d525250` ("PRRM", as Android's MAGIC_ROOMS). Only
+`login_rooms` sets it, and it puts the caller's x21 back. This works
+because `login` saves only x19, x20, x29 and x30, and every function it
+calls keeps x21.
+
+**The slot's tail** (0x102b50f04..0x102b51000, 252 bytes). Until v4 it
+held only `--url-base`'s format. Under v5 it holds
+`ios/tools/asm/rr3_ios_prr_login_v5.s`:
+
+| Address | Size | v5 |
+|---|---|---|
+| 0x102b50f04 | 80 | `--url-base`'s url_fmt (zero with the default base, whose format stays in `login`'s code) |
+| 0x102b50f54 | 24 | `login_rooms`: `stp x21, x30, [sp, #-16]!`; x21 = "PRRM"; `bl login`; `ldp`; `ret` |
+| 0x102b50f6c | 28 | `pick_fmt`: `adr x2, url_fmt` (0x102b50db2, or 0x102b50f04 with `--url-base`); `adr x10, url_fmt_rooms`; `cmp w21, "PRRM"`; `csel x2, x10, x2, eq`; `ret` |
+| 0x102b50f88 | 120 | url_fmt_rooms: `https://rr3-upload.example.org/prr/login?v=1&m=%u&c=%s&next=rooms` (BASE + the path + `&next=rooms`), zero-padded |
+
+**`--url-base` limit:** under v5 the base takes at most **54**
+characters, not 65. `login` opens a URL of at most 127 characters
+(snprintf into 128 bytes), and the rooms URL is 11 characters longer:
+`54 + 17 + 10 (member) + 3 + 32 (code) + 11 = 127`. v1, v3 and v4 keep
+65.
+
+`patches` reads `prr-login@v5` (another base: `prr-login@v5 url=BASE`).
+
+### omp-leaguecard v8
+
+v7 with `rooms_tap`'s `bl open_rooms` changed to `bl open_rooms_login`.
+The code is `ios/tools/asm/rr3_ios_omp_leaguecard_rooms_login.s`,
+64 bytes at 0x101ae2fa0, right after v7's URL slot. It sits in the free
+end of space A1, which runs up to 0x101ae2ffc; that word stays zero.
+`open_rooms_login`:
+
+1. Calls `login_rooms` (0x102b50f54).
+2. Gets the browser: core `[0x103287ff0]` (cc::Cloudcell's instance, as
+   `cc::LaunchInternalBrowser` 0x10170a9a0..0x10170a9a8 reaches it),
+   then vfunc +0x30, which is `cc::WebBrowserManager`
+   (0x10170a9d0..0x10170a9dc).
+3. If `+0xa9` (open) is set, it returns: the login opened.
+4. Otherwise (no core, no browser, or `+0xa9` = 0 because there is no
+   member id yet or no `prr_secret.dat`), it tail-calls v7's
+   `open_rooms` (0x101ae2e8c), which opens the public URL slot
+   (`--rooms-url`).
+
+**How the open flag was found** (i00, static). Android uses `+0x101`;
+on iOS it is **`+0xa9`**:
+
+- `cc::WebBrowserManager::InitialiseBrowser` 0x101708820 sets it at
+  0x101708a20 (`strb w8, [x19, #0xa9]` with w8 = 1). It does so before it
+  asks the UI to show the view, unless the flag is already set
+  (0x101708a14 `tbnz`).
+- `cc::WebBrowserManager::Close` 0x101708434 clears it at 0x101708468,
+  after checking that it is 1.
+
+**Why the flag is set before `login_rooms` returns:**
+`LaunchInternalBrowser` opens through vtable +0x20 (0x1017096ac). The
+calls +0x20 → +0x28 (0x101709968) → +0x30 (0x101709afc) → +0x38
+(0x101709bc8) run on the calling thread, and +0x38 calls
+`InitialiseBrowser` directly (0x101709c0c). This is the same chain as
+Android's 0x1cbcb14 → 0x1cba7a8 → 0x1cbabf8. The WebBrowserManager
+vtable is 0x102c619c8.
+
+**Changed bytes** (v8 = v7's, section 73, with these):
+
+| Address | v7 | v8 | Android v8 |
+|---|---|---|---|
+| 0x101ae2e84 | `02000094` `bl 0x101ae2e8c` (`open_rooms`) | `47000094` `bl 0x101ae2fa0` (`open_rooms_login`) | 0x1151aa4 |
+| 0x101ae2fa0..0x101ae2fe0 | zeros | `open_rooms_login` (64 bytes) | 0x1151bb0 |
+
+`patches` reads `omp-leaguecard@v8`.
+
+### Not ported: Android v9 (the native room list)
+
+v9 shows the rooms in a panel built from the layout
+`online_multiplayer/PRR_OMPRooms`, which is in game data **v12**. iPhones
+get the iOS asset set (`tools/rr3_ios_asset_set.py`,
+`docs/ios-asset-set.md`), which carries `rr3_omp_leaguecard_data.py`
+**v10** (`PRR_OMPLeagueCard.gui`, `PRR_OMPTopBar.gui`). That set has no
+`PRR_OMPRooms`, and without it v9 behaves exactly as v8.
+
+v9 can be ported once the iOS set carries data v12. It would need new
+sites (the card's allocation, setup, both tabs, the draw) and a cave of
+about 3 KB.
+
+### Checks (2026-12-09)
+
+`ios/tools/tests/rr3_ios_prr_login_test.py` (v5):
+
+- v4's code differs only in the `bl pick_fmt` word.
+- The tail is what the asm builds, and the default bytes are pinned.
+- Unicorn runs of the URL block:
+  - x21 ≠ marker opens `BASE/prr/login?...`, as v4;
+  - the marker opens the same URL with `&next=rooms`, 127 characters with
+    a 54-character base.
+- A 55-character base is refused under v5 and accepted by v4.
+- `login_rooms` calls `login` with x21 = "PRRM" and restores x21 and sp.
+
+`ios/tools/tests/rr3_ios_omp_leaguecard_test.py` (v8):
+
+- v8 is refused without `prr-login@v5`; v6 ↔ v7 ↔ v8 and restore work.
+- The asm builds the embedded bytes.
+- The tap handler, run in unicorn on i00's own code:
+  - `login_rooms` is called once;
+  - with +0xa9 set, nothing else opens;
+  - otherwise, or with no browser or no core, v7's page opens;
+  - then the handler's exit, with sp, x19 and x29 kept.
+- Every other tap works as in v6 and v7.
+- No byte is shared with the other 44 iOS tools (patched i15-style, with
+  `prr-login@v5`).
+
+**First check on an iPhone:** with a secret and a member id, tap ROOMS.
+The site's Rooms card should open logged in, in the game's browser.
+
+## 79. `rr3_ios_debug_menu.py` v1.14, `trim@v18` / `@v19`: Car › ALL ONE CAR and Car › RANDOM OPPONENT CARS (= Android `rr3_debug_menu.py` trim v14, issues #1473 and #1591, 2026-12-09)
+
+Android trim v14 adds two Car entries to the limited menu, for the AI
+lap-time bench (`docs/ai-bench.md`):
+
+- **ALL ONE CAR**: every AI car takes the player's car.
+- **RANDOM OPPONENT CARS**: each AI car gets a random car.
+
+iOS trim v18 is v16 (section 70) plus these two entries. It was the
+default in v1.14; since v1.15 the default is v20, which also makes both
+entries readable (section 80). v19 is v17 (v16 + `rr3_ios_graphics.py`'s check) plus the two
+entries. `--trim-version 16` / `17` write the older revisions, and
+`check` knows every revision.
+
+**Not tested on an iPhone.**
+
+**The entries on iOS.** i00's menu builds both entries with Android's
+labels: `Car|ALL ONE CAR` at 0x102586f30 and `Car|RANDOM OPPONENT CARS: `
+at 0x102586f40 (the value follows the colon; until 2026-12-09 this
+section said 0x102586f34 / 0x102586f44, the addresses of the text after
+`Car|`). The builder copies them to x20+0x570 = 58 × 0x18 (0x1003135d4)
+and x20+0x588 = 59 × 0x18 (0x100313600), Android's entries 58 and 59. The trim filter keeps an
+entry when its label starts with a listed prefix. Android's two new
+prefixes therefore match on iOS as they are.
+
+**The list.** Both prefixes, `Car|ALL ONE CAR` and
+`Car|RANDOM OPPONENT CARS`, go right after `Car|Load all LODs` in the
+prefix list at 0x102b4f400. The list is then Android's v14 list byte for
+byte (the test compares it with `tools/asm/rr3_debug_menu_filter.s`).
+
+| Address | v16 / v17 | v18 / v19 |
+|---|---|---|
+| 0x102b4f400..0x102b4f707 | Android v9's list (775 bytes) | the first 775 bytes of the new list |
+| 0x102b4f707..0x102b4f730 | zeros (i00: zeros) | the list's last 41 bytes |
+
+The list ends at 0x102b4f730. Nothing else uses 0x102b4f707..0x102b4f800;
+clear-time's cave starts at 0x102b4f800. The filter code, its
+`adr x10, 0x102b4f400` and the pair list (Add VP, Reset Events) are
+unchanged. The tool keeps the list as two sites (775 + 41 bytes), so every
+revision has one original per address.
+
+**Needs:** as v16, `mods/rr3_ios_vp_listener.py` (Add VP;
+`TRIM_ADD_VP` lists 18 and 19). `rr3_ios_graphics.py` accepts v19
+(`TRIM_GRAPHICS`).
+
+**Not ported: Android trim v15.** On Android:
+
+- EA's debug buttons size their text to fit, so the short "ALL ONE CAR"
+  came out huge.
+- EA's menu refresh has no value case for these two entries, so neither
+  shows ON/OFF.
+
+v15 fixes both with new code in the refresh (Android 0xe330ec →
+`tools/asm/rr3_debug_menu_values.s`: "One Car: ON/OFF", "Random Opp:
+ON/OFF"). iOS most likely shows the same: its label also ends in a bare
+": ". Ported in v1.15 as trim v20 / v21 (section 80).
+
+**Checks (2026-12-09)**, in `ios/tools/tests/rr3_ios_debug_menu_test.py`:
+
+- The new list equals Android's v14 list.
+- v16's filter code was run in unicorn with each list. With v18's list it
+  keeps `Car|ALL ONE CAR` and `Car|RANDOM OPPONENT CARS: ` (with or
+  without a value), still keeps the other Car entries and Add VP, and
+  hides `Car|Own All Cars` and shorter look-alikes. With v16's list it
+  hides the two new entries.
+- v16 ↔ v18 ↔ v19 switching works: the 41-byte tail is written only by
+  v18/v19.
+- `graphics@v2` applies over v19 and is refused over v18.
+- Restore gives the original bytes back.
+- On the i06-alpha executable (debug-menu restored first): v16 → v18 →
+  restore round trip.
+
+**First check on an iPhone:** in the limited debug menu, Car shows ALL
+ONE CAR and RANDOM OPPONENT CARS, after Load all LODs. Toggle ALL ONE CAR,
+then start a Race Selector race: every AI car should be the player's car.
+
+## 80. `rr3_ios_debug_menu.py` v1.15, `trim@v20` / `@v21`: the bench entries readable (= Android `rr3_debug_menu.py` trim v15, issues #1473 and #1591, 2026-12-09)
+
+trim v18 (section 79) shows Car › ALL ONE CAR and Car › RANDOM OPPONENT
+CARS as EA builds them. On Android, the first comes out huge and the
+second ends in a bare ": " with no value, and iOS builds the same.
+Android v15 fixes both, and iOS v20 / v21 port that fix:
+
+- **v20** = v18 + the fix; the default.
+- **v21** = v19 (with `rr3_ios_graphics.py`'s check) + the fix.
+
+The buttons now read **One Car: ON/OFF** and **Random Opp: ON/OFF**.
+`--trim-version 18` / `19` write the older revisions, and `check` knows
+every revision.
+
+**Not tested on an iPhone.**
+
+**Why the labels are wrong.** EA's menu refresh, 0x1002ec014 (= Android
+0xe32728, section 41's table), loops over the buttons and sets each
+button's text: the label's last part, plus a value for the entries it
+knows. Entries 58 and 59 have no value case. Every debug button sizes its
+text to fit its box, so the short "ALL ONE CAR" is drawn huge.
+
+**How each twin was found** (i00, static):
+
+| Android | iOS | How |
+|---|---|---|
+| refresh 0xe32728; loop index w22, button x28 | 0x1002ec014; index **w25** (`ldr w25, [sp, #0x7c]`), button **x22** | section 41; the loop at 0x1002ec0c8 loads the button from `[x19+0x430]` |
+| 0xe330ec `cmp w22, #0x2b`: the path for entries ≤ 185 that the switches don't handle, then `#0x55`, `#0x56` | **0x1002ec9a8** `cmp w25, #0x2b` (`3faf0071`), then `#0x55`, `#0x56`; reached only from 0x1002ec924 (`cmp w25, #0xb9; b.le`) | the same three compares in the same order |
+| 0xe32f20: set text from x1 (C string), `w2 = -1`, `x0 = x28`, then free the label string if long | **0x1002ec840**: `mov x0, x22; mov w2, #-1; bl 0x1007b33dc`, then `[sp+0x77]` (the label string at sp+0x60) freed when long | 0x1002ec894 joins it the same way with a C string (`adrp x1; b 0x1002ec840`); case 0x2b (0x1002ecd8c) reads sp+0x60 on this path, so the string is live there |
+| handlers of entries 58 / 59 flip game+0x16ea1 / +0x16ea2 | handler table 0x102b90968 (16 bytes per entry): 58 = **0x1002b9f24** (game+**0x16181**), 59 = **0x1002b9f48** (game+**0x16182**); game = `[0x103250e48]`; both `eor #1` the byte, then `b 0x1002ec014` | the table read at 16 × entry |
+
+**The code** (`ios/tools/asm/rr3_ios_debug_menu_values.s`, 136 bytes at
+**0x102b51a10**). It lives in this tool's settings slot, after the
+soundtrack code (0x102b518b0..0x102b51a08); the slot runs to 0x102b51c00
+and its tail is zero in i00.
+
+- Entry 58: x1 = "One Car: ON" or "One Car: OFF", from game+0x16181.
+- Entry 59: x1 = "Random Opp: ON" or "Random Opp: OFF", from
+  game+0x16182.
+- In both cases it then branches to 0x1002ec840.
+- Any other entry runs the replaced `cmp w25, #0x2b` and goes on at
+  0x1002ec9ac.
+- x8..x11 are scratch on both paths.
+
+| Address | v18 / v19 | v20 / v21 | Android v15 |
+|---|---|---|---|
+| 0x1002ec9a8 | `3faf0071` `cmp w25, #0x2b` | `1a94a114` `b 0x102b51a10` | 0xe330ec |
+| 0x102b51a10..0x102b51a98 | zeros | the code and its 4 strings | 0xfeeb0c..0xfeeb98 |
+
+**The tests' pinned sha256.** The hook site plants i00's word at
+0x1002ec9a8 in the synthetic file that `ios_test_util.default_sha256`
+builds from every tool's original bytes. Five tests' pins
+(`community`, `omp-leaguecard`, `prr-login`, `prr-tile`, `update-link`)
+were therefore updated. With that word zeroed, each tool's old pin comes
+back exactly, so no tool's own bytes changed.
+
+**Checks (2026-12-09)**, in `ios/tools/tests/rr3_ios_debug_menu_test.py`:
+
+- The asm builds the embedded bytes.
+- The patched word and the code were run in unicorn:
+  - entry 58 gives "One Car: ON/OFF" from +0x16181 only;
+  - entry 59 gives "Random Opp: ON/OFF" from +0x16182 only;
+  - both reach 0x1002ec840;
+  - entries 0x2b, 0x2a, 0x55, 57, 60 and 0 reach 0x1002ec9ac with the
+    flags of `cmp w25, #0x2b`.
+- v18 ↔ v20 ↔ v16 switching works, `graphics@v2` applies over v21, and
+  restore gives the original bytes back.
+- On the i06-alpha executable (debug-menu restored first): v20 → v18 → v20
+  → restore round trip.
+
+**First check on an iPhone:** in the limited debug menu, Car shows "One
+Car: OFF" and "Random Opp: OFF" at normal size. A tap turns each to ON.

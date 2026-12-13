@@ -305,7 +305,8 @@ tap is read too:
   `C|B|A|name|info|players|link|…`, at most five rooms (open ones first,
   then by start). Public entries, plus a private entry for its `members`,
   until the entry's window ends. `info` is CC's text ("Spa - 3 laps - B
-  League - in 25 min", "… - when full", "… - opens in 40 min"); `link` is
+  League - in 25 min", "… - waits for 8 players" (a room without a start;
+  "when full" before CC v7.33), "… - opens in 40 min"); `link` is
   the room's `rr3://` join link while MP holds it open, else empty. Text
   parts are printable ASCII, without `|`, at most 55 characters; a link
   over 127 characters is left out; the field stays under 1,000 bytes.

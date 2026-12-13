@@ -3,14 +3,16 @@
 Summary: [../omp-contact-report.md](../omp-contact-report.md). Issue #1309
 (purpose: flagging griefers; route 1, a script over MP's replays, no
 build). Research: `analysis/omp-collision-count.md`. Tool:
-`tools/rr3_omp_contact_report.py` v1.1; check:
+`tools/rr3_omp_contact_report.py` v1.2; check:
 `tools/tests/rr3_omp_contact_report_test.py`.
 
 > **Project Resurrection.** Part of Project Resurrection's work on Real
 > Racing 3. Not affiliated with, endorsed or supported by Electronic Arts.
 
-Nothing here was tested on a real contact race. Every threshold below is
-an option; the reasons given are estimates, not measurements.
+v1.2's thresholds were set on 20 ghost and 23 contact races from the
+site's replay page (`analysis/omp-collision-count.md` section 6) and
+decided by Tom (2026-12-13, #1309 spec); they are options. v1.2 has not
+run on the box yet.
 
 ## 1. Input: MP's race files
 
@@ -116,112 +118,176 @@ Every car is brought to a grid of `--step` 50 ms (t ≥ 0 after the launch):
 
 At each step, for every pair of cars that both have a state: each car is
 a box `--car-length` 4.5 m along its angle, `--car-width` 2.0 m across,
-**grown by `--margin` 0.5 m on every side** (so 5.5 × 3.0 m). Overlap is
-the separating axis test on the four axes of the two boxes.
-
-Why the margin: with contact on, two cars bounce off each other and
-never overlap, so their exact boxes only touch. Interpolating at 5 Hz
-across the bounce cuts its corner (about Δv × step / 4 ≈ 10 m/s × 0.21 s
-/ 4 ≈ 0.5 m), so exact boxes would miss most hits (seen in the test's
-ram case). The car size isn't in the replay (the lib has it per car at
-`[car+0x288]+0xed0/+0xed4`, not read from data); 4.5 × 2.0 m is a
-typical car.
-
+grown by `--margin` on every side (**v1.2: 0**, true size; v1.1: 0.5).
+Overlap is the separating axis test on the four axes of the two boxes.
 Overlapping steps of one pair less than `--merge` 1000 ms apart are one
-**approach**: start (first step), end (last step). Each approach counts
-once for both members.
+**approach**; each approach counts once for both members.
 
-## 5. Probable hit
+**v1.2: approaches are not hits.** In contact races most overlaps have
+no reaction in either car: each phone sends its own car and sees the
+others a little late, so two cars can overlap in the replay without
+touching on either phone (section 6 of the analysis note). v1.1's 0.5 m
+margin also turned near-misses into approaches. The car size isn't in
+the replay (the lib has it per car at `[car+0x288]+0xed0/+0xed4`, not
+read from data); 4.5 × 2.0 m is a typical car.
 
-For each approach and for each of its two cars, every sample q from the
-approach's start until `--window` 600 ms after its end is checked against
-a reference sample r: the last sample at least window / 2 (300 ms)
-before q (usually two samples back).
+## 5. Hits (v1.2)
 
-- r's trend: acceleration from the sample before r (if at most 300 ms
-  before it), else none.
-- Residual: `v(q) − (v(r) + a(r) × (t(q) − t(r)))`, in r's angle frame.
-- **Sideways:** |residual across r's angle| ≥ `--side-dv` **3.0 m/s**.
-- **Speed drop:** `(v(r)·h + min(a(r)·h, 0) × dt) − v(q)·h` ≥
-  `--drop-dv` **4.0 m/s**, only if the brake bit is off on every sample
-  from r to q. Only a slowing trend is carried on, so a car that lifts
-  off after accelerating doesn't look like it hit something.
-- r..q must not cross a hole longer than max-gap + extrapolate (550 ms;
-  one lost sample is crossed). A residual over 40 m/s is a reset or lag
-  and is left out.
+### 5.1 Reactions
 
-A probable hit is an approach where either car reaches either threshold.
+From each car's own samples (section 1, with section 2's angle), for
+each two samples in a row a, b:
 
-**Why these numbers (estimates):**
-- Reference two samples back: a hit's impulse that falls across two
-  sample steps is caught whole, and the comparison spans at most ~0.5 s,
-  where a corner's turning stays close to its trend. A car at 50 m/s at
-  1.5 g turns at 0.3 rad/s; carrying a fixed acceleration on for 0.5 s
-  misses by about a × t × ωt / 2 ≈ 15 × 0.5 × 0.075 ≈ 0.6 m/s, plus
-  turn-in and kerb noise of a few tenths: well under 3 m/s.
-- 3 m/s sideways (11 km/h) in under half a second is a shove of about
-  0.6 g on top of the car's own cornering.
-- 4 m/s of speed (14 km/h) lost in under half a second without braking
-  is about 0.8 g; lifting off (engine braking and drag) is about 0.2–0.3 g,
-  about 1.5 m/s in that time.
-- Car hits in OMP are scaled to 45% force (`onlinemp.dat`); how large the
-  velocity change is in game was not measured.
+- a and b are **100–260 ms apart** (normal steps 208–224 ms; a lost
+  sample makes a 416+ ms gap and is not used), a is **at least 2000 ms
+  after the launch** (the start's jostle) and the car is at **11 m/s
+  (40 km/h) or more** at a;
+- not a reset: b at most 150 m/s × dt from a; not lag: the velocity
+  vector changes by at most 40 m/s.
 
-## 6. Blame
+Speed = |vx, vy|. Then:
 
-At the approach's first step (positions) and 100 ms before it
-(velocities; the first step's if missing):
+| Reaction | Rule | Default (option) |
+|---|---|---|
+| **push** | speed(b) − speed(a) ≥ push | 2.8 m/s = 10 km/h (`--push-dv`) |
+| **knock** | speed(a) − speed(b) ≥ knock, brake bit off at a and b | 3.3 m/s = 12 km/h (`--knock-dv`) |
+| **jolt** | with the sample z before a also in step: \|yaw rate(a→b) − yaw rate(z→a)\| ≥ jolt and < 720°/s (a reset) | 60°/s (`--jolt`) |
 
-1. **Headings more than `--align` 45° apart:** no blame ("contact": a
-   head-on, a T-bone, a spin).
-2. Along the pair's mean heading, the other car's offset is `lon`
-   (along) and `lat` (across). If |lon| / car length ≥ |lat| / car width,
-   the cars are **nose to tail: rear-end.** The car behind (smaller lon)
-   is blamed if it was closing on the other along the mean heading at
-   0.5 m/s or more; else no blame.
-3. Otherwise they are **side by side: side.** Sideways speeds are measured
-   across the **road's direction** at the first car's spline node: the
-   median direction of travel of every sample of every car in the race
-   within 3 nodes of it (at 5 m/s or more, at least 3 samples). Each car's
-   sideways speed towards the other is taken; a car is blamed if its speed
-   towards the other is at least 1.0 m/s and at least 1.0 m/s more than
-   the other's. Else (or without a road direction for that node) no blame.
+The yaw rate is the change of angle (wrapped) over the interval, in °/s.
+A steady turn keeps its yaw rate, so a corner gives no jolt; the heading
+is in whole degrees, so the yaw rate has steps of about 5°/s. The
+reaction's time is a's (it happened after a).
 
-Why the road: with only the two cars' headings, "who moved sideways" is
-symmetric (in the pair's mean frame each car seems to move into the
-other). The road direction from all cars' samples is a reference both
-cars share; a median, so one car swerving doesn't move it.
+**Calibration** (between two samples, above 40 km/h, from 2 s; the
+site's replay page gives the same speed, `round(|vx, vy| × 3.6)` km/h,
+and the raw heading):
 
-The blamed member gets a hit **given**, the other a hit **taken**; an
-unblamed hit counts as **unblamed** for both.
+| | Ghost races (20) | Contact races (23) |
+|---|---|---|
+| samples | 120 844 | 129 797 |
+| speed gain: 99th percentile, maximum | 5, 8 km/h | 6, 58 km/h |
+| gain ≥ 10 km/h | 0 | 177 (137 with a car within 1.0 m) |
+| jolt ≥ 60°/s with a car within 0.3 m | 0 | 53 |
+| knock ≥ 12 km/h, brake off, car within 0.3 m | 5 | 69 |
+
+So a push needs a car near, and a knock or a jolt needs a car touching:
+alone, they also come from kerbs, walls, lifts and spins (ghost races
+have 317 brake-off drops of 12 km/h or more, and 58 jolts of 60°/s or
+more, with nobody near).
+
+### 5.2 The near car
+
+For a reaction of car s at time t, every other car o is checked at every
+grid step (section 3) from t − 400 ms to t + 100 ms where both have a
+state. The **gap** between the two true-size boxes is how far each box
+would have to grow on every side for them to touch (negative: they
+overlap). On each of the four separating axes the separation shrinks
+linearly as both boxes grow, so the gap is exact:
+
+```
+gap = max over the 4 axes of (|d·axis| − hl·(|p·axis| + |q·axis|) − hw·(|p⊥·axis| + |q⊥·axis|))
+                             / (|p·axis| + |p⊥·axis| + |q·axis| + |q⊥·axis|)
+```
+
+(p, q: the two cars' unit headings; d: from p's centre to q's; hl, hw:
+half length and half width). Side by side or nose to tail it is half the
+distance between the boxes; `gap ≤ m` is the same as an overlap with
+`--margin m`. The window reaches back 400 ms because the other car's
+position is a little late in the replay.
+
+The near car is the one with the smallest gap in the window. The
+reaction makes a hit if that gap is at most **`--near` 1.0 m for a
+push** or **`--touch` 0.3 m for a knock or a jolt**. Otherwise it is
+**unexplained**: counted once per car and burst (reactions of one car
+within `--merge` 1000 ms), and printed as a total only.
+
+### 5.3 One hit
+
+Reactions of the same pair (either car's) less than `--merge` 1000 ms
+after the previous one are **one hit**, at the first reaction's time.
+
+- **struck:** the cars that reacted (one or both).
+- **size:** the largest push or knock in it (m/s); a hit of jolts only has
+  size 0 and `jolt: true`.
+- **heavy:** size ≥ `--heavy-dv` 4.2 m/s (15 km/h), or a jolt ≥ 120°/s;
+  else light (Tom, 2026-12-13). The Safety Rating (#1323) counts heavy
+  as 4 incident points, light as 0.
+- **kind:** v1.1's geometry at the hit (rear-end, side, contact), for
+  staff reading only: headings more than `--align` 45° apart = contact;
+  nose to tail with the car behind closing at 0.5 m/s or more =
+  rear-end; side by side with one car moving sideways into the other
+  (across the road's direction at that spline node: the median
+  direction of travel of every car's samples within 3 nodes, 5 m/s or
+  more, at least 3 samples) at 1.0 m/s or more, and 1.0 m/s more than the
+  other = side; else contact.
+
+## 6. Blame (v1.2)
+
+**One car reacted.** Its state and the other car's, 100 ms before the
+hit (the hit's step if missing), in the reacting car's frame. The
+reaction that decides: a push if the hit has one, else a knock, else a
+jolt.
+
+| Reaction | Who did it (`REAR_CLOSE` 0.5 m/s) | Then |
+|---|---|---|
+| push | the other car, if it was ≥ 0.5 m/s faster along the reacting car's heading | given: other; taken: the reacting car |
+| knock | the reacting car, if it was ≥ 0.5 m/s faster than the other (it ran into it) | given: the reacting car; taken: the other (`hit` = the other's slot) |
+| jolt | the other car, if it was moving sideways into the reacting car at ≥ 0.5 m/s (it is on the reacting car's left and moving right, or the reverse) | given: other; taken: the reacting car |
+| none of these | nobody | taken: the reacting car; the other gets unblamed |
+
+**Why speeds and not positions** (Tom, 2026-12-13): the spec first used
+"the other car was closing on it", from positions. On the real races
+that blamed nobody in 71 of the 85 push-only hits with one car reacting: in the replay the pushing
+car usually already shows ahead of the car it pushed, pulling away,
+because each phone sends its own car and sees the other a little late.
+The relative speed doesn't depend on that delay: in 85 of 92 pushes the
+other car was faster. A sideways offset isn't moved by the delay
+(it shifts cars along the road), so a jolt can use the side. A knock
+blames the knocked car only when it was faster (4 of 23 knocks); the
+rest stay unblamed.
+
+**Both cars reacted:** both are struck (`taken` for both members), nobody
+is given it (Tom, 2026-12-13), and the hit's `given`, `taken` and `by`
+are null.
+
+On the 23 contact races: 143 hits, 96 with a car blamed, 36 unblamed,
+11 with both struck; 90 heavy.
 
 ## 7. Flags and output
 
-- Per member, **contact races only**: races (slots with at least one position), approaches,
-  given, taken, unblamed, given/race, and every hit (race id, ms after the
-  launch, `m:ss.s`, kind, role, the other member).
+- Per member, **contact races only**: races (slots with at least one
+  position), approaches, given, taken, unblamed (section 6), heavy and
+  light (hits the member was in, either role), given/race, and every hit
+  (race id, record, ms after the launch, `m:ss.s`, kind, role, heavy, the
+  other member).
 - **Flag:** races ≥ `--flag-min-races` 5 and given/race ≥ `--flag-rate`
-  0.5 (one hit given every two races). Five races so that one bad race
-  doesn't flag anyone. Guests are never flagged.
-- **The flag threshold (v1.1).** v1.0's 0.5 was set before any contact
-  race existed, and its first run mixed ghost and contact races, so there
-  is still no real number to set it from. v1.1 keeps 0.5 and prints the
-  spread of given/race (median, 90th percentile, max) over members with
-  at least `--flag-min-races` contact races. Read it after a run over a
-  few days of contact races, then set `--flag-rate` above the bulk (for
-  example above the 90th percentile) and change the default in a later
-  version.
+  0.5. Five races so that one bad race doesn't flag anyone. Guests are
+  never flagged. 0.5 is still an estimate: set it from the given/race
+  spread (median, 90th percentile, max, printed) of the first v1.2 run,
+  and change the default in a later version.
+- **Unexplained:** reactions with no car near in contact races (a
+  total).
+- **`--ghost-check`:** ghost races are analysed too (not counted for
+  members): their number, their hits (each as in `hits`) and their
+  unexplained reactions. Hits there should stay near 0 (3 in the 20 real
+  ghost races: knocks with a car overlapping). Use it after any change of
+  thresholds.
 - **Source:** `results` (matched to CC's records), `none` (no results
   file: every race unknown) or `forced` (`--contact`), with a `note`.
-- Text by default; `--json` gives `tool`, `version`, `source`, `note`,
-  `results` (`file` name, `found`, `records`, `unreadable_lines`; null
-  with `--contact`), `settings`, `races`, `race_modes` (`contact`,
+- Text by default; `--json` gives `tool`, `version` (`"1.2"`), `source`,
+  `note`, `results` (`file` name, `found`, `records`,
+  `unreadable_lines`; null with `--contact`), `settings` (every option
+  below, plus `heavy_jolt_deg_s`), `races`, `race_modes` (`contact`,
   `ghost`, `unknown`), `unknown_races` (replay ids), `unreadable`,
-  `guest_slots`, `given_per_race` (`members`, `median`, `p90`, `max`),
-  `members` (rows with their `hits`), `flagged`, `hits` (each with
-  `race`, `record` (the CC record's id, null with `--contact`), `t_ms`,
-  `time`, `kind`, `slots`, `members`, `given`, `taken`, `by` (slot), `dv`
-  (`side`, `drop` per car, m/s)). v1.0's `mode` is gone.
+  `guest_slots`, `unexplained`, `ghost_check` (null without the option;
+  else `races`, `hits`, `unexplained`), `given_per_race` (`members`,
+  `median`, `p90`, `max`), `members` (rows with their `hits`), `flagged`,
+  `hits`. Each hit: `race`, `record` (the CC record's id, null with
+  `--contact`), `t_ms`, `time`, `kind`, `slots`, `members`, `struck`
+  (slots that reacted), `given`, `taken` (members), `by` (the slot that
+  did it), `hit` (the slot that was hit), `size_ms`, `heavy`, `jolt`
+  (jolts only), `reaction` (each: `slot`, `type`, `t_ms`, `value` (m/s,
+  or °/s for a jolt), `gap_m`). v1.1's `dv` is gone.
 - Unreadable files are counted and skipped. Names from the header are
   never printed; there are no addresses in the replays.
 
@@ -233,52 +299,67 @@ unblamed hit counts as **unblamed** for both.
 | `--date` / `--from`, `--to` | every day | `YYYY-MM-DD` |
 | `--results` | `data/rr3-omp-results.jsonl` next to the script (as CC) | file |
 | `--contact` | off (records decide) | |
+| `--ghost-check` | off | |
 | `--json` | off (text) | |
 | `--car-length` | 4.5 | m |
 | `--car-width` | 2.0 | m |
-| `--margin` | 0.5 | m, every side |
+| `--margin` | 0.0 (v1.1: 0.5) | m, every side, approaches only |
 | `--step` | 50 | ms |
 | `--max-gap` | 300 | ms |
 | `--extrapolate` | 250 | ms |
-| `--merge` | 1000 | ms |
-| `--window` | 600 | ms |
-| `--side-dv` | 3.0 | m/s |
-| `--drop-dv` | 4.0 | m/s |
-| `--align` | 45 | degrees |
+| `--merge` | 1000 | ms (approaches, hits, unexplained bursts) |
+| `--push-dv` | 2.8 | m/s |
+| `--knock-dv` | 3.3 | m/s |
+| `--jolt` | 60 | °/s |
+| `--near` | 1.0 | m (gap, push) |
+| `--touch` | 0.3 | m (gap, knock and jolt) |
+| `--heavy-dv` | 4.2 | m/s |
+| `--align` | 45 | degrees (kind) |
 | `--flag-rate` | 0.5 | hits given per race |
 | `--flag-min-races` | 5 | races |
 
-Fixed in the code: reset 150 m/s between samples, residual over 40 m/s
-left out, rear-end closing 0.5 m/s, side 1.0 m/s, heading convention
-(5 m/s, 5 samples, 0.8), road direction (±3 nodes, 5 m/s, 3 samples),
+Removed in v1.2: `--window`, `--side-dv`, `--drop-dv` (v1.1's hit test).
+
+Fixed in the code: reaction steps 100–260 ms, from 2000 ms, from 11 m/s;
+jolt reset 720°/s; heavy jolt 120°/s; near window 400 ms before to
+100 ms after; reset 150 m/s between samples; lag 40 m/s; who did it
+0.5 m/s (also a rear-end's closing); side 1.0 m/s; heading convention
+(5 m/s, 5 samples, 0.8); road direction (±3 nodes, 5 m/s, 3 samples);
 record match window (120 s before the launch, 1800 s after).
 
 ## 9. Test
 
 `python3 tools/tests/rr3_omp_contact_report_test.py` writes made-up races
-with `rr3_mp_server.py`'s own `Replays` class and checks: a ram from
-behind (rear-end, given by the rammer), a side swipe (side, given by the
-car moving sideways; a third car on the same road), a clean close pass in
-a corner (no approach), two ghost cars through each other in a corner (an
-approach, no hit), one lost sample before a ram (still the hit), a 2 s
-hole (crossed for 250 ms only), the heading convention, and (v1.1) a
-results file: contact, ghost (no `contact` and `contact: false`) and
-unknown races (no record, other members, launch 121 s before or 1801 s
-after `started`; 120 s before still matches), the closest of two records,
-unreadable lines, only contact races counted and flagged, the given/race
-spread, no results file, `--contact`; and the command line (days, JSON,
-flags, unreadable files, no names).
+with `rr3_mp_server.py`'s own `Replays` class and checks: a push from
+behind (light, given by the faster car, rear-end, no approach); the same
+push at 5 m/s (heavy); the same push with no car near (no hit, one
+unexplained); two ghost cars through each other in a steady corner (an
+approach, no hit); a steady 40°/s corner (no jolt); a clean close pass
+(no approach); a ram where both cars react (heavy, both struck, nobody
+given); a side hit (a 20° jolt, given by the car moving in, kind side);
+blame from speeds (a faster knocked car ran into the other; a push with
+the near car at the same speed: no blame; a pusher already ahead in the
+replay still gave it); reactions alone (brake on: no knock; reset, lag,
+before 2 s, under 11 m/s: nothing); the box gap (half the distance,
+negative when overlapping, equal to the overlap test); the heading
+convention; the results file (contact, ghost and unknown races, the
+closest of two records, unreadable lines); `--ghost-check`; and the
+command line (days, JSON, heavy/light per member, flags and the spread,
+no results file, `--contact`, unreadable files, no names).
 
 ## 10. Limits
 
 - 5 samples a second (about 10 m apart at 180 km/h): a short scrape can
   fall between two samples.
-- Each phone reports its own car's view; a hit seen on one phone only
-  shows on that car.
+- Each phone reports its own car's view: a hit seen on one phone only
+  shows on that car, and the cars' positions are a little out of step.
+- A sideways shove without a turn (no change of heading or speed) is
+  missed.
 - No height: bridges and flyovers can give false approaches.
 - One box size for every car.
-- Wall and kerb hits next to another car, lag jumps under 40 m/s and
-  off-track slowdowns can look like hits.
-- Thresholds untested on real contact races.
+- A wall or kerb hit with another car touching can look like a knock or
+  a jolt hit (5 knocks with a car touching in 20 ghost races).
+- Thresholds from 43 races; the contact ones were picked for having v1.1
+  hits.
 - A race without a settled record (not settled yet, guests only) is
   unknown and left out.

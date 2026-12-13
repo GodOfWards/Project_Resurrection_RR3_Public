@@ -6,9 +6,13 @@ game/data/onlinemp.dat.nct (md5 2ff21644...; 395 groups):
   567, 570, 605), PRR_NASCAR_NEXTGEN (524, 525, 526, 556, 557, 558) and
   PRR_L1_MODERN_MUSCLE (9, 273, 7; #705) and PRR_NASCAR_NEXTGEN_2023
   (556, 557, 558; #822) and PRR_MC_GT4_LMP3 (603, 598, 336, 333, 334, 337,
-  335; #327) and PRR_LMP3 (603, 598; #1212) and the #1270 classes
+  335, 369; #327, the M4 GT4 added 2026-12-06) and PRR_LMP3 (603, 598; #1212) and the #1270 classes
   PRR_GT3_2018_19, PRR_GT4_2018_19, PRR_GTE_2016_18, PRR_LMP2 (569 alone),
-  PRR_LMDH and the spare PRR_DPI_LMP2_2017_18 after EA's 395 groups;
+  PRR_LMDH and the spare PRR_DPI_LMP2_2017_18 and PRR_GT3_2018_22 (319,
+  321, 376, 377, 483; #1270 decision 5 update, 2026-12-06: the GT3 class
+  now; PRR_GT3_2018_19 stays for phones and saved rooms) and the #1024
+  rotation groups PRR_CLASSICS_67_92, PRR_CLASSICS_70S and PRR_F1_2020
+  after EA's 395 groups;
   EA's groups and the settings block are unchanged; the file grows by exactly the new groups' bytes; the
   output is encrypted like the input; a second `apply` gives the same
   file; rr3_cc_server.py's omp_groups() reads it and load_schedule()
@@ -49,18 +53,26 @@ HYPER = [559, 563, 567, 570, 605]
 NASCAR = [524, 525, 526, 556, 557, 558]
 MUSCLE = [9, 273, 7]
 NASCAR_2023 = [556, 557, 558]
-MC_GT4_LMP3 = [603, 598, 336, 333, 334, 337, 335]
-# #1270 classes (Tom, 2026-11-30): loan car first; stock PR spread <= 0.5 except LMDh (1.18)
-GT3 = [319, 320, 321, 322, 376, 377, 414]
+MC_GT4_LMP3 = [603, 598, 336, 333, 334, 337, 335, 369]    # #327: M4 GT4 (369) added (Tom, 2026-12-06)
+# #1270 classes (Tom, 2026-11-30): loan car first; stock PR spread <= 0.5 except LMDh (1.18) and GT3_22 (1.65)
+GT3 = [319, 320, 321, 322, 376, 377, 414]          # shipped 2026-12-01; kept, no longer the GT3 class
+# decision 5 update (Tom, 2026-12-06): five cars picked by AI lap times (#1433); stock PR
+# spread 1.65, an exception to the 0.5 rule like LMDh
+GT3_22 = [319, 321, 376, 377, 483]
 GT4 = [334, 336, 333, 337, 369, 335]
 GTE = [251, 214, 215, 265, 299]
 LMP2 = [569]
 LMDH = [567, 563, 559]
 DPI_LMP2 = [323, 324, 325, 569]
+# #1024 rotation groups (Tom, 2026-11-23): stock PR spread <= 0.5, loan car first
+CLASSICS_67_92 = [125, 119, 122, 289, 468]
+CLASSICS_70S = [126, 247, 255, 532, 124, 305]
+F1_2020 = list(range(396, 406))
 OURS = [("PRR_L3_HYPERCAR", HYPER), ("PRR_NASCAR_NEXTGEN", NASCAR), ("PRR_L1_MODERN_MUSCLE", MUSCLE),
         ("PRR_NASCAR_NEXTGEN_2023", NASCAR_2023), ("PRR_MC_GT4_LMP3", MC_GT4_LMP3), ("PRR_LMP3", [603, 598]),
         ("PRR_GT3_2018_19", GT3), ("PRR_GT4_2018_19", GT4), ("PRR_GTE_2016_18", GTE), ("PRR_LMP2", LMP2),
-        ("PRR_LMDH", LMDH), ("PRR_DPI_LMP2_2017_18", DPI_LMP2)]
+        ("PRR_LMDH", LMDH), ("PRR_DPI_LMP2_2017_18", DPI_LMP2), ("PRR_GT3_2018_22", GT3_22),
+        ("PRR_CLASSICS_67_92", CLASSICS_67_92), ("PRR_CLASSICS_70S", CLASSICS_70S), ("PRR_F1_2020", F1_2020)]
 
 
 def run(*args):
@@ -169,13 +181,19 @@ def main():
                 "558 2023 Chevrolet Camaro ZL1 NASCAR") in msg      # #822
         assert ("PRR_MC_GT4_LMP3 (ours): 603 2020 Ligier JS P320, 598 2020 Duqueine D08 LMP3, "
                 "336 2018 Mercedes AMG GT4, 333 2019 Porsche 718 Cayman GT4 Clubsport, 334 2019 Aston Martin Vantage GT4, "
-                "337 2018 Audi R8 LMS GT4, 335 2018 Chevrolet Camaro GT4R") in msg      # #327
+                "337 2018 Audi R8 LMS GT4, 335 2018 Chevrolet Camaro GT4R, 369 2018 BMW M4 GT4\n") in msg      # #327
         assert "PRR_LMP3 (ours): 603 2020 Ligier JS P320, 598 2020 Duqueine D08 LMP3" in msg       # #1212
         assert "PRR_LMP2 (ours): 569 2017 Oreca 07 LMP2\n" in msg                                 # #1270
         assert ("PRR_GT4_2018_19 (ours): 334 2019 Aston Martin Vantage GT4, 336 2018 Mercedes AMG GT4, "
                 "333 2019 Porsche 718 Cayman GT4 Clubsport, 337 2018 Audi R8 LMS GT4, 369 2018 BMW M4 GT4, "
                 "335 2018 Chevrolet Camaro GT4R") in msg
         assert "PRR_LMDH (ours): 567 2023 Acura ARX-06, 563 2023 BMW M Hybrid V8, 559 2023 Porsche 963 LMDH" in msg
+        assert ("PRR_GT3_2018_22 (ours): 319 2018 Lamborghini Huracan GT3, 321 2018 Ferrari 488 GT3, "
+                "376 2019 Porsche 911 GT3 R, 377 2019 McLaren 720S GT3, 483 2022 BMW M4 GT3") in msg   # #1270 dec. 5
+        assert ("PRR_CLASSICS_67_92 (ours): 125 1972 Porsche 911 Carrera RS 2.7, 119 1967 Chevrolet Camaro SS, "
+                "122 1967 Shelby Cobra GT500, 289 1990 Mercedes 190E 2.5-16 Evolution II, 468 1992 BMW M3 E30\n") in msg   # #1024
+        assert "PRR_CLASSICS_70S (ours): 126 1974 Porsche 911 Targa, " in msg and ", 305 1969 Nissan 240Z (S30)\n" in msg
+        assert "PRR_F1_2020 (ours): 396 2020 Formula 1 R.S. 20 (Renault), " in msg and "405 2020 Formula 1 FW43 (Williams)\n" in msg
     print("ok")
 
 

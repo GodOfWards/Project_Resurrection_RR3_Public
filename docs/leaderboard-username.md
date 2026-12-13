@@ -166,5 +166,29 @@ is built from `--usernames`: for a name several players already use, the
 lowest member id (the oldest player) keeps it. Untested in game: whether
 your own leaderboard row shows `Tom (2)` or the name on your phone.
 
+### Name history (server v7.14, issue #1495)
+
+Because a freed name can be taken at once, staff need to answer "who was
+X last week?". From v7.14 the server keeps every change of a player's
+**shown** name in `--username-history` (default
+`tools/data/rr3-username-history.jsonl`): one line per change, added at
+the end, never rewritten. It is kept by member id (for linked phones, the
+group's), never by phone id. Sending the same name again writes nothing.
+The sync log line says `(renamed Old -> New)`.
+
+When the file is missing (the first start of v7.14), it starts with one
+line per player who has a name, dated with the day the name was claimed
+when known. Nothing before that exists.
+
+Only staff can see it: `GET /prr/api/admin/names?member=N` (every change of
+that member) or `?name=X` (every member who ever showed X, case ignored),
+for `--lb-admins`, and `--username-history-report [MEMBER_OR_NAME]` on
+the box. Players and the site don't show old names.
+
+Not decided yet (#1495, Tom to confirm): the history is staff only, kept
+forever (no pruning, no limit per member), records only renames by the
+player (not `--names` edits), does not include old backups of
+`rr3-usernames.json`, and a freed name has no hold. Untested on the box.
+
 Detailed version: [details/leaderboard-username-details.md](details/leaderboard-username-details.md).
 Research: [`analysis/leaderboard-username.md`](../analysis/leaderboard-username.md).

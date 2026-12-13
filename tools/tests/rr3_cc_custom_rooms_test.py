@@ -53,7 +53,8 @@
   open MP room's players / size and "Track - laps - class - in N min"),
   then the upcoming ones ("opens in N min", no link, 0 players); private
   entries only for their "members"; at most 5; closed windows dropped; a
-  start-less entry says "when full"; text parts printable ASCII without
+  start-less entry says "waits for N players" (v7.33, #1227: was "when
+  full"); text parts printable ASCII without
   "|", at most 55 characters; a link over 127 characters is dropped. 10536
   field 18 (schedule_reply): "C|B|A" + 4 parts per room for a rooms build
   (0, 3 and 5 rooms), titles only otherwise; the field stays at most 1000
@@ -65,6 +66,28 @@
   "overflow" (default true, a bool) are checked; CustomRoomsSet joins a
   third source (the clubs file) after the admin and players files, an
   earlier source winning on an id clash.
+- rr3_cc_server.py v7.20 (#1269): a balanced EA group (stock PR spread
+  at most 0.5) is kept like a shipped PRR_ group, named "F1 2024" from
+  the clubs table, with its payout league; a wide one and one with a car
+  without a stock PR are skipped, the log line giving why.
+- rr3_custom_rooms v1.6, rr3_cc_server.py v7.19, rr3_mp_server.py v0.58
+  (#1532): check_entry refuses tracks 29 and 143 (also in "races"), a
+  size over 22 or over the track's grid seats (sebring-johnson 14; the
+  smallest grid of "races"), "cars" with "race_now"; "league" is filled
+  with 1 when "cars" is set; MP's GRID_SEATS is the module's. CC keeps an
+  entry with "cars" only for a shipped PRR_ group (clubs' group_ready; an
+  unshipped or EA group, or --clubs off: skipped, logged once, no cars
+  list, not listed), with the group's payout league; /prr/api/rooms gives
+  "cars" and "group_name"; the ROOMS panel shows the group and no "pick
+  X first"; follow() gives (payout league, entry, group) for site Join,
+  private rooms and players in the room (v7.35, #1651: also MP v0.68's
+  "seats", a seat CC never saw in "members"; v7.34, #1227: and, after MP took
+  them out, the room MP last seated them in, unless a site Join came after
+  that seat; not once that room started); through answer_for, 10536 serves
+  the group in fields 4-6 and the payout league in field 32, the served
+  league left as it was; the site Join of a group room is refused for an
+  older build; MP refuses a join to a "cars" entry without a list (47),
+  and a car outside the group is refused naming the group.
 
 Usage: python3 tools/tests/rr3_cc_custom_rooms_test.py
 """
@@ -144,7 +167,7 @@ def check_panel(cc, sat_link, rt):
     try:                                                                 # start-less, odd text, long link
         cc.admin.admin.rooms = old_e + [dict(old_e[0], id="full", name="Full|room\u00e9", start=None)]
         full = [r for r in cc.panel_rooms(1001, now) if r[0].startswith("Full")][0]
-        assert full[0] == "Full/room?" and full[1].endswith(" - when full"), full
+        assert full[0] == "Full/room?" and full[1].endswith(" - waits for 8 players"), full
         cfg = dict(CFG, league_titles=["C League", "B League", "A League"])
         rep = server.schedule_reply(cfg, now, 1, card=(set(), {}, {2: 0, 3: 0}), tracks=True, rooms=rows)
         assert field18_of(rep) == server.rooms_field18(titles, rows), field18_of(rep)
@@ -379,6 +402,17 @@ with tempfile.TemporaryDirectory() as d:
         server.NEWS_POLL_BUILD[0] = 62
         assert web("GET", "me/rooms", k62)[2]["close"] is True
         assert not server.member_news_poll(m61) and server.member_news_poll(m62)
+        # v7.27 (#1585): --news-poll-ios-build for iPhones (0 = none)
+        mi = 999015
+        server.MEMBER_BUILDS[mi] = ("i", 15)
+        assert not server.member_news_poll(mi)
+        server.NEWS_POLL_IOS_BUILD[0] = 15
+        assert server.member_news_poll(mi) and server.news_poll_build("PRR i15-beta")
+        assert not server.news_poll_build("PRR i14-beta") and not server.news_poll_build("PRR b61-beta")
+        server.MEMBER_BUILDS[mi] = ("i", 14)
+        assert not server.member_news_poll(mi)
+        server.NEWS_POLL_IOS_BUILD[0] = 0
+        del server.MEMBER_BUILDS[mi]
         items, info = cc.news_items(m62, T + 5, "PRR b62-alpha", poll=True)
         assert info == "room notice: rated, sat, 2 kept", info
         ids = [struct.unpack_from("<I", x)[0] for x in items]
@@ -468,8 +502,8 @@ for change, words in (({"every": 60}, "every: 300-86400"), ({"start": None}, "ev
                       ({"open": iso(R0 - 1500)}, "lead time"), ({"id": "x" * 32}, "at most 31"),
                       ({"notice": "hi"}, "notice: not with every"), ({"until": iso(R0 - 60)}, "until must not be before"),
                       ({"track": 26}, "instead of track and laps"), ({"races": []}, "races: a list"),
-                      ({"races": [{"track": 9999, "laps": 3}]}, "known track id"),
-                      ({"races": [{"track": 92, "laps": 3, "name": "x"}]}, "known track id")):
+                      ({"races": [{"track": 9999, "laps": 3}]}, "known online track id"),
+                      ({"races": [{"track": 92, "laps": 3, "name": "x"}]}, "known online track id")):
     x, w = cr.check_entry(dict(rep, **change))
     assert x is None and words in w, (change, w)
 plain = {k: v for k, v in rep.items() if k not in ("every", "races")}
@@ -551,4 +585,275 @@ with tempfile.TemporaryDirectory() as d:
     assert s3.get("c-1-2-3")["round"]["round"] == 3
     assert cr.CustomRoomsSet(None, None, cr.CustomRoomsFile(c, lambda t: None)).get("c-1-2-3") is not None
 print("club rounds (v1.5) ok")
+
+# --- v1.6 / CC v7.19 / MP v0.58 (#1532): any track, any shipped car group ------------------
+import rr3_cc_blob as blob  # noqa: E402
+import rr3_clubs  # noqa: E402
+
+assert mp.GRID_SEATS is cr.GRID_SEATS, "MP uses the module's grid seats"
+g = dict(good, cars="PRR_F1_2020")
+del g["league"]
+e, why = cr.check_entry(g)
+assert why is None and e["league"] == 1, ("league filled with 1 when cars is set", why)
+assert "league" in cr.check_entry(dict(good, league=None))[1], "no cars: league still needed"
+for change, words in ((dict(track=29), "not an online race layout"), (dict(track=143), "not an online race layout"),
+                      (dict(size=23), "size: 2-22"), (dict(track=208, size=15), "size: 2-14 (the track's grid seats)"),
+                      (dict(track=213, size=21), "size: 2-20"), (dict(race_now=True), "race_now: not with cars")):
+    x, w = cr.check_entry(dict(g, **change))
+    assert x is None and words in w, (change, w)
+assert cr.check_entry(dict(g, track=208, size=14))[1] is None
+r6 = dict(rep, size=22, races=[{"track": 92, "laps": 3}, {"track": 209, "laps": 3}])
+assert "smallest grid of races" in cr.check_entry(r6)[1] and cr.check_entry(dict(r6, size=14))[1] is None
+assert "online track" in cr.check_entry(dict(rep, races=[{"track": 143, "laps": 3}]))[1]
+assert "size: 2-22" in cr.check_entry(dict(good, size=43))[1], "every custom room: 22 at most"
+print("v1.6 entry checks ok")
+
+GROUPS6 = {"PRR_F1_2020": [700, 701], "PRR_NOT_SHIPPED": [800], "LEAGUE_A_GT3": [900], "G1": [100, 101],
+           "OMP_V1310_TOURNAMENT_006": [710, 711], "EA_WIDE": [700, 800]}   # v7.20: a balanced and a wide EA group
+here = os.path.join(HERE, "..", "..", "tables")
+clubs = rr3_clubs.Clubs(ctx=rr3_clubs.Ctx(
+    groups=lambda: GROUPS6, car_pr={700: ("F1 a", 90.0), 701: ("F1 b", 91.0), 800: ("X", 40.0),
+                                    710: ("2024 Mercedes-AMG F1 W15", 90.1), 711: ("2024 Ferrari SF-24", 90.5)},
+    tracks=rr3_clubs.load_tracks(os.path.join(here, "track-grid-spots.csv"), {},
+                                 table=os.path.join(here, "track-names.csv"))))
+clubs.shipped = {"PRR_F1_2020": 1}
+clubs.data["uptake_ready"]["PRR_F1_2020"] = {"at": 1, "why": "test"}
+PAY = clubs.pay("PRR_F1_2020")
+assert PAY == 3, PAY                                    # stock PR 91: A League's payout
+saved6 = (server.CLUBS[0], server.OMP_GROUPS[0], server.CUSTOM_ROOMS[0], server.OMP_LEAGUES[0], server.OMP_STORE[0],
+          server.RR3_LINK_BUILD[0], dict(server.MEMBER_BUILDS))
+try:
+    server.CLUBS[0], server.OMP_GROUPS[0] = clubs, GROUPS6
+    server.RR3_LINK_BUILD[0] = 62
+    with tempfile.TemporaryDirectory() as d:
+        admin, live, cars = (os.path.join(d, f) for f in ("rooms.json", "live.json", "cars.json"))
+        rooms6 = [dict(good, id="f1", name="F1 night", cars="PRR_F1_2020", track=208, size=12, start=None),
+                  dict(good, id="nope", name="Not shipped", cars="PRR_NOT_SHIPPED"),
+                  dict(good, id="ea", name="EA group", cars="LEAGUE_A_GT3"),
+                  dict(good, id="ea_f1", name="F1 2024 night", cars="OMP_V1310_TOURNAMENT_006"),   # v7.20
+                  dict(good, id="ea_wide", name="Wide EA", cars="EA_WIDE"),
+                  dict(good, id="priv", name="Private F1", cars="PRR_F1_2020", private=True, members=[4001],
+                       open=iso(T + 300), start=iso(T + 900))]
+        json.dump({"rooms": rooms6}, open(admin, "w"))
+        logs = []
+        cc = server.CustomRooms(admin, live, cars, CFG, logs.append)
+        server.CUSTOM_ROOMS[0] = cc
+        assert [x["id"] for x in cc.entries()] == ["f1", "ea_f1", "priv"], cc.entries()
+        assert cc.entries()[0]["league"] == PAY and cc.admin.get("f1")["league"] == PAY, "the group's payout league"
+        skipped = [x for x in logs if "not a shipped group" in x]
+        assert len(skipped) == 3 and "custom rooms: nope: cars PRR_NOT_SHIPPED not a shipped group, skipped" \
+            in skipped[0] and "ea: cars LEAGUE_A_GT3" in skipped[1] and "no stock PR for car(s) 900" in skipped[1] \
+            and "ea_wide: cars EA_WIDE" in skipped[2] and "stock PR spread 50.0 is over 0.5" in skipped[2], logs
+        cc.entries()
+        assert len([x for x in logs if "not a shipped group" in x]) == 3, "logged once"
+        assert next(x for x in cc.entries() if x["id"] == "ea_f1")["league"] == 3, "v7.20: a balanced EA group's payout league (PR 90.5: A)"
+        cc.update_cars(T)
+        written = json.load(open(cars))
+        assert written.get("f1") == [700, 701] and "nope" not in written and "ea" not in written, written
+        assert written.get("ea_f1") == [710, 711] and "ea_wide" not in written, written
+        data, _i = cc.api(T, {208: "Sebring Johnson"})
+        f1 = next(x for x in data["rooms"] if x["id"] == "f1")
+        assert (f1["cars"], f1["group_name"], f1["class"], f1["league"]) == ("PRR_F1_2020", "F1 2020", "F1 2020", 3), f1
+        assert {x["id"] for x in data["rooms"]} == {"f1", "ea_f1"}, "skipped and private entries are not listed"
+        ea = next(x for x in data["rooms"] if x["id"] == "ea_f1")
+        assert (ea["cars"], ea["group_name"], ea["class"]) == ("OMP_V1310_TOURNAMENT_006", "F1 2024", "F1 2024"), ea
+        assert server.group_title("OMP_V1310_TOURNAMENT_006") == "F1 2024" and server.group_title("G1") == "G1"
+        rows = cc.panel_rooms(4002, T + 1, 1)
+        f1row = next(r for r in rows if r[0] == "F1 night")
+        assert "F1 2020" in f1row[1] and "first" not in f1row[1], f1row
+        # follow: site Join, a private room that lists them, MP has them in the room
+        cc.queued[("f1", 4002)] = T
+        assert cc.follow(4002, T + 1) == (PAY, "f1", "PRR_F1_2020")
+        assert cc.follow(4001, T + 1) == (PAY, "priv", "PRR_F1_2020"), "private, 10 min before it opens"
+        cc.queued.clear()
+        json.dump({"host": "203.0.113.9", "port": 62001, "rooms": [
+            {"entry": "f1", "state": "open", "members": [4003], "changed": T, "link": 9, "key": 9, "size": 12}]},
+            open(live, "w"))
+        os.utime(live, (T + 2, T + 2))
+        assert cc.follow(4003, T + 2) == (PAY, "f1", "PRR_F1_2020")
+        # v7.34 (#1227): made f1, tapped Join on ea_f1, then seated in f1 and taken out: f1 stays
+        cc.queued[("f1", 4004)] = T
+        cc.queued_seq[("f1", 4004)] = cc.next_seq()
+        cc.queued[("ea_f1", 4004)] = T + 1
+        cc.queued_seq[("ea_f1", 4004)] = cc.next_seq()
+
+        def live_f1(members, t, state="open"):
+            json.dump({"host": "203.0.113.9", "port": 62001, "rooms": [
+                {"entry": "f1", "state": state, "members": members, "changed": t, "link": 9, "key": 9, "size": 12},
+                {"entry": "ea_f1", "state": "open", "members": [], "changed": t, "link": 8, "key": 8, "size": 12}]},
+                open(live, "w"))
+            os.utime(live, (t, t))
+
+        assert cc.follow(4004, T + 2) == (3, "ea_f1", "OMP_V1310_TOURNAMENT_006"), "not seated: the newest Join"
+        live_f1([4003, 4004], T + 3)
+        assert cc.follow(4004, T + 3) == (PAY, "f1", "PRR_F1_2020"), "seated in f1"
+        live_f1([4003], T + 4)                                       # taken out (47)
+        assert cc.follow(4004, T + 4) == (PAY, "f1", "PRR_F1_2020"), "taken out: still f1, not the older Join"
+        cc.queued[("ea_f1", 4004)] = T + 5                           # Join again on the site: a new choice
+        cc.queued_seq[("ea_f1", 4004)] = cc.next_seq()
+        assert cc.follow(4004, T + 5) == (3, "ea_f1", "OMP_V1310_TOURNAMENT_006"), "a Join after the seat wins"
+        live_f1([4004], T + 6)                                       # seated in f1 again
+        assert cc.follow(4004, T + 6) == (PAY, "f1", "PRR_F1_2020")
+        live_f1([], T + 7)
+        assert cc.follow(4004, T + 7) == (PAY, "f1", "PRR_F1_2020")
+        live_f1([], T + 8, state="started")                          # f1 started without them: the Join
+        assert cc.follow(4004, T + 8) == (3, "ea_f1", "OMP_V1310_TOURNAMENT_006"), "a started room isn't held"
+        cc.queued.clear()
+        cc.queued_seq.clear()
+        assert cc.follow(4004, T + 8) is None
+        # v7.35 (#1651): seats CC never saw in "members" (seated and taken out between two reads)
+        cc.queued[("ea_f1", 4005)] = T                               # a Join before the seat
+        cc.queued_seq[("ea_f1", 4005)] = cc.next_seq()
+        cc.queued[("ea_f1", 4006)] = T + 9                           # a Join after the seat
+        cc.queued_seq[("ea_f1", 4006)] = cc.next_seq()
+        json.dump({"host": "203.0.113.9", "port": 62001, "rooms": [
+            {"entry": "f1", "state": "open", "members": [4003], "changed": T, "link": 9, "key": 9, "size": 12,
+             "seats": [[4003, T + 1], [4005, T + 8.25], [4006, T + 8.5]]},
+            {"entry": "ea_f1", "state": "open", "members": [], "changed": T, "link": 8, "key": 8, "size": 12,
+             "seats": [[4005, T + 1.5], "bad", [4007]]}]}, open(live, "w"))
+        os.utime(live, (T + 8.75, T + 8.75))
+        assert cc.follow(4005, T + 9) == (PAY, "f1", "PRR_F1_2020"), "a missed seat: f1, its newest seat"
+        assert cc.follow(4006, T + 9) == (3, "ea_f1", "OMP_V1310_TOURNAMENT_006"), "a Join after the seat wins"
+        assert cc.follow(4003, T + 9) == (PAY, "f1", "PRR_F1_2020"), "in members as before"
+        seq = cc.held[4005][1]
+        os.utime(live, (T + 8.8, T + 8.8))                           # read again, same seats: no new seq
+        cc.follow(4005, T + 9)
+        assert cc.held[4005][1] == seq, cc.held
+        cc.queued.clear()
+        cc.queued_seq.clear()
+        cc.held.pop(4005)
+        cc.held.pop(4006)
+        live_f1([4003], T + 9)
+        # through answer_for: 10536 serves the group (fields 4-6) and the payout league (field 32)
+        key = server.load_server_key(os.path.join(d, "server.key"))
+        times6 = server.Times(os.path.join(d, "times.json"), None, "PRR", False, server_key=key,
+                              members_path=os.path.join(d, "members.json"))
+
+        def request(android_id, *subs):
+            h = blob.u32(34, 37, 7469, 0) + blob.string("com.ea.games.r3_row")
+            h += b"".join(blob.string(x) for x in ("02:00:00:00:00:00", android_id,
+                                                   "11111111-2222-3333-4444-555555555555",
+                                                   "1234567890123", "Android", "Phone", "14"))
+            h += blob.u32(0, 5) + b"".join(blob.u32(i) + blob.string("") * 4 for i in (0, 12, 6, 3, 13))
+            h += blob.u32(0xFFFFFFFF)
+            body = b"".join(blob.u32(t, t2, 0, len(pl)) + pl for t, t2, pl in subs)
+            return blob.wrap(blob.wrap(h + body, 1), 2)
+
+        def last_payload(reply):
+            plain, _ = blob.unwrap(reply)
+            i, out = 28, []
+            while i < len(plain):
+                n = struct.unpack_from("<I", plain, i)[0]
+                out.append(plain[i + 4:i + 4 + n])
+                i += 4 + n
+            return out[-1]
+
+        def groups_and_league(reply):
+            pl = last_payload(reply)
+            i, got = 12, []
+            for _ in range(3):
+                n = struct.unpack_from("<I", pl, i)[0]
+                got.append(pl[i + 4:i + 4 + n].decode())
+                i += 4 + n
+            i += 4 * 11
+            n = struct.unpack_from("<I", pl, i)[0]
+            i += 4 + n + 4 + 4 * 12
+            return got, struct.unpack_from("<I", pl, i)[0]
+
+        sched_path = os.path.join(d, "omp.json")
+        json.dump(dict(week=1, seconds=604800, reward=2000, cars="G1",
+                       races=[{"name": "a", "track": 24}, {"name": "b", "track": 21}, {"name": "c", "track": 216}]),
+                  open(sched_path, "w"))
+        sched = server.load_schedule(sched_path)
+        F = "fffffffffffffff7"
+        server.answer_for(request(F, (10459, 1603, blob.u32(0))), times6)
+        mf = times6.members[server.player_key(blob.unwrap(request(F))[0], key)]
+        server.OMP_LEAGUES[0], server.OMP_STORE[0] = server.OmpLeagues(), server.OmpStore()
+        server.OMP_STORE[0].races_finished = lambda m: 0             # League C only
+        reply, info = server.answer_for(request(F, (10536, 4103, b"")), times6, schedule=sched)
+        g0, lg0 = groups_and_league(reply)
+        assert "PRR_F1_2020" not in g0 and "custom room" not in info, (g0, info)
+        json.dump({"host": "203.0.113.9", "port": 62001, "rooms": [
+            {"entry": "f1", "state": "open", "members": [mf], "changed": T, "link": 9, "key": 9, "size": 12}]},
+            open(live, "w"))
+        os.utime(live, (T + 3, T + 3))
+        reply, info = server.answer_for(request(F, (10536, 4103, b"")), times6, schedule=sched)
+        g1, lg1 = groups_and_league(reply)
+        assert g1 == ["PRR_F1_2020"] * 3 and lg1 == 4 - PAY, (g1, lg1, info)    # field 32: lib 1 = our A
+        assert "custom room f1: group PRR_F1_2020 served, pay league 3" in info, info
+        assert server.OMP_LEAGUES[0].served(mf) == 1, "the served league is left as it was"
+        # the site Join of a group room: refused for an older build
+        json.dump({"host": "203.0.113.9", "port": 62001, "rooms": []}, open(live, "w"))
+        os.utime(live, (T + 4, T + 4))
+        times = server.Times(os.path.join(d, "t2.json"), None, "PRR", False, server_key=key,
+                             members_path=os.path.join(d, "m2.json"), usernames_path=os.path.join(d, "u2.json"))
+        friends = server.Friends(os.path.join(d, "secrets.json"), os.path.join(d, "friends.json"))
+        k62, k61 = "a" * 15 + "5", "b" * 15 + "6"
+        m62, m61 = times.member_id(k62), times.member_id(k61)
+        server.remember_member_build(m62, "PRR b62-alpha")
+        server.remember_member_build(m61, "PRR b61-stable")
+
+        def web(what, k, body):
+            h = {"Cookie": f"prr_session={friends.new_session(k)}", "X-PRR": "1"}
+            return server.web_answer("POST", "/prr/api/" + what, {}, h, body, "9.9.9.9", times, friends, now=T + 4)
+        r62 = web("me/rooms/join", k62, b'{"id": "f1"}')
+        assert r62[0] == 200, r62
+        code, _h, d61, _i = web("me/rooms/join", k61, b'{"id": "f1"}')
+        assert code == 409 and "b62" in d61["error"], d61
+        assert web("me/rooms/join", k62, b'{"id": "nope"}')[0] == 404, "a skipped entry is no room"
+        # --clubs off: no group is usable
+        server.CLUBS[0] = None
+        cc2 = server.CustomRooms(admin, None, None, CFG, logs.append)
+        assert [x["id"] for x in cc2.entries()] == [], cc2.entries()
+        assert any("f1: cars PRR_F1_2020 not a shipped group, skipped (car groups need clubs" in x for x in logs)
+        server.CLUBS[0] = clubs
+        print("CC v7.19 group rooms ok")
+
+        # --- MP v0.58: a "cars" entry without a list is refused; the group named in refusals -------
+        json.dump({"f1": [700, 701]}, open(cars, "w"))
+        with contextlib.redirect_stdout(io.StringIO()) as out:
+            srv = mp.Server("game", start_delay=0, game_host="203.0.113.9", game_port=62001,
+                            custom_live=live, custom_cars=mp.CustomCars(cars),
+                            custom_rooms=cr.CustomRoomsFile(admin, lambda t: None))
+            srv.tick(unix=T + 5)
+        assert {"f1", "nope", "ea"} <= set(srv.custom), (srv.custom, out.getvalue())
+        assert "car group PRR_F1_2020" in out.getvalue(), out.getvalue()
+
+        def phone(port, member, car):
+            addr = ("10.0.0.9", port)
+            with contextlib.redirect_stdout(io.StringIO()):
+                srv.answer(struct.pack("<BII", 0, 2, port), addr)
+            c = srv.conns[addr]
+            c.member, c.name, c.car = member, f"P{port}", car
+            return addr, c
+        RU = bytes([mp.MSG_ROOM_UNAVAILABLE])
+        a1, c1 = phone(7001, 5001, None)
+        with contextlib.redirect_stdout(io.StringIO()) as out:
+            got = srv.join_custom(a1, c1, srv.custom["nope"]["link"], srv.custom["nope"]["key"])
+        assert any(d[10:] == RU for d in got) and c1.room is None, got
+        assert "its car group PRR_NOT_SHIPPED is not served (not a shipped group)" in out.getvalue(), out.getvalue()
+        a2, c2 = phone(7002, 5002, None)
+        with contextlib.redirect_stdout(io.StringIO()) as out:
+            srv.join_custom(a2, c2, srv.custom["f1"]["link"], srv.custom["f1"]["key"])
+        assert c2.room is not None and c2.room.custom == "f1", out.getvalue()
+        c2.car = 100                                    # a League C car, not in the group
+        assert srv.car_refused(a2, c2) == "car 100 is not in the custom room's car group PRR_F1_2020"
+        c2.car = 701                                    # the group's car, whatever the player's league
+        assert srv.car_refused(a2, c2) is None
+        assert srv.custom_cars_label("f1", 3) == "car group PRR_F1_2020"
+        assert srv.custom_cars_label("sat", 2) == "league 2 cars"
+        with contextlib.redirect_stdout(io.StringIO()):     # no --custom-rooms-cars: nothing changes
+            srv0 = mp.Server("game", start_delay=0, custom_rooms=cr.CustomRoomsFile(admin, lambda t: None))
+            srv0.tick(unix=T + 5)
+        srv = srv0
+        a3, c3 = phone(7003, 5003, None)
+        with contextlib.redirect_stdout(io.StringIO()):
+            srv0.join_custom(a3, c3, srv0.custom["nope"]["link"], srv0.custom["nope"]["key"])
+        assert c3.room is not None, "without the cars file MP can't tell: as before"
+finally:
+    (server.CLUBS[0], server.OMP_GROUPS[0], server.CUSTOM_ROOMS[0], server.OMP_LEAGUES[0], server.OMP_STORE[0],
+     server.RR3_LINK_BUILD[0], builds6) = saved6
+    server.MEMBER_BUILDS.clear()
+    server.MEMBER_BUILDS.update(builds6)
+print("MP v0.58 group rooms ok")
 print("all checks passed")

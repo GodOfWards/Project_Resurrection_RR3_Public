@@ -60,6 +60,17 @@ v7.03 (threat model pc-threat-model.md 3.3):
   label are answered status 1 and nothing is kept; other builds, and a
   sync with no label, as before; the handler passes the sync's build
   (source check).
+v7.47 (#1413 F13): the member's cars read before the server lock:
+- after prefetch(member), upload_many reads nothing from disk (no zip or
+  folder read) and gives the same replies, notes, cars and zip as without
+  it, on a store with a zip, a pending state and an old folder;
+- a state changed between prefetch and put (another put, a flush that
+  wrote the zip, the zip replaced, the old folder retired) is not used:
+  read again, same result as without prefetch;
+- a prefetch is per thread and used once; another member's, None,
+  NO_MEMBER or a dropped one is not used;
+- the handler prefetches before `with lock:` for a sync with 10545 and
+  drops it when the request ends (source checks).
 
 Part of Project Resurrection's work on Real Racing 3. Not affiliated
 with, endorsed or supported by Electronic Arts.
@@ -67,9 +78,11 @@ with, endorsed or supported by Electronic Arts.
 Usage: python3 tools/tests/rr3_cc_liveries_test.py
 """
 import os
+import shutil
 import struct
 import sys
 import tempfile
+import threading
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -186,6 +199,7 @@ def main():
     step3(d)
     step4(d, times, key)
     step5(d)
+    step6(d)
     print("rr3_cc_liveries_test: all checks passed")
 
 
@@ -477,6 +491,109 @@ def step5(d):
     src = open(os.path.join(HERE, "..", "rr3_cc_server.py")).read()
     assert "LIVERIES[0].upload_many(member, [p for t, _t2, _z, p in subs if t == 10545], build)" in src
     assert "cars=cars, max_cars=a.liveries_max_cars)" in src
+
+
+
+def step6(d):
+    """v7.47 (#1413 F13): prefetch before the server lock."""
+    base = os.path.join(d, "liveries6-base")
+    seed = server.LiveryStore(base)
+    seed.put(7000, 5, b"five")
+    seed.put(7000, 6, b"six")
+    os.makedirs(seed.folder(7001))                     # an old v6.43-v6.50 folder
+    with open(os.path.join(seed.folder(7001), "9.cc_cust"), "wb") as fh:
+        fh.write(b"nine-folder")
+    ups = [upload((5, b"five"), (6, b"SIX"), (8, b"eight"))[1], upload((9, b"nine"))[1]]
+
+    def fresh(name, defer=True):
+        root = os.path.join(d, name)
+        shutil.copytree(base, root)
+        return server.LiveryStore(root, defer=defer)
+
+    def outcome(st, member):
+        replies, note = st.upload_many(member, ups)
+        st.flush()
+        return replies, note, st.cars(member), sorted(os.listdir(st.dir))
+
+    for member in (7000, 7001, 7002):                  # zip, old folder, nothing stored
+        for defer in (True, False):
+            want = outcome(fresh(f"l6-plain-{member}-{defer}", defer), member)
+            st = fresh(f"l6-pre-{member}-{defer}", defer)
+            assert st.prefetch(member)
+            reads = []
+            for name in ("_read_zip", "_read_folder"):
+                real = getattr(st, name)
+                setattr(st, name, lambda m, real=real, name=name: (reads.append(name), real(m))[1])
+            replies, note = st.upload_many(member, ups)
+            assert reads == [] and st.prefetch_used == 1, (member, reads)
+            for name in ("_read_zip", "_read_folder"):
+                del st.__dict__[name]
+            st.flush()
+            assert (replies, note, st.cars(member), sorted(os.listdir(st.dir))) == want, (member, defer)
+
+    # a pending state: prefetch sees it, a put after the prefetch makes it stale
+    want_st = fresh("l6-pend-plain")
+    want_st.put(7000, 5, b"pending5")
+    want = outcome(want_st, 7000)
+    st = fresh("l6-pend")
+    st.put(7000, 5, b"pending5")
+    assert st.prefetch(7000)
+    assert outcome(st, 7000) == want and st.prefetch_used == 1
+
+    def stale(change, name):
+        w = fresh(name + "-plain")
+        change(w)
+        want = outcome(w, 7000)
+        st = fresh(name)
+        assert st.prefetch(7000)
+        th = threading.Thread(target=change, args=(st,))     # another request's thread
+        th.start()
+        th.join()
+        got = outcome(st, 7000)
+        assert got == want and st.prefetch_stale == 1 and st.prefetch_used == 0, name
+
+    stale(lambda st: st.put(7000, 6, b"other"), "l6-put")              # another put
+    stale(lambda st: (st.put(7000, 6, b"other"), st.flush()), "l6-flush")   # a flush wrote the zip
+
+    def replace_zip(st):
+        z = st.zip_path(7000)
+        server.LiveryStore(os.path.join(d, "l6-tmp-" + os.path.basename(st.dir))).put(7000, 5, b"outside")
+        shutil.copy(os.path.join(d, "l6-tmp-" + os.path.basename(st.dir), "7000.zip"), z + ".x")
+        os.replace(z + ".x", z)
+    stale(replace_zip, "l6-zip")                                       # the zip replaced
+
+    w = fresh("l6-retire-plain")
+    want = outcome(w, 7001)
+    st = fresh("l6-retire")
+    assert st.prefetch(7001)
+    th = threading.Thread(target=lambda: (st.put(7001, 4, b"four"), st.flush()))   # retires the folder
+    th.start()
+    th.join()
+    got = outcome(st, 7001)
+    assert st.prefetch_stale == 1 and got[2] == {**want[2], 4: b"four"}, got
+
+    # used once, per member, per thread; dropped; no member
+    st = fresh("l6-misc")
+    assert st.prefetch(7000)
+    st.upload_many(7001, ups[1:])                     # another member: not used, and gone
+    assert st.prefetch_used == 0 and st._pre.v is None
+    assert st.prefetch(7000)
+    st.drop_prefetch()
+    st.upload_many(7000, ups[1:])
+    assert st.prefetch_used == 0
+    assert not st.prefetch(None) and not st.prefetch(server.NO_MEMBER) and st._pre.v is None
+    assert st.prefetch(7000)
+    th = threading.Thread(target=lambda: st.upload_many(7000, [upload((10, b"ten"))[1]]))
+    th.start()
+    th.join()
+    assert st.prefetch_used == 0 and st._pre.v is not None        # another thread's put didn't take it
+    st.upload_many(7000, ups[:1])
+    assert st.prefetch_stale == 1                                  # that put changed the state meanwhile
+
+    src = open(os.path.join(HERE, "..", "rr3_cc_server.py")).read()
+    i = src.index("LIVERIES[0].prefetch(times.members.get(player_key(plain, times.server_key)))")
+    assert src.index("reply, names = answer_for(body, times, ghosts,") - i < 300
+    assert "LIVERIES[0].drop_prefetch()" in src
 
 
 if __name__ == "__main__":

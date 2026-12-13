@@ -15,6 +15,14 @@ rr3_mp_server.py v0.49 (#1227): players create custom rooms on the site.
   opens the room; the creator's Close room removes it and MP closes it;
   another member can't close it; after a room started only an admin can
   delete it (admin/rooms/delete, --lb-admins);
+- v7.19 (#1532, rr3_custom_rooms v1.6): "create" lists every online race
+  layout (track-names.csv, not 29 or 143; size = 22 or the track's grid
+  seats) and every shipped PRR_ group (key, name, cars, payout league),
+  no leagues; create takes "cars" (refused: missing, not shipped, an EA
+  group), any online track (refused: 29), size up to the track's grid
+  (sebring-johnson 14); the entry carries "cars" and the group's payout
+  league, its cars list is written at once; follow() gives (payout
+  league, entry, group);
 - a private room: only for the creator's friends, not on /prr/api/rooms,
   in the friend's "invited", joinable by the site's Join for its members
   only;
@@ -36,22 +44,27 @@ sys.path.insert(0, os.path.join(HERE, ".."))
 import rr3_cc_server as server  # noqa: E402
 import rr3_custom_rooms as cr  # noqa: E402
 import rr3_mp_server as mp  # noqa: E402
+import rr3_clubs  # noqa: E402
 
 CFG = {"week": 7, "seconds": 604800, "cars": "G1", "period": 300, "leagues": ["G1", "G2", "G3"],
        "races": [{"name": "Bathurst", "track": 24, "laps": 3}, {"name": "Laguna Seca", "track": 21, "laps": 3},
                  {"name": "Sebring", "track": 202, "laps": 3}]}
 T = int(time.time()) // 60 * 60
+GROUPS = {"PRR_F1_2020": [700, 701], "PRR_NOT_SHIPPED": [800], "LEAGUE_A_GT3": [900]}
+TABLES = os.path.join(HERE, "..", "..", "tables")
 
 
 def main():
     saved = (server.CUSTOM_ROOMS[0], server.OMP_LEAGUES[0], server.OMP_STORE[0], server.RR3_LINK_BUILD[0],
-             server.NEWS_POLL_BUILD[0], dict(server.MEMBER_BUILDS), server.PLAYER_ROOMS_OPEN_MAX)
+             server.NEWS_POLL_BUILD[0], dict(server.MEMBER_BUILDS), server.PLAYER_ROOMS_OPEN_MAX, server.CLUBS[0],
+             server.OMP_GROUPS[0])
     try:
         with tempfile.TemporaryDirectory() as d:
             checks(d)
     finally:
         (server.CUSTOM_ROOMS[0], server.OMP_LEAGUES[0], server.OMP_STORE[0], server.RR3_LINK_BUILD[0],
-         server.NEWS_POLL_BUILD[0], builds, server.PLAYER_ROOMS_OPEN_MAX) = saved
+         server.NEWS_POLL_BUILD[0], builds, server.PLAYER_ROOMS_OPEN_MAX, server.CLUBS[0],
+         server.OMP_GROUPS[0]) = saved
         server.MEMBER_BUILDS.clear()
         server.MEMBER_BUILDS.update(builds)
     print("all checks passed")
@@ -76,6 +89,14 @@ def checks(d):
     server.RR3_LINK_BUILD[0], server.NEWS_POLL_BUILD[0] = 62, 62
     server.OMP_LEAGUES[0] = server.OmpLeagues(log=lambda *_: None)
     server.OMP_STORE[0] = server.OmpStore(log=lambda *_: None)
+    clubs = rr3_clubs.Clubs(ctx=rr3_clubs.Ctx(
+        groups=lambda: GROUPS, car_pr={700: ("F1 a", 90.0), 701: ("F1 b", 91.0), 800: ("X", 40.0)},
+        tracks=rr3_clubs.load_tracks(os.path.join(TABLES, "track-grid-spots.csv"), {},
+                                     table=os.path.join(TABLES, "track-names.csv"))))
+    clubs.shipped = {"PRR_F1_2020": 1}
+    clubs.data["uptake_ready"]["PRR_F1_2020"] = {"at": 1, "why": "test"}
+    server.CLUBS[0], server.OMP_GROUPS[0] = clubs, GROUPS
+    pay = clubs.pay("PRR_F1_2020")
     logs = []
     cc = server.CustomRooms(admin, live, cars, CFG, logs.append, players)
     server.CUSTOM_ROOMS[0] = cc
@@ -92,17 +113,24 @@ def checks(d):
     assert code == 200 and me["own"] is None and me["invited"] == [] and me["admin"] is False, me
     c = me["create"]
     assert c["allowed"] is True and c["laps"] == [1, 20] and c["size"] == [2, 22, 8] and c["start"] == [120, 7200], c
-    assert [x["league"] for x in c["leagues"]] == [1], "0 races finished: League C only"
-    assert [(t["track"], t["name"]) for t in c["leagues"][0]["tracks"]] == \
-        [(24, "Bathurst"), (21, "Laguna Seca"), (202, "Sebring")], c
+    assert "leagues" not in c, "v7.19: no league picker"
+    assert c["groups"] == [{"key": "PRR_F1_2020", "name": "F1 2020", "cars": 2, "league": pay}], c["groups"]
+    tracks = {t["track"]: t for t in c["tracks"]}
+    assert 29 not in tracks and 143 not in tracks and 48 not in tracks, "online race layouts only"
+    assert tracks[208]["size"] == 14 and tracks[213]["size"] == 20 and tracks[202]["size"] == 22, tracks[208]
+    assert len(tracks) > 100 and all(t in cr.TRACK_IDS for t in tracks), len(tracks)
     assert me["friends"] == [{"member": mf, "name": times.display_name(kf)}], me["friends"]
     assert web("GET", "me/rooms", k61)[2]["create"]["allowed"] is False
-    print("ok: me/rooms offers the unlocked leagues, their tracks and the limits")
+    print("ok: me/rooms offers every online track, every shipped group and the limits (v7.19)")
 
     # --- refused creations -----------------------------------------------------------------------
-    good = {"league": 1, "track": 202, "laps": 8}
-    for who, body, words in ((k61, good, "needs build b62"), (ka, dict(good, league=2), "not unlocked"),
-                             (ka, dict(good, track=26), "three tracks"), (ka, dict(good, laps=21), "laps"),
+    good = {"cars": "PRR_F1_2020", "track": 202, "laps": 8}
+    nocars = {k: v for k, v in good.items() if k != "cars"}
+    for who, body, words in ((k61, good, "needs build b62"), (ka, nocars, "cars?"),
+                             (ka, dict(good, cars="PRR_NOT_SHIPPED"), "shipped car groups"),
+                             (ka, dict(good, cars="LEAGUE_A_GT3"), "shipped car groups"),
+                             (ka, dict(good, track=29), "online tracks"), (ka, dict(good, track=9999), "online tracks"),
+                             (ka, dict(good, track=208, size=15), "2 to 14"), (ka, dict(good, laps=21), "laps"),
                              (ka, dict(good, laps=0), "laps"), (ka, dict(good, size=23), "players"),
                              (ka, dict(good, start=T + 60), "2 minutes to 2 hours"),
                              (ka, dict(good, start=T + 7300), "2 minutes to 2 hours"),
@@ -119,8 +147,10 @@ def checks(d):
     assert code == 200 and data["ok"] and data["close"] is True, (code, data)
     eid = data["id"]
     e = json.load(open(players))["rooms"][0]
-    assert (e["id"], e["name"], e["owner"], e["track"], e["laps"], e["league"], e["size"], e["start"],
-            e["rated"], e["contact"], e["private"]) == (eid, "Tom's room", ma, 202, 8, 1, 8, None, False, None, False), e
+    assert (e["id"], e["name"], e["owner"], e["track"], e["laps"], e["league"], e["cars"], e["size"], e["start"],
+            e["rated"], e["contact"], e["private"]) == (eid, "Tom's room", ma, 202, 8, pay, "PRR_F1_2020", 8, None,
+                                                        False, None, False), e
+    assert json.load(open(cars)).get(eid) == [700, 701], "the group's cars written for MP at once"
     assert cc.queued.get((eid, ma)) == T, "the creator's popup is queued"
     code, _h, data, _i = web("POST", "me/rooms/create", ka, good)
     assert code == 409 and data["id"] == eid, "one waiting room per player"
@@ -128,6 +158,7 @@ def checks(d):
                               store=server.OmpStore(), track_names=names)[2]["rooms"]
     mine = next(x for x in rooms if x["id"] == eid)
     assert mine["player"] is True and mine["track_name"] == "Sebring" and mine["state"] in ("opening", "open"), mine
+    assert (mine["cars"], mine["group_name"], mine["class"]) == ("PRR_F1_2020", "F1 2020", "F1 2020"), mine
     print("ok: a room is made, written for MP, queued for its creator and listed as a player room")
 
     # --- MP opens it from the players file; Close room ------------------------------------------
@@ -175,9 +206,9 @@ def checks(d):
 
     # --- v6.80 (#1109): the room's league for players headed for it -----------------------------
     pid = web("POST", "me/rooms/create", ka, dict(good, private=True, members=[mf], start=T + 600), now=T + 23)[2]["id"]
-    assert cc.follow(mf, T + 24) == (1, pid), "a private room that lists them"
+    assert cc.follow(mf, T + 24) == (pay, pid, "PRR_F1_2020"), "a private room that lists them"
     assert cc.follow(mo, T + 24) is None, "not on the list"
-    assert cc.follow(ma, T + 24) == (1, pid), "its creator too"
+    assert cc.follow(ma, T + 24) == (pay, pid, "PRR_F1_2020"), "its creator too"
     cc.queued.pop((pid, ma), None)
     with open(admin, "w") as f:                 # an admin room of League B, public, open now
         json.dump({"rooms": [{"id": "b-room", "name": "B room", "open": time.strftime("%Y-%m-%dT%H:%M:%SZ",
@@ -185,13 +216,13 @@ def checks(d):
     cc.admin.admin.checked, cc.admin.admin.mtime = 0, None
     assert cc.follow(mo, T + 25) is None, "a public room alone: unknown in advance"
     cc.queued[("b-room", mo)] = T + 25                         # the site's Join
-    assert cc.follow(mo, T + 26) == (2, "b-room"), "their site Join"
+    assert cc.follow(mo, T + 26) == (2, "b-room", None), "their site Join"
     cc.queued.clear()
     json.dump({"host": "203.0.113.9", "port": 62001, "rooms": [
         {"entry": "b-room", "state": "open", "members": [mo], "changed": T + 27, "link": 9, "key": 9, "size": 8}]},
         open(live, "w"))
     os.utime(live, (T + 27, T + 27))
-    assert cc.follow(mo, T + 28) == (2, "b-room"), "MP has them in the room"
+    assert cc.follow(mo, T + 28) == (2, "b-room", None), "MP has them in the room"
     rows = cc.panel_rooms(mo, T + 28, 1)
     assert any(r[0] == "B room" and r[1].endswith("pick B League first") for r in rows), rows
     rows = cc.panel_rooms(mo, T + 28, 2)

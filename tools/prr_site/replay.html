@@ -23,8 +23,11 @@
   "More" pages on). The dashboard links here from a race whose
   /prr/api/match/<id> has "replay": <id>.
 
-  The player: the track line is the race's own fastest lap (CC's
-  "outline"); each car is a coloured dot with its place, moving between
+  The player: the track is the game's own line for it (#1565 part 2:
+  /prr/api/trackline/<track id>, CC v7.24, from the track's .spline
+  file): the road drawn between its two edges, with the lap line across it
+  at node 0. A track without one (404, or an older CC) falls back to the
+  race's own fastest lap (the replay's "outline"). Each car is a coloured dot with its place, moving between
   the 208 ms samples in a straight line. Play / pause, speed 1x-8x, a
   timeline to scrub, and the keyboard (space, arrows). The side table is
   the running order (laps and track node), the gap to the leader (the time
@@ -34,6 +37,16 @@
   Nurburgring GP, Bathurst); "Mirror" flips it back, remembered in this
   browser. A phone that quits sends a finish and a leave together: shown
   as left (the linked race result's status decides when there is one). Times are the phones' clocks after the start lights.
+
+  Zoom and follow (#1565 part 1): a camera on top of the fitted view
+  (scale and centre in game units, so Mirror keeps working). Mouse wheel
+  or pinch zooms around the pointer / pinch centre; drag (mouse or one
+  finger) pans; "Fit" brings back the whole track. Click or tap a car, or
+  its row in the side table, to follow it: the view stays centred on it
+  while playing and scrubbing and its row is highlighted; click it again,
+  pan by hand, Esc or Fit to stop. Keys: + / - zoom, F follows the car
+  leading at that moment, Esc stops following. Road, dots and labels keep
+  their on-screen size when zoomed.
 -->
 <style>
   body { font-family: sans-serif; margin: 0 auto; max-width: 64em; padding: 1em; line-height: 1.4; }
@@ -60,6 +73,10 @@
   .ped.thr.on { background: #2a6; }
   .ped.brk.on { background: #c33; }
   tr.gone td { color: #999; }
+  #order tr { cursor: pointer; }
+  #order tr.follow td { background: #fff3c4; }
+  #map { cursor: grab; }
+  #map.drag { cursor: grabbing; }
   .who { white-space: nowrap; }
 </style>
 </head>
@@ -69,7 +86,7 @@
 <p id="msg"></p>
 
 <section id="list" hidden>
-  <p class="tag">Online races recorded by the server, newest first (kept 14 days). Times are UTC.</p>
+  <p class="tag">Online races recorded by the server, newest first (kept 14 days, club rounds 90 days). Times are UTC.</p>
   <table>
     <thead><tr><th>Date</th><th>Track</th><th class="num">Laps</th><th>Players</th></tr></thead>
     <tbody id="list-rows"></tbody>
@@ -91,6 +108,7 @@
         </select>
         <input id="seek" type="range" min="0" max="1000" step="1" value="0" aria-label="Time">
         <span id="clock">0:00.0</span>
+        <button id="fit" title="Whole track (stops following)">Fit</button>
         <label class="tag"><input type="checkbox" id="mirror"> Mirror</label>
       </div>
     </div>
@@ -174,7 +192,9 @@ async function showList(more) {
 $("list-more").onclick = () => showList(true);
 
 // --- the player -----------------------------------------------------------------
-const R = { data: null, cars: [], t: 0, t0: 0, t1: 1, playing: false, last: 0, K: 1, box: null };
+const R = { data: null, line: null, cars: [], t: 0, t0: 0, t1: 1, playing: false, last: 0, K: 1, box: null,
+            cam: { z: 1, cx: 0, cy: 0 }, follow: null, V: null, dots: [] };
+const ZMIN = 1, ZMAX = 60;                     // zoom 1 = the whole track fitted
 
 function prep(d) {
   // per car: columns, colour, and a progress series (laps * K + node) for the order and gaps
@@ -209,10 +229,12 @@ function prep(d) {
   // map bounds: the outline and every sample
   let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
   const take = (x, y) => { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); };
-  for (const [x, y] of d.outline) take(x, y);
+  if (R.line) for (const k of ["line", "left", "right"]) for (const [x, y] of R.line[k]) take(x, y);
+  else for (const [x, y] of d.outline) take(x, y);
   for (const c of cars) for (let i = 0; i < c.s.x.length; i++) take(c.s.x[i], c.s.y[i]);
   if (!isFinite(x0)) { x0 = y0 = 0; x1 = y1 = 1; }
   R.box = { x0, x1, y0, y1 };
+  fit();
 }
 
 function idx(t, ts) {                          // last i with ts[i] <= t (-1 before the first)
@@ -253,17 +275,55 @@ function view() {
   // The game's map is mirrored against x right / y up: on real races Spa and the Nurburgring GP (driven
   // clockwise) came out anticlockwise and Bathurst (anticlockwise) clockwise (#691, 2026-11-13). So the
   // map is drawn flipped by default; the Mirror box flips it back.
-  const ox = (w - sc * bw) / 2, oy = (h - sc * bh) / 2, mir = !$("mirror").checked;
-  return { dpr, w, h, sc, X: (x) => ox + (mir ? b.x1 - x : x - b.x0) * sc, Y: (y) => oy + (b.y1 - y) * sc,
-           mir };
+  // The camera (#1565): zoom z on top of the fitted scale sc, centred on (cx, cy) in game units. At z 1
+  // with the box centre this is the fitted view. sc stays the fitted scale, so sizes drawn from it (road
+  // width) don't grow with the zoom; S is the zoomed scale for positions.
+  const mir = !$("mirror").checked, cam = R.cam, S = sc * cam.z;
+  return { dpr, w, h, sc, S, mir, X: (x) => w / 2 + (mir ? cam.cx - x : x - cam.cx) * S,
+           Y: (y) => h / 2 + (cam.cy - y) * S };
+}
+
+// --- the camera -----------------------------------------------------------------
+function fit() {
+  const b = R.box;
+  R.cam = { z: 1, cx: (b.x0 + b.x1) / 2, cy: (b.y0 + b.y1) / 2 };
+  R.follow = null;
+}
+function zoomAt(px, py, f) {                   // zoom by f keeping the game point under (px, py) in place
+  const V = R.V || view(), cam = R.cam;
+  const z = Math.max(ZMIN, Math.min(ZMAX, cam.z * f));
+  if (R.follow !== null) { px = V.w / 2; py = V.h / 2; }   // following: zoom around the car
+  const gx = cam.cx + (V.mir ? -1 : 1) * (px - V.w / 2) / V.S, gy = cam.cy - (py - V.h / 2) / V.S;
+  const S = V.sc * z;
+  cam.z = z;
+  cam.cx = gx - (V.mir ? -1 : 1) * (px - V.w / 2) / S;
+  cam.cy = gy + (py - V.h / 2) / S;
+  draw();
+}
+function pan(dx, dy) {                         // move the view by (dx, dy) screen px
+  const V = R.V || view();
+  R.cam.cx -= (V.mir ? -1 : 1) * dx / V.S;
+  R.cam.cy += dy / V.S;
+  R.follow = null;
+  draw();
+}
+function setFollow(slot) {                     // the same car again stops following
+  R.follow = slot === R.follow ? null : slot;
+  if (R.follow !== null && R.cam.z < 2) R.cam.z = 3;
+  draw();
 }
 
 function draw() {
-  const cv = $("map"), g = cv.getContext("2d"), V = view(), d = R.data;
+  const cv = $("map"), g = cv.getContext("2d"), d = R.data;
+  const now = R.cars.map((c) => ({ c, a: at(c, R.t) }));
+  const fol = now.find((n) => n.c.slot === R.follow);
+  if (fol) { R.cam.cx = fol.a.x; R.cam.cy = fol.a.y; } else R.follow = null;
+  const V = R.V = view();
   g.setTransform(V.dpr, 0, 0, V.dpr, 0, 0);
   g.clearRect(0, 0, V.w, V.h);
-  // track: the outline as a wide grey road with a thin centre line
-  if (d.outline.length > 1) {
+  // track: the game's own line (#1565 part 2) when there is one, else the race's outline
+  if (R.line) drawRoad(g, V, R.line);
+  else if (d.outline.length > 1) {
     g.lineJoin = g.lineCap = "round";
     g.beginPath();
     d.outline.forEach(([x, y], i) => (i ? g.lineTo(V.X(x), V.Y(y)) : g.moveTo(V.X(x), V.Y(y))));
@@ -273,12 +333,16 @@ function draw() {
     g.fillStyle = "#222"; g.fillRect(V.X(sx) - 3, V.Y(sy) - 3, 6, 6);
   }
   // cars, back to front by place so the leader is on top
-  const now = R.cars.map((c) => ({ c, a: at(c, R.t) }));
   const order = order_(now);
+  R.dots = [];
   for (let k = order.length - 1; k >= 0; k--) {
     const { c, a } = order[k];
     const gone = c.left !== null && R.t > c.left && !c.fin;
     const x = V.X(a.x), y = V.Y(a.y);
+    R.dots.push({ slot: c.slot, x, y });
+    if (c.slot === R.follow) {                 // the followed car: a dark ring
+      g.strokeStyle = "#222"; g.lineWidth = 2; g.beginPath(); g.arc(x, y, 12, 0, 2 * Math.PI); g.stroke();
+    }
     let ang = Math.atan2(-a.dy, a.dx);
     if (V.mir) ang = Math.PI - ang;
     g.globalAlpha = gone || a.before ? 0.35 : 1;
@@ -297,14 +361,53 @@ function draw() {
   $("seek").value = Math.round(1000 * (R.t - R.t0) / (R.t1 - R.t0));
 }
 
+function drawRoad(g, V, L) {
+  // The road between its two edges, one quad per node to the next (closed back to node 0 when the
+  // last node is near it: a circuit). Under it the centre line as a 6 px grey stroke, so the road
+  // still shows at the whole-track view, where 11 m can be under 2 px; zoomed in the real road is wider.
+  const n = L.line.length;
+  if (n < 2) return;
+  const P = (p) => [V.X(p[0]), V.Y(p[1])];
+  const gap = Math.hypot(L.line[n - 1][0] - L.line[0][0], L.line[n - 1][1] - L.line[0][1]);
+  const step = Math.hypot(L.line[1][0] - L.line[0][0], L.line[1][1] - L.line[0][1]);
+  const loop = gap < 3 * Math.max(step, 1);
+  const m = loop ? n : n - 1;
+  g.lineJoin = g.lineCap = "round";
+  g.beginPath();
+  L.line.forEach((p, i) => { const [x, y] = P(p); i ? g.lineTo(x, y) : g.moveTo(x, y); });
+  if (loop) g.closePath();
+  g.strokeStyle = "#c9ccc6"; g.lineWidth = 6; g.stroke();
+  g.beginPath();
+  for (let i = 0; i < m; i++) {
+    const j = (i + 1) % n, a = P(L.left[i]), b = P(L.left[j]), c = P(L.right[j]), e = P(L.right[i]);
+    g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.lineTo(c[0], c[1]); g.lineTo(e[0], e[1]); g.closePath();
+  }
+  g.fillStyle = "#c9ccc6"; g.fill();
+  g.lineWidth = 1; g.strokeStyle = "#a9ada5";  // the edges
+  for (const side of [L.left, L.right]) {
+    g.beginPath();
+    side.forEach((p, i) => { const [x, y] = P(p); i ? g.lineTo(x, y) : g.moveTo(x, y); });
+    if (loop) g.closePath();
+    g.stroke();
+  }
+  // the lap line: node 0, edge to edge, at least 14 px long so it shows at the whole-track view
+  const [lx, ly] = P(L.left[0]), [rx, ry] = P(L.right[0]);
+  const mx = (lx + rx) / 2, my = (ly + ry) / 2, len = Math.hypot(rx - lx, ry - ly) || 1, k = Math.max(1, 14 / len);
+  g.strokeStyle = "#222"; g.lineWidth = 3; g.lineCap = "butt";
+  g.beginPath(); g.moveTo(mx + (lx - mx) * k, my + (ly - my) * k); g.lineTo(mx + (rx - mx) * k, my + (ry - my) * k); g.stroke();
+  g.lineCap = "round";
+}
+
 function order_(now) {                         // finishers by finish time, then by progress
   const fin = (c) => (c.fin !== null && R.t >= c.fin ? c.fin : Infinity);
   return now.slice().sort((p, q) => fin(p.c) - fin(q.c) || q.a.prog - p.a.prog);
 }
 
 function sideTable(order) {
+  // Rows are updated in place (not rebuilt) so a click on a row lands while the replay plays.
   const body = $("order");
-  body.replaceChildren();
+  while (body.children.length > order.length) body.lastChild.remove();
+  while (body.children.length < order.length) body.append(document.createElement("tr"));
   const lead = order[0];
   order.forEach(({ c, a }, k) => {
     const name = el("span", null, "who");
@@ -325,8 +428,11 @@ function sideTable(order) {
     const lap = Math.max(1, Math.floor(a.prog / R.K) + 1);
     const tr = row([{ v: k + 1, num: 1 }, { node: name }, { v: lap, num: 1 }, { v: gap, num: 1 },
                     { v: a.before ? "" : a.v, num: 1 }, { node: ped }]);
-    if (gone) tr.className = "gone";
-    body.append(tr);
+    const old = body.children[k];
+    old.replaceChildren(...tr.childNodes);
+    old.className = (gone ? "gone" : "") + (c.slot === R.follow ? " follow" : "");
+    old.dataset.slot = c.slot;
+    old.title = c.slot === R.follow ? "Following (click to stop)" : "Follow this car";
   });
 }
 
@@ -379,6 +485,13 @@ async function showReplay(id) {
   try {
     const d = await get("replay/" + encodeURIComponent(id));
     R.data = d;
+    R.line = null;
+    if (d.track !== null && d.track !== undefined) {   // #1565: the track's own line; none = the outline
+      try {
+        const L = await get("trackline/" + encodeURIComponent(d.track));
+        if (L.line && L.left && L.right && L.line.length > 1) R.line = L;
+      } catch (e) { R.line = null; }
+    }
     prep(d);
     $("head").textContent = (d.track_name || (d.track !== null ? "Track " + d.track : "Online race"))
       + (d.laps ? ", " + d.laps + " laps" : "");
@@ -399,12 +512,87 @@ $("seek").oninput = () => { R.t = R.t0 + (R.t1 - R.t0) * $("seek").value / 1000;
 $("mirror").checked = store("prr-replay-mirror2") === "1";       // v2 key: the default flipped (2026-11-13)
 $("mirror").onchange = () => { store("prr-replay-mirror2", $("mirror").checked ? "1" : "0"); if (R.data) draw(); };
 window.addEventListener("resize", () => { if (R.data) draw(); });
+$("fit").onclick = () => { if (R.data) { fit(); draw(); } };
+$("order").addEventListener("click", (e) => {
+  const tr = e.target.closest("tr");
+  if (tr && tr.dataset.slot !== undefined) setFollow(Number(tr.dataset.slot));
+});
+
+// Map: wheel zooms, drag pans, two fingers pinch (and pan), a click or tap on a car follows it.
+const ptrs = new Map();
+let drag = null, pinch = null;
+function local(e) { const r = $("map").getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
+function pinchState() {
+  const [a, b] = [...ptrs.values()];
+  return { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+}
+$("map").addEventListener("wheel", (e) => {
+  if (!R.data) return;
+  e.preventDefault();
+  const p = local(e), dy = e.deltaY * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 400 : 1);
+  zoomAt(p.x, p.y, Math.exp(-Math.max(-300, Math.min(300, dy)) * 0.002));
+}, { passive: false });
+$("map").addEventListener("pointerdown", (e) => {
+  if (!R.data || (e.pointerType === "mouse" && e.button !== 0)) return;
+  $("map").setPointerCapture(e.pointerId);
+  const p = local(e);
+  ptrs.set(e.pointerId, p);
+  if (ptrs.size === 1) drag = { x: p.x, y: p.y, sx: p.x, sy: p.y, moved: false };
+  else if (ptrs.size === 2) { pinch = pinchState(); if (drag) drag.moved = true; }
+});
+$("map").addEventListener("pointermove", (e) => {
+  if (!ptrs.has(e.pointerId)) return;
+  const p = local(e);
+  ptrs.set(e.pointerId, p);
+  if (ptrs.size >= 2 && pinch) {
+    const q = pinchState();
+    if (R.follow === null) pan(q.x - pinch.x, q.y - pinch.y);
+    zoomAt(q.x, q.y, q.d / pinch.d);
+    pinch = q;
+  } else if (drag) {
+    if (!drag.moved && Math.hypot(p.x - drag.sx, p.y - drag.sy) > 5) { drag.moved = true; $("map").classList.add("drag"); }
+    if (drag.moved) pan(p.x - drag.x, p.y - drag.y);
+    drag.x = p.x; drag.y = p.y;
+  }
+});
+function pointerEnd(e) {
+  if (!ptrs.has(e.pointerId)) return;
+  const p = local(e);
+  ptrs.delete(e.pointerId);
+  if (ptrs.size === 1) {                       // pinch over, one finger left: it pans on
+    const [q] = ptrs.values();
+    pinch = null; drag = { x: q.x, y: q.y, sx: q.x, sy: q.y, moved: true };
+    return;
+  }
+  if (ptrs.size === 0) {
+    if (drag && !drag.moved && e.type === "pointerup") {   // a click or tap: the nearest car within reach
+      let best = null, bd = 16;
+      for (const c of R.dots) { const dd = Math.hypot(c.x - p.x, c.y - p.y); if (dd <= bd) { bd = dd; best = c; } }
+      if (best) setFollow(best.slot);
+    }
+    drag = pinch = null;
+    $("map").classList.remove("drag");
+  }
+}
+$("map").addEventListener("pointerup", pointerEnd);
+$("map").addEventListener("pointercancel", pointerEnd);
+
 document.addEventListener("keydown", (e) => {
   if (!R.data || e.target.tagName === "INPUT" || e.target.tagName === "SELECT") return;
+  if (e.ctrlKey || e.metaKey || e.altKey) return;   // leave browser shortcuts (Ctrl + / -) alone
   if (e.key === " ") { e.preventDefault(); setPlaying(!R.playing); }
   else if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
     R.t = Math.max(R.t0, Math.min(R.t1, R.t + (e.key === "ArrowRight" ? 5000 : -5000))); draw();
   }
+  else if (e.key === "+" || e.key === "=" || e.key === "-" || e.key === "_") {
+    const V = R.V || view();
+    zoomAt(V.w / 2, V.h / 2, e.key === "+" || e.key === "=" ? 1.5 : 1 / 1.5);
+  }
+  else if (e.key === "f" || e.key === "F") {   // follow whoever leads now
+    const lead = order_(R.cars.map((c) => ({ c, a: at(c, R.t) })))[0];
+    if (lead) { R.follow = null; setFollow(lead.c.slot); }
+  }
+  else if (e.key === "Escape" && R.follow !== null) { R.follow = null; draw(); }
 });
 
 const id = new URLSearchParams(location.search).get("id") || location.hash.slice(1);

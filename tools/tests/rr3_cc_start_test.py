@@ -102,7 +102,7 @@ def start(folder, timeout=60):
 def check_real_start():
     d = tempfile.mkdtemp()
     for f in ["rr3_cc_server.py", "rr3_cc_blob.py", "rr3_build_policy.py", "rr3_custom_rooms.py",
-              "rr3_clubs.py"] + PLUGIN_FILES:
+              "rr3_clubs.py", "rr3_sessions.py"] + PLUGIN_FILES:       # rr3_sessions: CC v7.29 (#1524)
         shutil.copy(os.path.join(TOOLS, f), d)
     data = os.path.join(d, "data")
     gdir = os.path.join(data, "ghosts")

@@ -1,22 +1,25 @@
 #!/usr/bin/env python3
 """Checks tools/rr3_omp_contact.py on the develified library (issue #471):
 - develified reads as develified, `contents()` gives '';
-- the v2 cave words match tools/asm/rr3_omp_contact.s when llvm-mc and
+- the v3 cave words match tools/asm/rr3_omp_contact.s when llvm-mc and
   ld.lld are installed (skipped otherwise);
-- `patch` (v2) changes only 0xb2c050, 0x1597624 and the cave
-  0xfed000..0xfed080; `contents()` gives omp-contact@v2, `check` reads it;
+- `patch` (v3, default) changes only 0xb2c050, 0x1597624 and the cave
+  0xfed000..0xfed080; `contents()` gives omp-contact@v3, `check` reads it;
+- `--version 2` still writes v2 (omp-contact@v2); v3 differs from v2 only
+  in cave words 14 and 26 (the two field 6 tests); v2 patched to v3 = v3;
 - `--version 1` still writes v1 (omp-contact@v1, the 5 v1 sites); a v1 lib
   patched to v2 is the same as develified patched to v2 (v1's pair loop and
   pair check sites get their develified bytes back);
 - emulator (unicorn):
   - mode from 0xb2c050 (anti-griefing tick, normal path), for every mix of
     game mode (OMP 0x18 or not), omp pointer (set or NULL) and StartMatch
-    field 6 (0 or 1): develified and v1 pass the rule set's mode (6); v2
-    passes 0 only in OMP with omp set and field 6 != 0. Ends at 0xb2c054
-    with x19/x21 unchanged;
+    field 6 (every value 0..7: bit 0 contact, bit 1 slipstream, bit 2
+    session room): develified and v1 pass the rule set's mode (6); v2
+    passes 0 in OMP with omp set and field 6 != 0; v3 only with bit 0 set.
+    Ends at 0xb2c054 with x19/x21 unchanged;
   - force scale from 0x1597624, every mix of +0x690 on each car, omp set
-    and field 6: develified scales (0x1597634) only with +0x690; v2 also
-    when omp is set and field 6 != 0;
+    and field 6 (0..7): develified scales (0x1597634) only with +0x690; v2
+    also when omp is set and field 6 != 0; v3 only with bit 0;
   - v1's pair loop / pair check cases still hold for a v1 lib;
 - a gzipped OUT reads back the same; unexpected bytes are refused;
 - `patch --restore` gives back the develified library byte for byte.
@@ -172,22 +175,32 @@ def main():
 
     words = asm_words()
     if words is not None:
-        assert words == T.CAVE_V2_CODE, "v2 cave words differ from tools/asm/rr3_omp_contact.s"
-        print("ok: v2 cave words = asm source")
+        assert words == T.CAVE_V3_CODE, "v3 cave words differ from tools/asm/rr3_omp_contact.s"
+        print("ok: v3 cave words = asm source")
 
     with tempfile.TemporaryDirectory() as tmp:
-        src, out, v1, v1v2, outgz, back = (os.path.join(tmp, n) for n in
-                                           ("dev.so", "out.so", "v1.so", "v1v2.so", "out.so.gz", "back.so"))
+        src, out, v1, v1v2, outgz, back, v2, v2v3 = (os.path.join(tmp, n) for n in (
+            "dev.so", "out.so", "v1.so", "v1v2.so", "out.so.gz", "back.so", "v2.so", "v2v3.so"))
         open(src, "wb").write(dev)
         assert "develified" in run("check", src).stdout
         run("patch", src, out)
-        pat = bytearray(open(out, "rb").read())
-        assert T.version_of(pat) == 2 and T.contents(pat) == "omp-contact@v2"
-        assert "patched v2" in run("check", out).stdout
+        p3 = bytearray(open(out, "rb").read())
+        assert T.version_of(p3) == 3 and T.contents(p3) == "omp-contact@v3"
+        assert "patched v3" in run("check", out).stdout
         allowed = {0xB2C050, 0x1597624} | {T.CAVE + 4 * i for i in range(32)}
-        changed = {i & ~3 for i in range(len(dev)) if dev[i] != pat[i]}
-        assert changed <= allowed and len(dev) == len(pat), sorted(hex(c) for c in changed - allowed)
-        print(f"ok: v2 changes {len(changed)} words, at 0xb2c050, 0x1597624 and in 0xfed000..0xfed080")
+        changed = {i & ~3 for i in range(len(dev)) if dev[i] != p3[i]}
+        assert changed <= allowed and len(dev) == len(p3), sorted(hex(c) for c in changed - allowed)
+        print(f"ok: v3 changes {len(changed)} words, at 0xb2c050, 0x1597624 and in 0xfed000..0xfed080")
+
+        run("patch", src, v2, "--version", "2")
+        pat = bytearray(open(v2, "rb").read())
+        assert T.version_of(pat) == 2 and T.contents(pat) == "omp-contact@v2"
+        assert "patched v2" in run("check", v2).stdout
+        diff = {i & ~3 for i in range(len(dev)) if pat[i] != p3[i]}
+        assert diff == {T.CAVE + 4 * T.V3_MODE_TEST, T.CAVE + 4 * T.V3_FORCE_TEST}, sorted(hex(c) for c in diff)
+        run("patch", v2, v2v3)
+        assert open(v2v3, "rb").read() == bytes(p3)
+        print("ok: --version 2 writes v2; v3 = v2 but cave words 14 and 26; v2 patched to v3 = v3")
 
         run("patch", src, v1, "--version", "1")
         p1 = bytearray(open(v1, "rb").read())
@@ -196,52 +209,57 @@ def main():
         allowed1 = {a for a, *_ in T.SITES if a != 0xB2C050} | {T.CAVE + 4 * i for i in range(32)}
         changed1 = {i & ~3 for i in range(len(dev)) if dev[i] != p1[i]}
         assert changed1 <= allowed1, sorted(hex(c) for c in changed1 - allowed1)
-        run("patch", v1, v1v2)
+        run("patch", v1, v1v2, "--version", "2")
         assert open(v1v2, "rb").read() == bytes(pat)
         print("ok: --version 1 writes v1; v1 patched to v2 = develified patched to v2")
 
         # collision mode at 0xb2c050
         n = 0
-        for mode, omp_set, f6 in itertools.product((0x18, 0xC), (1, 0), (0, 1)):
+        for mode, omp_set, f6 in itertools.product((0x18, 0xC), (1, 0), range(8)):
             assert collision_mode(dev, mode, omp_set, f6) == 6
             assert collision_mode(p1, mode, omp_set, f6) == 6
             want = 0 if (mode == 0x18 and omp_set and f6) else 6
             assert collision_mode(pat, mode, omp_set, f6) == want, (mode, omp_set, f6)
+            want = 0 if (mode == 0x18 and omp_set and f6 & 1) else 6
+            assert collision_mode(p3, mode, omp_set, f6) == want, (mode, omp_set, f6)
             n += 1
-        print(f"ok: collision mode, {n} cases: v2 gives 0 only in OMP with field 6 set, else 6")
+        print(f"ok: collision mode, {n} cases: v2 gives 0 in OMP with any field 6 bit, v3 only with bit 0")
 
         # force scale matrix (OMP mode; +0x6cc no longer matters in v2)
         n = 0
-        for na, nb, fa, fb, omp_set, f6 in itertools.product((0, 1), repeat=6):
+        for na, nb, fa, fb, omp_set, f6 in itertools.product((0, 1), (0, 1), (0, 1), (0, 1), (0, 1), range(8)):
             assert force(dev, na, nb, fa, fb, omp_set, f6) == bool(fa or fb)
-            assert force(p1, na, nb, fa, fb, omp_set, f6) == bool(fa or fb or na or nb)
+            if f6 < 2:
+                assert force(p1, na, nb, fa, fb, omp_set, f6) == bool(fa or fb or na or nb)
             want = bool(fa or fb or (omp_set and f6))
             assert force(pat, na, nb, fa, fb, omp_set, f6) == want, (na, nb, fa, fb, omp_set, f6)
+            want = bool(fa or fb or (omp_set and f6 & 1))
+            assert force(p3, na, nb, fa, fb, omp_set, f6) == want, (na, nb, fa, fb, omp_set, f6)
             n += 1
-        print(f"ok: force scale, {n} cases: v2 scales with +0x690 or contact on")
+        print(f"ok: force scale, {n} cases: v2 scales with +0x690 or any field 6 bit, v3 with bit 0")
 
         # v1 and v2 at the pair loop / pair check
         for site in (0xB15804, 0xB15824, 0xB15840):
-            for lib in (dev, pat):
+            for lib in (dev, pat, p3):
                 assert pair_loop(lib, site, 0) and not pair_loop(lib, site, 1)
             assert pair_loop(p1, site, 0) and pair_loop(p1, site, 1)
         for na, nb, mode, omp_set, f6 in itertools.product((0, 1), (0, 1), (0x18, 0xC), (1, 0), (0, 1)):
-            for lib in (dev, pat):
+            for lib in (dev, pat, p3):
                 assert pair_check(lib, na, nb, mode, omp_set, f6) == (not na and not nb)
             want = (not na and not nb) or (na != nb and mode == 0x18 and omp_set and f6 != 0)
             assert pair_check(p1, na, nb, mode, omp_set, f6) == want, (na, nb, mode, omp_set, f6)
-        print("ok: pair loop / pair check: develified and v2 skip network cars, v1 as before")
+        print("ok: pair loop / pair check: develified, v2 and v3 skip network cars, v1 as before")
 
         run("patch", src, outgz)
-        assert T.version_of(bytearray(gzip.open(outgz).read())) == 2
+        assert T.version_of(bytearray(gzip.open(outgz).read())) == 3
         bad = bytearray(dev)
         struct.pack_into("<I", bad, 0xB2C050, 0)
         open(back, "wb").write(bad)
         assert "unexpected bytes" in run("check", back, ok=False).stderr
-        for lib in (out, v1):
+        for lib in (out, v1, v2):
             run("patch", lib, back, "--restore")
             assert open(back, "rb").read() == bytes(dev)
-        print("ok: gzip out, unexpected bytes refused, --restore (from v1 or v2) gives develified back")
+        print("ok: gzip out, unexpected bytes refused, --restore (from v1, v2 or v3) gives develified back")
     print("all ok")
 
 
