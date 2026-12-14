@@ -116,6 +116,7 @@ Player-facing steps for helpers: docs/helpers-guide.md.
 |---|---|---|---|
 | HUD lap time and speed slide off screen at low cockpit FOV | Likely FOV projection (untested) | **Workaround:** FOV 37/40 or higher | #121 |
 | Debug Camera: can't type values; Save Cam Tweaks does nothing | Save is a stub; no keyboard | **Workaround:** edit `camTweaks.dat` by hand | #122 |
+| Bonnet camera doesn't level the horizon with tilt steering (Horizon Tilt) | EA's car appearance data: bonnet tilt flags off for every car | **Written:** `rr3_bonnet_tilt.py` v1 (game data), tested in game (low bonnet) | public #2, `docs/bonnet-tilt.md` |
 | Vinyls over 50: the layer bar shows only the newest 50 | Game UI limit | **Fixed** to 300 vinyls in b56+ (test); the bar limit stays | #601 |
 | Party Play needs two controllers | Controller gate | **Workaround:** debug menu Force 2 Players | `docs/party-play.md` |
 | A32 crash (null pointer) on the GL thread, b52 | Unknown (multiplayer code) | **No fix;** not researched | #479 |

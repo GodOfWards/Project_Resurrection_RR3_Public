@@ -164,6 +164,30 @@ finding where those HUD planes are positioned ("Reload HUD planes" in the
 debug menu points at a HUD-plane system) and either scaling their offsets
 by the FOV or projecting them with the develified FOV.
 
+## Horizon Tilt per view (2026-12-14, public issue #2)
+
+With tilt steering, the **Horizon Tilt** setting (`global+0x131`, save key
+`horizonTiltOn`) rolls the picture by the device's tilt so the horizon
+stays level. 0xb18638 decides each frame whether the roll is on (stored at
+`[global+0x128]+0x30`). 0x133c8e4 then sets `cam+0x690` to the angle, or to
+0, and the renderer (vtable +0x498) rolls the picture. The only
+view-dependent input is **0x1347148(cam, view)**:
+BEHIND/IN_CAR/REAR always, and for the car-mounted views one bit of the car
+appearance record's flags (`carappearances.appearances.nct`, record +0x190).
+The flags hold one pair of bits per view, (available, may roll):
+BUMPER 0/1, BUMPER_HIGH 2/3, BONNET 4/5, BONNET_HIGH 6/7. The even bits are
+used by the view switch (0x134091c, 0x133b3ac).
+
+In EA's file the bonnet pair's roll bit (5, 7) is off for all 540 cars
+and the bumper's is on, so **the bonnet views never level the horizon**.
+Confirmed in game (Tab S6 Lite, b57); fixed by data with
+`tools/rr3_bonnet_tilt.py` ([docs/bonnet-tilt.md](../docs/bonnet-tilt.md)).
+0x1347148 reads bit 0 (available) for BUMPER instead of bit 1. Every car has
+both, so it makes no difference. The view enum (0 BEHIND, 1 IN_CAR,
+3 BONNET, 4 BUMPER, 5 BONNET_HIGH, 6 BUMPER_HIGH, 7 TV, 8 REAR, 24
+WHEEL_LEFT … 30 BLIMP) is confirmed by running the view-name function
+0x13404b8 in unicorn.
+
 ## Open questions
 
 1. Whether the game re-downloads or checksums the file (an edit could be

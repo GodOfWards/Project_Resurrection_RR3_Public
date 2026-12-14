@@ -120,6 +120,7 @@ shows what a lib already has.
 | Script | What it does | Guide |
 |---|---|---|
 | `rr3_nct.py` | Decrypt `.nct` files (key read from the library) | [game-data.md](../docs/game-data.md) |
+| `rr3_bonnet_tilt.py` | Horizon Tilt in the bonnet views (v1, public issue #2): `patch IN OUT` sets the BONNET and BONNET_HIGH tilt bits (5, 7) of every car's flags in `vehicles/data/carappearances.appearances.nct` (version 23; one byte per car, file kept encrypted), `--restore` gives EA's file back, `check`; for the asset update, no lib patch (test: `tests/rr3_bonnet_tilt_test.py`, made-up file + EA's file, unicorn for 0x1347148) | [bonnet-tilt.md](../docs/bonnet-tilt.md) |
 | `rr3_splash.py` | Our logo on the three start-up screens (v3, issues #462, #518; v3: the notice says "Project Resurrection", `--notice-version 1` the old name): `build OUT` writes `gui/processed/LoadingScreen_Init.gui` (logo only), `gui/processed/LoadingScreen_Firemint.gui` (logo + notice), `r3_symbols.ttf` (U+0032 = our logo) and `r3_decals.ttf` (decal U+00FC = our logo) from EA's files in `game/gui/`, `game/fonts/` and `prr-logo-glyph-v2.json` (smooth logo; `--glyph-version 1`: v1's `prr-logo-glyph.json`), for `.depot/` or the server's asset folder; `--parts`; `check`, `show`. Fonts need fontTools (check: `tests/rr3_splash_test.py`) | [splash-logo.md](../docs/splash-logo.md) |
 | `rr3_event_index.py` | Build `tables/event-index.csv` | [game-data.md](../docs/game-data.md) |
 | `rr3_car_index.py` | Build `tables/car-index.csv` | [car-index.md](../docs/car-index.md) |
